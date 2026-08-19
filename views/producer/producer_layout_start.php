@@ -21,33 +21,33 @@ if(localStorage.getItem('dachiProducerSidebarCollapsed')==='1')document.body.cla
         </div>
 
         <nav class="flex-1 overflow-y-auto p-4 space-y-1">
-            <a href="productor_tablero.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'productor_tablero.php' ? 'active-pill' : '' ?>">
+            <a href="productor.php?accion=tablero" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'tablero' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon transition-all group-hover:scale-105">dashboard</span>
                 <span class="text-sm font-medium sidebar-label">Dashboard</span>
             </a>
 
             <div class="pt-2"><div class="border-t border-white/10"></div></div>
 
-            <a href="productor_prod_nuevo.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'productor_prod_nuevo.php' ? 'active-pill' : '' ?>">
+            <a href="productor.php?accion=nuevo_producto" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'nuevo_producto' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">add_box</span>
                 <span class="text-sm font-medium sidebar-label">Agregar Producto</span>
             </a>
-            <a href="productor_prod.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'productor_prod.php' ? 'active-pill' : '' ?>">
+            <a href="productor.php?accion=productos" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'productos' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">inventory_2</span>
                 <span class="text-sm font-medium sidebar-label">Mis Productos</span>
             </a>
-            <a href="pedidos.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'pedidos.php' ? 'active-pill' : '' ?>">
+            <a href="pedidos.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'pedidos' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">shopping_cart</span>
                 <span class="text-sm font-medium sidebar-label">Gestión de Pedidos</span>
             </a>
 
             <div class="pt-2"><div class="border-t border-white/10"></div></div>
 
-            <a href="pagos.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'pagos.php' ? 'active-pill' : '' ?>">
+            <a href="pagos.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'pagos' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">payments</span>
                 <span class="text-sm font-medium sidebar-label">Pagos y Comisiones</span>
             </a>
-            <a href="reclamos.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'reclamos.php' ? 'active-pill' : '' ?>">
+            <a href="reclamos.php" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= $producerCurrentFile === 'reclamos' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">star</span>
                 <span class="text-sm font-medium sidebar-label">Calificaciones y Reclamos</span>
             </a>

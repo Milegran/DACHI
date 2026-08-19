@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $accion = (string) ($_GET['accion'] ?? 'tablero');
+$producerVista = $accion;
 
 $vistas = [
     'tablero' => 'productor_tablero.php',

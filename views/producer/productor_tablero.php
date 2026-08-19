@@ -18,41 +18,6 @@ if (!in_array($rolSesion, ['productor', 'administrador', 'admin'], true)) {
 
 $contexto = obtenerContextoProductor($conn, $usuarioActual);
 
-// BLOQUE POST PERFIL - guarda nombre/apellido/telefono y ubicacion de la finca.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar_perfil') {
-    header('Content-Type: application/json');
-    $idProd = (int) ($usuarioActual['id'] ?? 0);
-    $pedidoMinimo = filter_var(trim($_POST['pedido_minimo'] ?? ''), FILTER_VALIDATE_FLOAT);
-    if ($pedidoMinimo === false || $pedidoMinimo < 0) {
-        $pedidoMinimo = 0.00;
-    }
-    $stmt = $conn->prepare(
-        "UPDATE usuarios
-         SET nombre = ?, apellido = ?, telefono = ?, finca_provincia = ?, finca_distrito = ?, finca_corregimiento = ?, pedido_minimo = ?
-         WHERE id = ?"
-    );
-    $stmt->bind_param(
-        'ssssssdi',
-        trim($_POST['nombre'] ?? ''),
-        trim($_POST['apellido'] ?? ''),
-        trim($_POST['telefono'] ?? ''),
-        mb_substr(trim($_POST['finca_provincia'] ?? ''), 0, 50),
-        mb_substr(trim($_POST['finca_distrito'] ?? ''), 0, 50),
-        mb_substr(trim($_POST['finca_corregimiento'] ?? ''), 0, 50),
-        $pedidoMinimo,
-        $idProd
-    );
-    $stmt->execute();
-    $stmt->close();
-    $_SESSION['usuario']['nombre'] = trim($_POST['nombre'] ?? '');
-    $_SESSION['usuario']['apellido'] = trim($_POST['apellido'] ?? '');
-    $_SESSION['usuario']['telefono'] = trim($_POST['telefono'] ?? '');
-    $_SESSION['usuario']['pedido_minimo'] = (float) $pedidoMinimo;
-    $conn->close();
-    echo json_encode(['status' => 'success', 'message' => 'Perfil actualizado']);
-    exit;
-}
-
 $conn->close();
 
 $pageTitle = 'Dashboard';
@@ -87,7 +52,7 @@ $nombreProductor = ($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($con
         <p class="font-semibold text-on-surface">Agrega tu primer producto para completar tu registro</p>
         <p class="text-body-sm text-secondary">Para empezar a vender en DACHI necesitas publicar al menos un producto. Puedes hacerlo cuando quieras desde la sección Mis Productos.</p>
     </div>
-    <a class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white hover:bg-primary-dark transition-all" href="productor_prod_nuevo.php">
+    <a class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white hover:bg-primary-dark transition-all" href="productor.php?accion=nuevo_producto">
         Agregar producto
         <span class="material-symbols-outlined text-lg">arrow_forward</span>
     </a>
@@ -189,7 +154,7 @@ $nombreProductor = ($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($con
                         </div>
                         <div class="flex items-center gap-3 flex-none">
                             <span class="estado-badge <?= $claseRest ?>"><?= $textoRest ?></span>
-                            <a href="productor_prod.php" class="p-2 rounded-full hover:bg-surface-container-low text-primary transition-all" title="Ver mis productos"><span class="material-symbols-outlined text-[18px]">chevron_right</span></a>
+                            <a href="productor.php?accion=productos" class="p-2 rounded-full hover:bg-surface-container-low text-primary transition-all" title="Ver mis productos"><span class="material-symbols-outlined text-[18px]">chevron_right</span></a>
                         </div>
                     </li>
                 <?php endforeach; ?>
@@ -232,7 +197,7 @@ $nombreProductor = ($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($con
     <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted overflow-hidden">
         <div class="p-6 flex items-center justify-between border-b border-outline-muted">
             <h3 class="font-headline-sm text-headline-sm text-on-surface">Productos recientes</h3>
-            <a href="productor_prod.php" class="text-label-sm text-primary font-semibold hover:text-primary-dark">Ver todos</a>
+            <a href="productor.php?accion=productos" class="text-label-sm text-primary font-semibold hover:text-primary-dark">Ver todos</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left">

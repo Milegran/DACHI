@@ -1,6 +1,17 @@
 <?php
 $producerPageTitle = $pageTitle ?? 'Panel del Productor';
-$producerCurrentFile = basename($_SERVER['PHP_SELF']);
+$producerCurrentFile = $producerVista ?? basename($_SERVER['PHP_SELF']);
+$mapaVistasProducer = [
+    'productor_tablero.php' => 'tablero',
+    'productor_prod.php' => 'productos',
+    'productor_prod_nuevo.php' => 'nuevo_producto',
+    'pedidos.php' => 'pedidos',
+    'pagos.php' => 'pagos',
+    'reclamos.php' => 'reclamos',
+];
+if (isset($mapaVistasProducer[$producerCurrentFile])) {
+    $producerCurrentFile = $mapaVistasProducer[$producerCurrentFile];
+}
 ?>
 <!DOCTYPE html>
 <html class="light" lang="es">

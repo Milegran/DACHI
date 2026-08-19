@@ -157,7 +157,7 @@
 
         function cargarNotificaciones() {
             const cuerpo = new URLSearchParams({ accion: 'listar' });
-            fetch('productor_notif.php', { method: 'POST', body: cuerpo })
+            fetch('productor.php', { method: 'POST', body: cuerpo })
                 .then(r => r.json())
                 .then(data => {
                     if (data.status !== 'success') return;
@@ -194,7 +194,7 @@
 
         function leerNotificacion(id, destino) {
             const cuerpo = new URLSearchParams({ accion: 'marcar', id: id });
-            fetch('productor_notif.php', { method: 'POST', body: cuerpo }).catch(() => {});
+            fetch('productor.php', { method: 'POST', body: cuerpo }).catch(() => {});
             cerrarNotificaciones();
             if (destino) {
                 setTimeout(() => { window.location.href = destino; }, 120);
@@ -203,7 +203,7 @@
 
         function marcarTodasNotificaciones() {
             const cuerpo = new URLSearchParams({ accion: 'marcar' });
-            fetch('productor_notif.php', { method: 'POST', body: cuerpo })
+            fetch('productor.php', { method: 'POST', body: cuerpo })
                 .then(r => r.json())
                 .then(data => {
                     actualizarDotNotificaciones(data.noLeidas || 0);
@@ -216,7 +216,7 @@
             const dot = document.getElementById('notificationDot');
             if (!dot) return;
             const cuerpo = new URLSearchParams({ accion: 'listar' });
-            fetch('productor_notif.php', { method: 'POST', body: cuerpo })
+            fetch('productor.php', { method: 'POST', body: cuerpo })
                 .then(r => r.json())
                 .then(data => {
                     if (data.status === 'success') actualizarDotNotificaciones(data.noLeidas || 0);

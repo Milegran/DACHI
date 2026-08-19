@@ -27,103 +27,6 @@ if ($categoryResult) {
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['eliminar_producto'])) {
-    $idProducto = (int)($_POST['id_producto'] ?? 0);
-    $idUsuario = (int)($usuarioActual['id'] ?? 0);
-    if ($idProducto > 0 && $idUsuario > 0) {
-        $stmt = $conn->prepare("DELETE FROM productos WHERE id = ? AND id_usuario = ?");
-        $stmt->bind_param('ii', $idProducto, $idUsuario);
-        $stmt->execute();
-        $stmt->close();
-    }
-    $conn->close();
-    header('Location: productor_prod.php?success=Producto+eliminado+correctamente');
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_estado_producto'])) {
-    $idProducto = (int)($_POST['id_producto'] ?? 0);
-    $estadoNuevo = (int)($_POST['nuevo_estado'] ?? 1);
-    $idUsuario = (int)($usuarioActual['id'] ?? 0);
-    if ($idProducto > 0 && $idUsuario > 0) {
-        $stmt = $conn->prepare("UPDATE productos SET estado = ? WHERE id = ? AND id_usuario = ?");
-        $stmt->bind_param('iii', $estadoNuevo, $idProducto, $idUsuario);
-        $stmt->execute();
-        $stmt->close();
-    }
-    $conn->close();
-    header('Location: productor_prod.php?success=' . ($estadoNuevo === 1 ? 'Producto+activado+correctamente' : 'Producto+desactivado+correctamente'));
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reenviar_aprobacion'])) {
-    $idProducto = (int)($_POST['id_producto'] ?? 0);
-    $idUsuario = (int)($usuarioActual['id'] ?? 0);
-    if ($idProducto > 0 && $idUsuario > 0) {
-        $stmt = $conn->prepare(
-            "UPDATE productos SET estado_aprobacion = 'pendiente', motivo_rechazo = NULL
-             WHERE id = ? AND id_usuario = ?"
-        );
-        $stmt->bind_param('ii', $idProducto, $idUsuario);
-        $stmt->execute();
-        $stmt->close();
-
-        require_once __DIR__ . '/../../app/Services/NotificacionProductoService.php';
-        $notifSvc = new NotificacionProductoService($conn);
-        $nombreProd = '';
-        $stmtN = $conn->prepare("SELECT nombre FROM productos WHERE id = ?");
-        $stmtN->bind_param('i', $idProducto);
-        $stmtN->execute();
-        $fN = $stmtN->get_result()->fetch_assoc();
-        $stmtN->close();
-        $nombreProd = $fN['nombre'] ?? '';
-        if ($nombreProd !== '') {
-            $notifSvc->notificarProductoCreado($idProducto, $idUsuario, $nombreProd);
-        }
-    }
-    $conn->close();
-    header('Location: productor_prod.php?success=Producto+reenviado+para+aprobación');
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['actualizar_descuento'])) {
-    $idProducto = (int)($_POST['id_producto'] ?? 0);
-    $descuento = (float)($_POST['descuento'] ?? 0);
-    $idUsuario = (int)($usuarioActual['id'] ?? 0);
-    if ($descuento < 0) $descuento = 0;
-    if ($descuento > 100) $descuento = 100;
-    if ($idProducto > 0 && $idUsuario > 0) {
-        $stmt = $conn->prepare("UPDATE productos SET descuento = ? WHERE id = ? AND id_usuario = ?");
-        $stmt->bind_param('dii', $descuento, $idProducto, $idUsuario);
-        $stmt->execute();
-        $stmt->close();
-    }
-    $conn->close();
-    header('Location: productor_prod.php?success=' . ($descuento > 0 ? 'Descuento+actualizado+correctamente' : 'Descuento+eliminado+correctamente'));
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['editar_producto'])) {
-    $idProducto = (int)($_POST['id_producto'] ?? 0);
-    $nombre = trim($_POST['nombre'] ?? '');
-    $descripcion = trim($_POST['descripcion'] ?? '');
-    $precio = (float)($_POST['precio'] ?? 0);
-    $cantidad = (int)($_POST['cantidad'] ?? 0);
-    $unidadVendida = trim($_POST['unidad_vendida'] ?? '');
-    $estado = isset($_POST['estado']) && $_POST['estado'] === '0' ? 0 : 1;
-    $idUsuario = (int)($usuarioActual['id'] ?? 0);
-
-    if ($nombre !== '' && $idProducto > 0 && $idUsuario > 0 && $unidadVendida !== '') {
-        $stmt = $conn->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, cantidad = ?, unidad_vendida = ?, estado = ? WHERE id = ? AND id_usuario = ?");
-        $stmt->bind_param('ssdisiii', $nombre, $descripcion, $precio, $cantidad, $unidadVendida, $estado, $idProducto, $idUsuario);
-        $stmt->execute();
-        $stmt->close();
-    }
-    $conn->close();
-    header('Location: productor_prod.php?success=Producto+actualizado+correctamente');
-    exit;
-}
-
 $pageTitle = 'Mis Productos';
 
 $contexto = obtenerContextoProductor($conn, $usuarioActual);
@@ -174,7 +77,7 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
         <h2 class="font-headline-lg text-headline-lg text-primary">Mis Productos</h2>
         <p class="text-body-sm text-secondary mt-1">Administra el catálogo de productos de <span class="font-semibold text-on-surface"><?= htmlspecialchars(($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($contexto['usuario']['apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span></p>
     </div>
-    <a href="productor_prod_nuevo.php" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary text-white rounded-full font-semibold hover:bg-primary-dark transition-all gap-2 shadow-sm active:scale-[0.97]">
+    <a href="productor.php?accion=nuevo_producto" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary text-white rounded-full font-semibold hover:bg-primary-dark transition-all gap-2 shadow-sm active:scale-[0.97]">
         <span class="material-symbols-outlined text-[20px]">add</span>
         Agregar Producto
     </a>

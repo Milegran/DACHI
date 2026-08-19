@@ -48,7 +48,7 @@ class NotificacionProductoService
             'producto_pendiente',
             'Producto registrado — pendiente de aprobación',
             'Tu producto "' . $nombreProducto . '" quedó registrado. El administrador tiene 3 días para aprobarlo; mientras tanto no aparece en el catálogo.',
-            'productor_prod.php',
+            'productor.php?accion=productos',
             $idProducto,
             $idProductor
         );
@@ -89,7 +89,7 @@ class NotificacionProductoService
                     'producto_aprobado',
                     'Producto aprobado',
                     '¡"' . $nombre . '" fue aprobado por el administrador! Ya aparecerá en el catálogo.',
-                    'productor_prod.php',
+                    'productor.php?accion=productos',
                     $idProducto,
                     $idProductor
                 );
@@ -104,7 +104,7 @@ class NotificacionProductoService
                     'producto_rechazado',
                     'Producto rechazado',
                     'El administrador rechazó "' . $nombre . '".' . $detalle . ' Corrige los datos para volver a enviarlo.',
-                    'productor_prod.php',
+                    'productor.php?accion=productos',
                     $idProducto,
                     $idProductor
                 );
@@ -116,7 +116,7 @@ class NotificacionProductoService
                     'producto_pendiente',
                     'Producto deshabilitado',
                     'El producto "' . $nombre . '" fue deshabilitado y ya no aparece en el catálogo.',
-                    'productor_prod.php',
+                    'productor.php?accion=productos',
                     $idProducto,
                     $idProductor
                 );
@@ -166,7 +166,7 @@ class NotificacionProductoService
                 'producto_autoaprobado',
                 'Producto aprobado automáticamente',
                 '"' . $producto['nombre'] . '" fue aprobado automáticamente porque el plazo de 3 días venció sin revisión. Ya aparece en el catálogo.',
-                'productor_prod.php',
+                'productor.php?accion=productos',
                 (int) $producto['id'],
                 (int) $producto['id_usuario']
             );
