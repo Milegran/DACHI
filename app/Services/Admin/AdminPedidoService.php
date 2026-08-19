@@ -1,5 +1,9 @@
 <?php
 
+if (!function_exists('urlImagen')) {
+    require_once __DIR__ . '/../../Helpers/ImagenHelper.php';
+}
+
 class AdminPedidoService
 {
     private mysqli $conn;
@@ -375,6 +379,10 @@ class AdminPedidoService
         $result = $stmt->get_result();
         $items = $this->fromSqlResult($result);
         $stmt->close();
+        foreach ($items as &$item) {
+            $item['producto_imagen'] = urlImagen($item['producto_imagen'] ?? '');
+        }
+        unset($item);
         return $items;
     }
 

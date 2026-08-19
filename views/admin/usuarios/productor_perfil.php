@@ -419,9 +419,17 @@ function openProductDetails(prod) {
                                     </span>
                                 </td>
                                 <td class="py-4 px-6 text-center">
-                                    <span class="estado-badge <?= $estado === 'aprobado' ? 'estado-aprobado' : ($estado === 'rechazado' ? 'estado-rechazado' : ($estado === 'inactivo' ? 'estado-inactivo' : 'estado-pendiente')) ?>">
-                                        <?= $estado === 'aprobado' ? 'Aprobado' : ($estado === 'pendiente' ? 'Pendiente' : ($estado === 'rechazado' ? 'Rechazado' : 'Inactivo')) ?>
-                                    </span>
+                                    <?php
+                                    $estadoAprobLabel = $estado === 'aprobado' ? 'Aprobado' : ($estado === 'pendiente' ? 'Pendiente' : ($estado === 'rechazado' ? 'Rechazado' : 'Inactivo'));
+                                    $estadoAprobClase = $estado === 'aprobado' ? 'estado-aprobado' : ($estado === 'rechazado' ? 'estado-rechazado' : ($estado === 'inactivo' ? 'estado-inactivo' : 'estado-pendiente'));
+                                    ?>
+                                    <span class="estado-badge <?= $estadoAprobClase ?>"><?= $estadoAprobLabel ?></span>
+                                    <?php if ($estado === 'pendiente' && !empty($prod['created_at'])): ?>
+                                        <?php $diasPlazo = (int) floor((strtotime($prod['created_at']) + (3 * 86400) - time()) / 86400); ?>
+                                        <p class="text-label-sm mt-1 <?= $diasPlazo <= 1 ? 'text-error' : 'text-secondary' ?>">
+                                            <?= $diasPlazo < 0 ? 'Se aprueba hoy (venció el plazo)' : ($diasPlazo === 0 ? 'Último día de revisión' : 'Plazo: ' . $diasPlazo . ' día' . ($diasPlazo !== 1 ? 's' : '')) ?>
+                                        </p>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="py-4 px-6 text-body-sm text-secondary"><?= $prod['created_at'] ? date('d/m/Y', strtotime($prod['created_at'])) : '—' ?></td>
                                 <td class="py-4 px-6 text-center">

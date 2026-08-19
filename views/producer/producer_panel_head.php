@@ -194,6 +194,10 @@ $producerCurrentFile = basename($_SERVER['PHP_SELF']);
             opacity: 1;
             pointer-events: auto;
         }
+        .notif-unread { background: rgba(232, 242, 234, 0.55); }
+        html.dark .notif-unread { background: rgba(197, 234, 223, 0.12); }
+        #notificationMenu .text-on-surface,
+        #notificationMenu .text-secondary { color: inherit; }
         .estado-badge {
             display: inline-flex;
             align-items: center;
@@ -243,6 +247,10 @@ $producerCurrentFile = basename($_SERVER['PHP_SELF']);
         html.dark .estado-rechazado { background: rgba(255, 218, 214, 0.15); color: #ffb4ab; }
         html.dark .estado-inactivo { background: rgba(226, 227, 224, 0.15); color: #aeb7ad; }
         html.dark .user-menu#userMenu {
+            background: #1c211b !important;
+            border-color: rgba(51, 60, 48, 0.5) !important;
+        }
+        html.dark #notificationMenu {
             background: #1c211b !important;
             border-color: rgba(51, 60, 48, 0.5) !important;
         }

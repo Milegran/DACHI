@@ -36,6 +36,16 @@ class AdminUsuarioController implements AdminControllerInterface
                 $this->ajaxActivarUsuario($post);
                 return;
             }
+            if ($accion === 'aprobacion_pendiente') {
+                header('Content-Type: application/json');
+                $stats = $this->service->obtenerDashboardStats();
+                echo json_encode([
+                    'status' => 'success',
+                    'total' => $stats['total_pendientes_aprobacion'],
+                    'pendientes' => $stats['pendientes_aprobacion'],
+                ]);
+                return;
+            }
         }
 
         if ($accion === 'ver_productor') {

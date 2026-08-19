@@ -14,6 +14,7 @@ require_once __DIR__ . '/app/Security/Bootstrap.php';
 SecurityBootstrap::init();
 
 require_once __DIR__ . '/app/Core/Database.php';
+require_once __DIR__ . '/app/Helpers/ImagenHelper.php';
 
 try {
     $conn = Database::getInstance()->connection();

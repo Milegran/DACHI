@@ -56,6 +56,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_estado_product
     exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reenviar_aprobacion'])) {
+    $idProducto = (int)($_POST['id_producto'] ?? 0);
+    $idUsuario = (int)($usuarioActual['id'] ?? 0);
+    if ($idProducto > 0 && $idUsuario > 0) {
+        $stmt = $conn->prepare(
+            "UPDATE productos SET estado_aprobacion = 'pendiente', motivo_rechazo = NULL
+             WHERE id = ? AND id_usuario = ?"
+        );
+        $stmt->bind_param('ii', $idProducto, $idUsuario);
+        $stmt->execute();
+        $stmt->close();
+
+        require_once __DIR__ . '/../../app/Services/NotificacionProductoService.php';
+        $notifSvc = new NotificacionProductoService($conn);
+        $nombreProd = '';
+        $stmtN = $conn->prepare("SELECT nombre FROM productos WHERE id = ?");
+        $stmtN->bind_param('i', $idProducto);
+        $stmtN->execute();
+        $fN = $stmtN->get_result()->fetch_assoc();
+        $stmtN->close();
+        $nombreProd = $fN['nombre'] ?? '';
+        if ($nombreProd !== '') {
+            $notifSvc->notificarProductoCreado($idProducto, $idUsuario, $nombreProd);
+        }
+    }
+    $conn->close();
+    header('Location: productor_prod.php?success=Producto+reenviado+para+aprobación');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['actualizar_descuento'])) {
     $idProducto = (int)($_POST['id_producto'] ?? 0);
     $descuento = (float)($_POST['descuento'] ?? 0);
@@ -326,6 +356,16 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
                                         <?= (int)($producto['estado'] ?? 0) === 1 ? 'Activo' : 'Inactivo' ?>
                                     </span>
                                     <span class="estado-badge <?= $aprobClase ?>"><?= $aprobLabel ?></span>
+                                    <?php if ($aprobacion === 'rechazado'): ?>
+                                        <form method="POST" class="mt-1">
+                                            <input type="hidden" name="id_producto" value="<?= (int) $producto['id'] ?>">
+                                            <button type="submit" name="reenviar_aprobacion"
+                                                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-primary font-label-bold text-label-sm hover:bg-primary/10 transition-all" title="Reenviar a aprobación">
+                                                <span class="material-symbols-outlined text-[14px]">send</span>
+                                                Reenviar
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                             <td class="px-6 py-stack-md text-center">

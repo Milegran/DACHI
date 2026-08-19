@@ -10,15 +10,16 @@ class ProductoRepository
     }
 
     /**
-     * Devuelve solo productos activos (estado = 1), opcionalmente filtrados
-     * por nombre de producto o nombre de productor.
+     * Devuelve solo productos activos y aprobados por el administrador
+     * (estado = 1 y estado_aprobacion = 'aprobado'), opcionalmente
+     * filtrados por nombre de producto o nombre de productor.
      */
     public function listarActivos(string $busqueda = ''): array
     {
         if ($busqueda === '') {
             $sql = "SELECT id, nombre, descripcion, precio, imagen, nom_productor, cantidad, estado
                     FROM productos
-                    WHERE estado = 1
+                    WHERE estado = 1 AND estado_aprobacion = 'aprobado'
                     ORDER BY nombre ASC";
             $resultado = $this->conn->query($sql);
             return $resultado ? $resultado->fetch_all(MYSQLI_ASSOC) : [];
@@ -26,7 +27,7 @@ class ProductoRepository
 
         $sql = "SELECT id, nombre, descripcion, precio, imagen, nom_productor, cantidad, estado
                 FROM productos
-                WHERE estado = 1 AND (nombre LIKE ? OR nom_productor LIKE ?)
+                WHERE estado = 1 AND estado_aprobacion = 'aprobado' AND (nombre LIKE ? OR nom_productor LIKE ?)
                 ORDER BY nombre ASC";
         $comodin = '%' . $busqueda . '%';
 
@@ -41,14 +42,14 @@ class ProductoRepository
     }
 
     /**
-     * Devuelve el detalle de un producto solo si esta activo.
+     * Devuelve el detalle de un producto solo si esta activo y aprobado.
      */
     public function buscarActivoPorId(int $id): ?array
     {
         $stmt = $this->conn->prepare(
             "SELECT id, nombre, descripcion, precio, imagen, nom_productor, cantidad, estado
              FROM productos
-             WHERE id = ? AND estado = 1"
+             WHERE id = ? AND estado = 1 AND estado_aprobacion = 'aprobado'"
         );
         $stmt->bind_param("i", $id);
         $stmt->execute();

@@ -1,5 +1,9 @@
 <?php
 
+if (!function_exists('urlImagen')) {
+    require_once __DIR__ . '/../../Helpers/ImagenHelper.php';
+}
+
 class AdminUsuarioService
 {
     private mysqli $conn;
@@ -136,6 +140,7 @@ class AdminUsuarioService
         $ids = [];
         while ($row = $result->fetch_assoc()) {
             $row['precio'] = number_format((float)$row['precio'], 2);
+            $row['imagen'] = urlImagen($row['imagen'] ?? '');
             $row['galeria'] = [];
             $productos[] = $row;
             $ids[] = (int)$row['id'];
@@ -154,7 +159,7 @@ class AdminUsuarioService
             while ($g = $imgs->fetch_assoc()) {
                 $galeria[(int)$g['id_producto']][] = [
                     'id' => (int)$g['id'],
-                    'ruta' => $g['ruta']
+                    'ruta' => urlImagen($g['ruta'])
                 ];
             }
             $stmt->close();
@@ -237,6 +242,10 @@ class AdminUsuarioService
     {
         $stats = [];
 
+        require_once __DIR__ . '/../../Services/NotificacionProductoService.php';
+        $notifSvc = new NotificacionProductoService($this->conn);
+        $notifSvc->autoaprobarVencidos();
+
         $result = $this->conn->query("SELECT COUNT(*) AS total FROM productos");
         $stats['total_productos'] = (int)$result->fetch_assoc()['total'];
 
@@ -268,6 +277,23 @@ class AdminUsuarioService
         while ($row = $pedidos->fetch_assoc()) {
             $stats['pedidos_recientes'][] = $row;
         }
+
+        $pendientes = $this->conn->query(
+            "SELECT p.id, p.nombre, p.precio, p.cantidad, p.created_at, p.id_usuario,
+                    u.nombre AS prod_nombre, u.apellido AS prod_apellido, COALESCE(u.nombre_negocio, '') AS prod_negocio,
+                    DATEDIFF(DATE_ADD(p.created_at, INTERVAL 3 DAY), CURDATE()) AS dias_restantes
+             FROM productos p
+             LEFT JOIN usuarios u ON u.id = p.id_usuario
+             WHERE p.estado_aprobacion = 'pendiente'
+             ORDER BY p.created_at ASC
+             LIMIT 8"
+        );
+        $stats['pendientes_aprobacion'] = $pendientes ? $pendientes->fetch_all(MYSQLI_ASSOC) : [];
+
+        $countPend = $this->conn->query(
+            "SELECT COUNT(*) AS total FROM productos WHERE estado_aprobacion = 'pendiente'"
+        );
+        $stats['total_pendientes_aprobacion'] = (int)($countPend->fetch_assoc()['total'] ?? 0);
 
         return $stats;
     }

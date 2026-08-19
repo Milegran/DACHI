@@ -668,6 +668,10 @@ return [
             return ['status' => 'error', 'message' => 'Producto no encontrado'];
         }
 
+        require_once __DIR__ . '/../../Services/NotificacionProductoService.php';
+        $notifSvc = new NotificacionProductoService($this->conn);
+        $notifSvc->notificarCambioEstado($idProducto, $nuevoEstado, $motivo);
+
         return ['status' => 'success', 'message' => 'Estado actualizado correctamente'];
     }
 }

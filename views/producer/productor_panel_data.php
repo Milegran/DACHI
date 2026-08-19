@@ -1,9 +1,18 @@
 <?php
 
+if (!function_exists('urlImagen')) {
+    require_once __DIR__ . '/../../app/Helpers/ImagenHelper.php';
+}
+
 function obtenerContextoProductor(mysqli $conn, array $usuarioActual): array
 {
     $idProductor = (int) ($usuarioActual['id'] ?? 0);
     $rolActual = strtolower(trim($usuarioActual['nom_rol'] ?? 'productor'));
+
+    require_once __DIR__ . '/../../app/Repositories/NotificacionRepository.php';
+    require_once __DIR__ . '/../../app/Services/NotificacionProductoService.php';
+    $notifSvc = new NotificacionProductoService($conn);
+    $notifSvc->autoaprobarVencidos();
 
     $usuario = [
         'id' => $idProductor,
@@ -48,6 +57,7 @@ function obtenerContextoProductor(mysqli $conn, array $usuarioActual): array
     while ($fila = $resultado->fetch_assoc()) {
         $fila['precio'] = (float) $fila['precio'];
         $fila['cantidad'] = (int) $fila['cantidad'];
+        $fila['imagen'] = urlImagen($fila['imagen'] ?? '');
         $productos[] = $fila;
     }
     $stmt->close();
@@ -181,6 +191,37 @@ function obtenerContextoProductor(mysqli $conn, array $usuarioActual): array
         }
     }
 
+    $notificaciones = [];
+    $notificacionesNoLeidas = 0;
+    if ($idProductor > 0) {
+        $repoNotif = new NotificacionRepository($conn);
+        $notificaciones = $repoNotif->listarParaUsuario($idProductor, 10);
+        $notificacionesNoLeidas = $repoNotif->noLeidas($idProductor);
+    }
+
+    $productosPorAprobar = [];
+    $stmt = $conn->prepare(
+        "SELECT p.id, p.nombre, p.precio, p.estado, p.estado_aprobacion, p.created_at,
+                DATEDIFF(DATE_ADD(p.created_at, INTERVAL 3 DAY), CURDATE()) AS dias_restantes
+         FROM productos p
+         WHERE p.id_usuario = ? AND p.estado_aprobacion = 'pendiente'
+         ORDER BY p.created_at ASC"
+    );
+    $stmt->bind_param('i', $idProductor);
+    $stmt->execute();
+    $resAprobar = $stmt->get_result();
+    while ($fila = $resAprobar->fetch_assoc()) {
+        $productosPorAprobar[] = [
+            'id' => (int) $fila['id'],
+            'nombre' => $fila['nombre'],
+            'precio' => (float) $fila['precio'],
+            'estado' => (int) $fila['estado'],
+            'created_at' => $fila['created_at'],
+            'dias_restantes' => (int) ($fila['dias_restantes'] ?? 0),
+        ];
+    }
+    $stmt->close();
+
     return [
         'usuario' => $usuario,
         'rolActual' => $rolActual,
@@ -198,6 +239,9 @@ function obtenerContextoProductor(mysqli $conn, array $usuarioActual): array
         'promedioResenas' => $promedioResenas,
         'totalResenas' => $totalResenas,
         'pedidosRecientes' => $pedidosRecientes,
+        'notificaciones' => $notificaciones,
+        'notificacionesNoLeidas' => $notificacionesNoLeidas,
+        'productosPorAprobar' => $productosPorAprobar,
     ];
 }
 

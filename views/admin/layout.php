@@ -542,6 +542,7 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
                                 </div>
                                 <span class="material-symbols-outlined text-on-surface-variant">notifications</span>
                             </div>
+                            <div class="hidden" id="aprobacionPendienteBox"></div>
                             <div class="p-6 text-center text-on-surface-variant text-sm">
                                 <span class="material-symbols-outlined text-[32px] block mb-2">task_alt</span>
                                 <p>Todo está al día.</p>
@@ -708,6 +709,7 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
             document.getElementById('notificationMenu').classList.toggle('open');
             document.getElementById('userMenu').classList.remove('open');
             renderNotifications();
+            cargarPendientesAprobacion();
         }
 
         function toggleDarkMode() {
@@ -1000,13 +1002,15 @@ function renderNotifications() {
     const clearBtn = menu.querySelector('.notif-clear');
     if (clearBtn) clearBtn.remove();
 
+    const tienePendientes = menu.querySelector('#aprobacionPendienteBox') && !menu.querySelector('#aprobacionPendienteBox').classList.contains('hidden');
+
     if (list.length === 0) {
-        if (empty) empty.classList.remove('hidden');
-        if (dot) dot.classList.add('hidden');
+        if (empty) empty.classList.toggle('hidden', !!tienePendientes);
+        actualizarDotAdmin();
         return;
     }
     if (empty) empty.classList.add('hidden');
-    if (dot) { dot.textContent = list.length; dot.classList.remove('hidden'); }
+    actualizarDotAdmin();
 
     list.forEach(function (n) {
         const item = document.createElement('div');
@@ -1025,6 +1029,38 @@ function renderNotifications() {
     menu.appendChild(clr);
 }
 
+function cargarPendientesAprobacion() {
+    const body = new URLSearchParams({ accion: 'aprobacion_pendiente' });
+    fetch('admin.php', { method: 'POST', body })
+        .then(r => r.json())
+        .then(data => {
+            const box = document.getElementById('aprobacionPendienteBox');
+            if (!box) return;
+            const total = Number(data.total || 0);
+            box.classList.toggle('hidden', total === 0);
+            if (total > 0) {
+                box.innerHTML = '<button type="button" class="w-full text-left px-3 py-2.5 rounded-xl bg-success-badge-bg hover:bg-surface-container-low transition-colors mb-1" onclick="location.href=\'admin.php\'">'
+                    + '<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">inventory_2</span>'
+                    + '<span class="text-sm font-semibold text-primary">' + total + ' producto' + (total !== 1 ? 's' : '') + ' por aprobar</span></span>'
+                    + '<span class="block text-xs text-on-surface-variant mt-1">El plazo de revisión es de 3 días.</span></button>';
+            }
+            actualizarDotAdmin();
+        })
+        .catch(() => {});
+}
+
+function actualizarDotAdmin() {
+    const dot = document.getElementById('notificationDot');
+    if (!dot) return;
+    const stored = JSON.parse(sessionStorage.getItem(NOTIF_KEY) || '[]').length;
+    const box = document.getElementById('aprobacionPendienteBox');
+    const boxVisible = box && !box.classList.contains('hidden');
+    let texto = document.querySelector('#aprobacionPendienteBox button .text-sm') ? (document.querySelector('#aprobacionPendienteBox button .text-sm').textContent.match(/\d+/) || ['0'])[0] : '0';
+    const total = stored + (boxVisible ? Number(texto) : 0);
+    if (total > 0) { dot.textContent = total; dot.classList.remove('hidden'); }
+    else dot.classList.add('hidden');
+}
+
 function dismissNotification(id) {
     let list = JSON.parse(sessionStorage.getItem(NOTIF_KEY) || '[]');
     list = list.filter(function (n) { return n.id !== id; });
@@ -1035,7 +1071,12 @@ function dismissNotification(id) {
 function dismissAllNotifications() {
     sessionStorage.removeItem(NOTIF_KEY);
     renderNotifications();
+    actualizarDotAdmin();
 }
+
+document.addEventListener('DOMContentLoaded', function () {
+    cargarPendientesAprobacion();
+});
 </script>
 
 <style>

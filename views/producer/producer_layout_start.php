@@ -86,6 +86,22 @@ if(localStorage.getItem('dachiProducerSidebarCollapsed')==='1')document.body.cla
                         <span class="material-symbols-outlined cursor-pointer" onclick="openSettingsModal()">settings</span>
                     </button>
 
+                    <div class="relative flex items-center flex-none">
+                        <button class="relative w-10 h-10 inline-flex items-center justify-center rounded-full text-muted hover:bg-surface-low hover:text-primary transition-all" onclick="toggleNotifications()" title="Notificaciones" type="button">
+                            <span class="material-symbols-outlined">notifications</span>
+                            <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] font-bold flex items-center justify-center hidden" id="notificationDot">0</span>
+                        </button>
+                        <div class="user-menu absolute right-0 top-12 w-[22rem] bg-white rounded-2xl border border-outline-variant/50 shadow-xl z-[200]" id="notificationMenu">
+                            <div class="flex items-center justify-between gap-2 p-3 border-b border-outline-variant/30">
+                                <p class="text-sm font-semibold text-on-surface">Notificaciones</p>
+                                <button class="text-xs font-semibold text-primary hover:text-primary-dark" onclick="marcarTodasNotificaciones()" type="button">Marcar todas como leídas</button>
+                            </div>
+                            <div class="max-h-96 overflow-y-auto p-2 space-y-stack-sm" id="notificationList">
+                                <p class="text-body-sm text-secondary p-4 text-center">Cargando...</p>
+                            </div>
+                        </div>
+                    </div>
+
                     <span class="w-px h-8 bg-outline-muted mx-2 hidden sm:block"></span>
 
                     <div class="hidden md:block text-right mr-1">

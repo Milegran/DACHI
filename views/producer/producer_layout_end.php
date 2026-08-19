@@ -131,6 +131,99 @@
             document.getElementById('userMenu').classList.toggle('open');
         }
 
+        function toggleNotifications() {
+            const menu = document.getElementById('notificationMenu');
+            menu.classList.toggle('open');
+            if (menu.classList.contains('open')) {
+                cargarNotificaciones();
+            }
+        }
+
+        function cerrarNotificaciones() {
+            document.getElementById('notificationMenu').classList.remove('open');
+        }
+
+        function notifIcono(tipo) {
+            if (tipo === 'producto_aprobado') return ['check_circle', 'text-green-700', 'bg-green-50'];
+            if (tipo === 'producto_rechazado') return ['cancel', 'text-error', 'bg-error-container'];
+            if (tipo === 'producto_autoaprobado') return ['auto_awesome', 'text-primary', 'bg-success-badge-bg'];
+            if (tipo === 'producto_pendiente') return ['schedule', 'text-amber-700', 'bg-amber-50'];
+            return ['notifications', 'text-secondary', 'bg-surface-container'];
+        }
+
+        function escHtml(texto) {
+            return String(texto || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function cargarNotificaciones() {
+            const cuerpo = new URLSearchParams({ accion: 'listar' });
+            fetch('productor_notif.php', { method: 'POST', body: cuerpo })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status !== 'success') return;
+                    actualizarDotNotificaciones(data.noLeidas || 0);
+                    const lista = document.getElementById('notificationList');
+                    if (!data.notificaciones.length) {
+                        lista.innerHTML = '<p class="text-body-sm text-secondary p-4 text-center">No tienes notificaciones.</p>';
+                        return;
+                    }
+                    lista.innerHTML = data.notificaciones.map(n => {
+                        const [icono, colorIcono, bgIcono] = notifIcono(n.tipo);
+                        const fecha = new Date((n.creada_en || '').replace(' ', 'T'));
+                        const textoFecha = isNaN(fecha.getTime())
+                            ? ''
+                            : fecha.toLocaleString('es-PA', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+                        return '<button type="button" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-surface-container-low transition-all flex items-start gap-3 ' + (Number(n.leida) ? 'opacity-70' : 'notif-unread') + '" onclick="leerNotificacion(' + n.id + ', \'' + escHtml(n.destino || '') + '\')">'
+                            + '<span class="w-9 h-9 rounded-full flex items-center justify-center flex-none ' + bgIcono + ' ' + colorIcono + '"><span class="material-symbols-outlined text-[18px]">' + icono + '</span></span>'
+                            + '<span class="min-w-0 flex-1">'
+                            + '<span class="block font-label-bold text-label-bold text-on-surface">' + escHtml(n.titulo) + '</span>'
+                            + '<span class="block text-body-sm text-secondary mt-0.5">' + escHtml(n.mensaje) + '</span>'
+                            + '<span class="block text-label-sm text-outline mt-1">' + textoFecha + (Number(n.leida) ? '' : ' · nueva') + '</span>'
+                            + '</span></button>';
+                    }).join('');
+                })
+                .catch(() => {});
+        }
+
+        function actualizarDotNotificaciones(total) {
+            const dot = document.getElementById('notificationDot');
+            if (!dot) return;
+            dot.textContent = total;
+            dot.classList.toggle('hidden', !total);
+        }
+
+        function leerNotificacion(id, destino) {
+            const cuerpo = new URLSearchParams({ accion: 'marcar', id: id });
+            fetch('productor_notif.php', { method: 'POST', body: cuerpo }).catch(() => {});
+            cerrarNotificaciones();
+            if (destino) {
+                setTimeout(() => { window.location.href = destino; }, 120);
+            }
+        }
+
+        function marcarTodasNotificaciones() {
+            const cuerpo = new URLSearchParams({ accion: 'marcar' });
+            fetch('productor_notif.php', { method: 'POST', body: cuerpo })
+                .then(r => r.json())
+                .then(data => {
+                    actualizarDotNotificaciones(data.noLeidas || 0);
+                    cargarNotificaciones();
+                })
+                .catch(() => {});
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const dot = document.getElementById('notificationDot');
+            if (!dot) return;
+            const cuerpo = new URLSearchParams({ accion: 'listar' });
+            fetch('productor_notif.php', { method: 'POST', body: cuerpo })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') actualizarDotNotificaciones(data.noLeidas || 0);
+                })
+                .catch(() => {});
+        });
+
         function toggleDarkMode() {
             const html = document.documentElement;
             const isDark = html.classList.toggle('dark');

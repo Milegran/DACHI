@@ -159,6 +159,75 @@ $nombreProductor = ($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($con
 </div>
 <?php endif; ?>
 
+<?php $pendientesAprobar = $contexto['productosPorAprobar'] ?? []; ?>
+<?php $notifsTablero = $contexto['notificaciones'] ?? []; ?>
+<?php if (!empty($pendientesAprobar) || !empty($notifsTablero)): ?>
+<div class="grid gap-stack-lg xl:grid-cols-2 mb-stack-lg">
+    <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted overflow-hidden">
+        <div class="p-6 flex items-center justify-between border-b border-outline-muted">
+            <h3 class="font-headline-sm text-headline-sm text-on-surface">Productos por aprobar</h3>
+            <span class="estado-badge estado-pendiente"><?= count($pendientesAprobar) ?> pendiente<?= count($pendientesAprobar) !== 1 ? 's' : '' ?></span>
+        </div>
+        <?php if (empty($pendientesAprobar)): ?>
+            <p class="text-body-sm text-secondary p-6 flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">task_alt</span> No tienes productos pendientes de aprobación.</p>
+        <?php else: ?>
+            <ul class="divide-y divide-outline-muted">
+                <?php foreach ($pendientesAprobar as $pAprobar): ?>
+                    <?php
+                    $diasRest = (int) $pAprobar['dias_restantes'];
+                    $textoRest = $diasRest < 0
+                        ? 'Se aprobará hoy'
+                        : ($diasRest === 0
+                            ? 'Último día de revisión'
+                            : 'El admin tiene ' . $diasRest . ' día' . ($diasRest !== 1 ? 's' : '') . ' para aprobarlo');
+                    $claseRest = $diasRest <= 1 ? 'estado-rechazado' : 'estado-pendiente';
+                    ?>
+                    <li class="px-6 py-stack-md flex items-center justify-between gap-3 flex-wrap">
+                        <div class="min-w-0">
+                            <p class="font-label-bold text-label-bold text-on-surface truncate"><?= htmlspecialchars($pAprobar['nombre'], ENT_QUOTES, 'UTF-8') ?></p>
+                            <p class="text-label-sm text-secondary mt-0.5">B/. <?= number_format($pAprobar['precio'], 2, ',', '.') ?> · Sin publicar hasta aprobar</p>
+                        </div>
+                        <div class="flex items-center gap-3 flex-none">
+                            <span class="estado-badge <?= $claseRest ?>"><?= $textoRest ?></span>
+                            <a href="productor_prod.php" class="p-2 rounded-full hover:bg-surface-container-low text-primary transition-all" title="Ver mis productos"><span class="material-symbols-outlined text-[18px]">chevron_right</span></a>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </div>
+
+    <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted overflow-hidden">
+        <div class="p-6 flex items-center justify-between border-b border-outline-muted">
+            <h3 class="font-headline-sm text-headline-sm text-on-surface">Notificaciones</h3>
+            <a href="#" class="text-label-sm text-primary font-semibold hover:text-primary-dark" onclick="document.getElementById('notificationMenu')?.classList.add('open'); cargarNotificaciones(); return false;">Ver todas</a>
+        </div>
+        <?php if (empty($notifsTablero)): ?>
+            <p class="text-body-sm text-secondary p-6 flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">notifications_off</span> Sin notificaciones.</p>
+        <?php else: ?>
+            <ul class="divide-y divide-outline-muted">
+                <?php foreach (array_slice($notifsTablero, 0, 5) as $notif): ?>
+                    <?php
+                    $iconoNotif = $notif['tipo'] === 'producto_aprobado' ? 'check_circle' : ($notif['tipo'] === 'producto_rechazado' ? 'cancel' : ($notif['tipo'] === 'producto_autoaprobado' ? 'auto_awesome' : 'schedule'));
+                    $claseIcono = $notif['tipo'] === 'producto_aprobado' ? 'text-green-700 bg-green-50' : ($notif['tipo'] === 'producto_rechazado' ? 'text-error bg-error-container' : 'text-amber-700 bg-amber-50');
+                    $destinoNotif = htmlspecialchars($notif['destino'] ?? '', ENT_QUOTES, 'UTF-8');
+                    ?>
+                    <li class="px-6 py-stack-md <?= (int) $notif['leida'] ? '' : 'notif-unread' ?>">
+                        <button type="button" class="w-full text-left flex items-start gap-3" onclick="leerNotificacion(<?= (int) $notif['id'] ?>, '<?= $destinoNotif ?>')">
+                            <span class="w-9 h-9 rounded-full flex items-center justify-center flex-none <?= $claseIcono ?>"><span class="material-symbols-outlined text-[18px]"><?= $iconoNotif ?></span></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-label-bold text-label-bold text-on-surface"><?= htmlspecialchars($notif['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="block text-body-sm text-secondary mt-0.5"><?= htmlspecialchars($notif['mensaje'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+                            </span>
+                        </button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
+
 <div class="grid gap-stack-lg xl:grid-cols-[2fr_1fr]">
     <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted overflow-hidden">
         <div class="p-6 flex items-center justify-between border-b border-outline-muted">

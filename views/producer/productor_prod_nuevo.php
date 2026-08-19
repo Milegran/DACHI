@@ -200,6 +200,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crear_producto'])) {
                     $galStmt->close();
                 }
 
+                if ($nuevoIdProducto > 0) {
+                    require_once __DIR__ . '/../../app/Services/NotificacionProductoService.php';
+                    $notifSvc = new NotificacionProductoService($conn);
+                    $notifSvc->notificarProductoCreado($nuevoIdProducto, $idUsuario, $nombre);
+                }
+
                 $conn->close();
                 header('Location: productor_prod.php?success=Producto+creado+correctamente');
                 exit;
