@@ -94,7 +94,7 @@ class GoogleAuthController
         $redirect = match ($datos['nom_rol']) {
             'administrador', 'admin' => 'admin.php',
             'logistico' => 'logistica.php',
-            'productor' => 'views/producer/productor_tablero.php',
+            'productor' => 'views/producer/productor.php',
             default => 'panel.php'
         };
 

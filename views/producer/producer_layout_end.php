@@ -264,7 +264,7 @@
                 pedido_minimo: document.getElementById('profilePedidoMinimo').value.trim()
             });
             try {
-                await fetch('productor_tablero.php', { method: 'POST', body });
+                await fetch('productor.php', { method: 'POST', body });
                 SESSION.nombre = document.getElementById('profileNombre').value.trim();
                 SESSION.apellido = document.getElementById('profileApellido').value.trim();
                 SESSION.telefono = document.getElementById('profileTelefono').value.trim();

@@ -17,7 +17,7 @@ if (!in_array($rolSesion, ['productor', 'administrador', 'admin'], true)) {
     exit;
 }
 
-$errorMessage = '';
+$errorMessage = (string) ($_GET['error'] ?? '');
 $categories = [];
 
 $categoryResult = $conn->query("SELECT id, nombre FROM categorias ORDER BY nombre ASC");
@@ -239,7 +239,7 @@ $pageTitle = 'Agregar Producto';
         <div class="mb-6 rounded-2xl border border-error-container bg-error-container px-4 py-3 text-sm text-on-error-container"><?= htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') ?></div>
     <?php endif; ?>
 
-    <form method="POST" enctype="multipart/form-data" onsubmit="return validarFormulario()">
+    <form method="POST" action="productor.php?accion=nuevo_producto" enctype="multipart/form-data" onsubmit="return validarFormulario()">
         <input type="hidden" name="id_producto_estandar" id="idProductoEstandar" value="" />
         <input type="file" name="imagenes_fotos[]" id="imagenesFotos" accept="image/jpeg,image/png,image/webp" multiple
             class="sr-only" onchange="previewFotos()" />

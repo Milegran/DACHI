@@ -15,7 +15,7 @@ if (isset($_SESSION['usuario'])) {
     $__redirect_dachi = match ($__rol_dachi) {
         'administrador', 'admin' => 'admin.php',
         'logistico' => 'logistica.php',
-        'productor' => 'views/producer/productor_tablero.php',
+        'productor' => 'views/producer/productor.php',
         default => 'panel.php'
     };
     header("Location: $__redirect_dachi");

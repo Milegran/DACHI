@@ -218,7 +218,7 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
     </div>
 </div>
 
-<form method="get" action="productor_prod.php" class="mb-stack-md">
+<form method="get" action="productor.php?accion=productos" class="mb-stack-md">
     <div class="flex flex-wrap gap-3 items-end">
         <div class="relative flex-1 min-w-[200px]">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">search</span>
@@ -246,7 +246,7 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
             Filtrar
         </button>
         <?php if ($fBusqueda !== '' || $fEstado !== '' || $fCategoria !== ''): ?>
-            <a href="productor_prod.php" class="px-4 py-2.5 rounded-full border border-outline-variant text-muted hover:bg-surface-container-low transition-colors flex items-center gap-1">
+            <a href="productor.php?accion=productos" class="px-4 py-2.5 rounded-full border border-outline-variant text-muted hover:bg-surface-container-low transition-colors flex items-center gap-1">
                 <span class="material-symbols-outlined text-[18px]">close</span>
                 Limpiar
             </a>
@@ -357,7 +357,7 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
                                     </span>
                                     <span class="estado-badge <?= $aprobClase ?>"><?= $aprobLabel ?></span>
                                     <?php if ($aprobacion === 'rechazado'): ?>
-                                        <form method="POST" class="mt-1">
+                                        <form method="POST" action="productor.php?accion=productos" class="mt-1">
                                             <input type="hidden" name="id_producto" value="<?= (int) $producto['id'] ?>">
                                             <button type="submit" name="reenviar_aprobacion"
                                                 class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-primary font-label-bold text-label-sm hover:bg-primary/10 transition-all" title="Reenviar a aprobación">
@@ -387,7 +387,7 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
                                             Desactivar
                                         </button>
                                     <?php else: ?>
-                                        <form method="POST" class="flex">
+                                        <form method="POST" action="productor.php?accion=productos" class="flex">
                                             <input type="hidden" name="id_producto" value="<?= (int)$producto['id'] ?>">
                                             <input type="hidden" name="nuevo_estado" value="1">
                                             <button type="submit" name="toggle_estado_producto"
@@ -434,7 +434,7 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
             <h3 class="font-headline-sm text-headline-sm text-primary">Editar Producto</h3>
             <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeEditModal()"><span class="material-symbols-outlined">close</span></button>
         </div>
-        <form method="POST" class="space-y-stack-md">
+        <form method="POST" action="productor.php?accion=productos" class="space-y-stack-md">
             <input type="hidden" name="editar_producto" value="1">
             <input type="hidden" name="id_producto" id="editIdProducto">
             <div>
@@ -479,18 +479,18 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
     </div>
 </div>
 
-<form method="POST" id="deleteProductForm" class="hidden">
+<form method="POST" action="productor.php?accion=productos" id="deleteProductForm" class="hidden">
     <input type="hidden" name="eliminar_producto" value="1">
     <input type="hidden" name="id_producto" id="deleteIdProducto">
 </form>
 
-<form method="POST" id="deactivateProductForm" class="hidden">
+<form method="POST" action="productor.php?accion=productos" id="deactivateProductForm" class="hidden">
     <input type="hidden" name="toggle_estado_producto" value="1">
     <input type="hidden" name="id_producto" id="deactivateIdProducto">
     <input type="hidden" name="nuevo_estado" value="0">
 </form>
 
-<form method="POST" id="removeDiscountForm" class="hidden">
+<form method="POST" action="productor.php?accion=productos" id="removeDiscountForm" class="hidden">
     <input type="hidden" name="actualizar_descuento" value="1">
     <input type="hidden" name="id_producto" id="removeDiscountIdProducto">
     <input type="hidden" name="descuento" value="0">
@@ -503,7 +503,7 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
             <h3 class="font-headline-sm text-headline-sm text-primary" id="discountModalTitle">Agregar Descuento</h3>
             <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeDiscountModal()"><span class="material-symbols-outlined">close</span></button>
         </div>
-        <form method="POST" class="space-y-stack-md" id="discountFormModal">
+        <form method="POST" action="productor.php?accion=productos" class="space-y-stack-md" id="discountFormModal">
             <input type="hidden" name="actualizar_descuento" value="1">
             <input type="hidden" name="id_producto" id="discountIdProducto">
             <div>

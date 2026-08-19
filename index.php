@@ -12,7 +12,7 @@ if (isset($_SESSION['usuario'])) {
     $redirect = match ($rolSesion) {
         'administrador', 'admin' => 'admin.php',
         'logistico' => 'logistica.php',
-        'productor' => 'views/producer/productor_tablero.php',
+        'productor' => 'views/producer/productor.php',
         default => 'panel.php'
     };
     header("Location: $redirect");
