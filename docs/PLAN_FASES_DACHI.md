@@ -319,6 +319,8 @@ Criterios de aceptacion:
 - Documentacion explica el diseno orientado a objetos.
 - El patron Facade esta implementado y justificado.
 
+Estado: completada. Diagramas UML en `docs/diagramas/` (clases y secuencia de login, OAuth de Google, compra y seguimiento), matriz de pruebas en `docs/pruebas/MATRIZ_PRUEBAS_FINALES.md` y documento final de arquitectura en `docs/ARQUITECTURA_MVC_SINGLETON.md` (incluye la capa de seguridad transversal y la justificacion del Facade). La capa de autenticacion se endurecio de forma adicional en el roadmap del anexo (seccion 10). Pendiente no tecnico: envio real de correo con SMTP y activacion de credenciales en produccion.
+
 ## 7. Backlog inicial
 
 | Prioridad | Historia | Modulo | Estado |
@@ -331,7 +333,7 @@ Criterios de aceptacion:
 | Media | Catalogo de productos | Productos | Completado (pendiente prueba manual en XAMPP) |
 | Media | Carrito y pago | Pedidos | Completado |
 | Media | Seguimiento de pedidos | Pedidos/Logistica | Completado |
-| Baja | Documentacion UML final | Documentacion | Pendiente |
+| Baja | Documentacion UML final | Documentacion | Completado |
 
 ## 8. Pruebas minimas por fase
 
@@ -351,3 +353,48 @@ Cada fase debe registrar:
 2. Implementar fase 1: Facade y servicios base sin romper el flujo actual.
 3. Implementar fase 2: validaciones completas de login y registro.
 4. Continuar con recuperacion, catalogo, carrito y seguimiento.
+
+## 10. Anexo - Roadmap de seguridad y autenticacion (2026)
+
+La autenticacion se endurecio por fuera del plan funcional (fases 0-7 de arriba), como un roadmap propio de seguridad. Se documenta aqui para trazabilidad academica; sus fases son independientes de las fases funcionales y conviven con ellas.
+
+### Capa de seguridad (Fases S1 a S5) - completada
+
+Puntos de entrada comunes: `app/Security/Bootstrap.php` (`init`, `sessionStart`, `protegerPost`, `destroy`) y `app/Config/security.php` (sin secretos; las credenciales se inyectan por variables de entorno).
+
+- S1 - Sesion endurecida: cookies `HttpOnly + Secure + SameSite`, `use_strict_mode`, sin transparencia de ID y registro por dispositivo en `auth_sessions` (migracion `007_seguridad.sql`).
+- S2 - Login protector: bloqueo por cuenta y por IP (doble bucket en `login_attempts`), retardo escalonado (`1s, 2s, 4s...`) y CAPTCHA adaptativo tras 3 fallos (`LoginProtector`, `google/recaptcha` en `security.php`).
+- S3 - "Recordarme": token persistente selector + hash con rotacion en `remember_tokens` y revocacion controlada.
+- S4 - CSRF y re-verificacion: `Csrf`, `SecurityBootstrap::protegerPost()` para toda accion POST y re-verificacion de contrasena para acciones sensibles caducada a los 15 minutos (`csrf.sensitive_acciones`).
+- S5 - Dispositivo y notificacion: `SecuritySession::registrarLoginNuevoDispositivo` + `Notificador` (correo transaccional) + auditoria en `security_events`.
+
+El `SecurityRepository` consolida cuentas: `usuarioIdRol`, `usuarioIdPorCorreo`, `usuarioDatosSesion`, `usuarioEstado`, `eventoRegistrar`, `usuarioVincularGoogle` y `usuarioCrearConGoogle`.
+
+### Fase S6 - Refactor del acceso (login/registro/recuperacion) - completada y verificada
+
+Objetivo: mover el bloque POST fuera de `index.php`, aplicar el diseno visual v3 y dejar las vistas conectadas a la capa de seguridad.
+
+- `index.php` quedo como router delgado (redirige sesion activa por rol y carga `login.php`).
+- `login.php` (split v3 con recuperacion en seccion propia), `registro.php`, `css/dachi-auth.css`, `js/dachi-auth.js`, `img/dachi-login-hero.png`.
+- `public/api/auth.php`: API JSON unica (acciones `login`, `registro`, `recuperar_solicitud`, `recuperar_confirmacion`) con CSRF obligatorio, Turnstile si hay `captcha.secret_key` y el ciclo completo de login (LoginProtector -> AuthService -> startSession -> RememberMe -> dispositivo nuevo).
+- Verificacion por harness en CLI primer plano (luego retirado): render de ambas vistas, bloqueo por CSRF, login correcto + sesion + redirect por rol + `remember_tokens`, registro, y recuperacion (2 pasos). Base de datos limpia al terminar.
+
+### Fase S7 - OAuth 2.0 de Google - completada y verificada
+
+Objetivo: permitir acceso con Google manteniendo el mismo ciclo de seguridad que el login por contrasena.
+
+- `app/Services/GoogleAuthService.php`: OAuth 2.0 en PHP puro (autorizacion con `state` + `nonce` en `$_SESSION['__dachi_google_oauth']` validos 10 minutos, intercambio de codigo y `userinfo`).
+- `app/Controllers/GoogleAuthController.php` (`autenticar`): resuelve por `google_id` -> por correo (vincula) -> crea cuenta consumidor con contrasena aleatoria; arranca RememberMe, dispositivo nuevo y auditoria (`google_login` / `google_registro` / `google_vincular`); redirige por rol.
+- `public/auth/google.php` + `public/auth/google_callback.php`; avisos `?google=no|denegado|error` y `DACHI_GOOGLE_URL` solo cuando hay credenciales configuradas.
+- Migracion `008_google.sql`: `usuarios.google_id` (UNIQUE) aplicada.
+- Verificacion por harness en CLI: render, rechazo de `state` invalido (sin red no revienta), vinculacion por correo, creacion con rol consumidor y rechazo de cuenta inactiva.
+
+### Checklist de activacion en produccion (pendiente del propietario)
+
+Requiere cuentas y acciones externas; no es codigo pendiente:
+
+1. Crear proyecto y credenciales OAuth en Google Cloud Console y registrar `redirect_uri` exacta: `https://{HOST}/public/auth/google_callback.php`.
+2. Crear widget Cloudflare Turnstile (clave de sitio y secreta).
+3. Exportar en el entorno del servidor: `DACHI_GOOGLE_CLIENT_ID`, `DACHI_GOOGLE_CLIENT_SECRET`, `DACHI_GOOGLE_REDIRECT_URI`, `DACHI_TURNSTILE_SITE_KEY`, `DACHI_TURNSTILE_SECRET_KEY`, `DACHI_MAIL_FROM`.
+4. Activar HTTPS y subir: `DACHI_HTTPS_FORCE=1`. En local sin TLS dejar sin definir (`false`).
+5. Verificar envio real de correo (sendmail/SMTP de XAMPP) para recuperacion y notificaciones de dispositivo nuevo.

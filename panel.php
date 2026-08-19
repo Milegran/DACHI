@@ -7,8 +7,9 @@ require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/app/Facades/SistemaDachiFacade.php';
 require_once __DIR__ . '/app/Controllers/PanelController.php';
 
-// BLOQUE SESION
-session_start();
+// BLOQUE SESION (bootstrap de seguridad: cookies + headers)
+require_once __DIR__ . '/app/Security/Bootstrap.php';
+SecurityBootstrap::sessionStart();
 
 //BLOQUE ADMIN - los administradores no deben entrar aqui
 if (isset($_SESSION['usuario']) && strtolower(trim($_SESSION['usuario']['nom_rol'] ?? '')) === 'administrador') {
@@ -18,7 +19,7 @@ if (isset($_SESSION['usuario']) && strtolower(trim($_SESSION['usuario']['nom_rol
 
 //BLOQUE LOGOUT
 if (isset($_GET['logout'])) {
-    session_destroy();
+    SecurityBootstrap::destroy();
     header('Location: index.php');
     exit;
 }
@@ -26,7 +27,7 @@ if (isset($_GET['logout'])) {
 // CONTROLADOR MVC: valida sesion/rol y entrega el contexto a la vista.
 $panelContext = (new PanelController())->context($_SESSION);
 if ($panelContext === null) {
-    session_destroy();
+    SecurityBootstrap::destroy();
     header('Location: index.php');
     exit;
 }
@@ -37,8 +38,25 @@ $rolActual = $panelContext['rol'];
 
 $sistema = new SistemaDachiFacade($conn);
 
+// Aviso: consumidores deben completar su direccion de entrega antes de comprar.
+$direccionIncompleta = false;
+if ($rolActual === 'consumidor' && $usuarioActual['id'] > 0) {
+    $dirRespuesta = $sistema->obtenerDireccionEntrega((int) $usuarioActual['id']);
+    $direccionIncompleta = empty($dirRespuesta['direccion']['provincia'] ?? '')
+        || empty($dirRespuesta['direccion']['distrito'] ?? '')
+        || empty($dirRespuesta['direccion']['corregimiento'] ?? '');
+}
+
 // BLOQUE ACCIONES (antes era acciones.php, ahora vive aqui mismo)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
+    // Fase 4 - CSRF + re-verificacion de acciones sensibles.
+    $bloqueoSeguridad = SecurityBootstrap::protegerPost();
+    if ($bloqueoSeguridad !== null) {
+        header('Content-Type: application/json');
+        echo json_encode($bloqueoSeguridad);
+        exit;
+    }
+
     header('Content-Type: text/plain');
     $accion = $_POST['accion'];
 
@@ -125,6 +143,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                 http_response_code(409);
             }
             echo json_encode($respuesta);
+            break;
+
+        case 'reauth':
+            // Re-verificacion de contrasena para acciones sensibles.
+            $passwordReauth = (string) ($_POST['contrasena'] ?? '');
+            $correoReauth = trim((string) ($_SESSION['usuario']['correo'] ?? ''));
+            $check = $sistema->iniciarSesion($correoReauth, $passwordReauth);
+            if (($check['status'] ?? '') === 'success') {
+                SecuritySession::marcarReautenticado();
+                header('Content-Type: application/json');
+                echo json_encode(['status' => 'success']);
+            } else {
+                http_response_code(401);
+                header('Content-Type: application/json');
+                echo json_encode(['status' => 'error', 'message' => 'Contraseña incorrecta']);
+            }
+            break;
+
+        case 'cerrar_sesion_dispositivos':
+            SecuritySession::cerrarOtrasSesiones();
+            header('Content-Type: application/json');
+            echo json_encode(['status' => 'success']);
             break;
 
         default:
@@ -757,6 +797,19 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         </div>
     </nav>
     <main class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-stack-lg relative z-10">
+        <?php if ($rolActual === 'consumidor' && $direccionIncompleta): ?>
+            <div class="mb-stack-lg flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-2xl border border-secondary-container bg-secondary-fixed/20">
+                <span class="material-symbols-outlined text-3xl text-secondary">location_on</span>
+                <div class="flex-1">
+                    <p class="font-body-md font-semibold text-on-surface">Completa tu direccion de entrega</p>
+                    <p class="text-body-sm text-on-surface-variant">Para poder confirmar tus pedidos y coordinar la entrega, registra tu direccion.</p>
+                </div>
+                <a class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md font-semibold" href="public/seguimiento.php">
+                    Registrar direccion
+                    <span class="material-symbols-outlined text-lg">arrow_forward</span>
+                </a>
+            </div>
+        <?php endif; ?>
         <div class="flex flex-col md:flex-row md:justify-between md:items-end mb-stack-lg gap-4">
             <div>
                 <h1 class="font-display-lg text-headline-md text-primary" id="panelTitle">Panel de Control</h1>

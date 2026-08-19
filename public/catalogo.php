@@ -1,6 +1,7 @@
 <?php
 // VISTA MVC: este archivo conserva el HTML del catalogo.
-session_start();
+require_once __DIR__ . "/../app/Security/Bootstrap.php";
+SecurityBootstrap::sessionStart();
 
 require_once __DIR__ . "/../conexion.php";
 require_once __DIR__ . "/../app/Controllers/CatalogoController.php";

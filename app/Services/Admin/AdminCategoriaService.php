@@ -25,7 +25,8 @@ class AdminCategoriaService
         string $orden = 'id',
         string $direccion = 'DESC',
         int $pagina = 1,
-        int $limite = 15
+        int $limite = 15,
+        string $estado = ''
     ): array {
         $conds = [];
         $params = [];
@@ -36,6 +37,12 @@ class AdminCategoriaService
             $conds[] = "(c.nombre LIKE ? OR c.descripcion LIKE ?)";
             $params = array_merge($params, [$b, $b]);
             $types .= 'ss';
+        }
+
+        if ($estado === 'activo' || $estado === 'inactivo') {
+            $conds[] = "COALESCE(c.estado, 'activo') = ?";
+            $types .= 's';
+            $params[] = $estado;
         }
 
         $sql = "SELECT c.*, (SELECT COUNT(*) FROM productos p WHERE p.id_categoria = c.id) AS total_productos
@@ -66,7 +73,7 @@ class AdminCategoriaService
         return $rows;
     }
 
-    public function contarCategorias(string $busqueda = ''): int
+    public function contarCategorias(string $busqueda = '', string $estado = ''): int
     {
         $conds = [];
         $params = [];
@@ -77,6 +84,12 @@ class AdminCategoriaService
             $conds[] = "(nombre LIKE ? OR descripcion LIKE ?)";
             $params = array_merge($params, [$b, $b]);
             $types .= 'ss';
+        }
+
+        if ($estado === 'activo' || $estado === 'inactivo') {
+            $conds[] = "COALESCE(estado, 'activo') = ?";
+            $types .= 's';
+            $params[] = $estado;
         }
 
         $sql = "SELECT COUNT(*) AS total FROM categorias c";
@@ -132,9 +145,6 @@ class AdminCategoriaService
         if (mb_strlen($nombre) > 20) {
             return ['status' => 'error', 'message' => 'El nombre no puede exceder 20 caracteres'];
         }
-        if (mb_strlen($descripcion) > 50) {
-            return ['status' => 'error', 'message' => 'La descripción no puede exceder 50 caracteres'];
-        }
 
         $stmt = $this->conn->prepare(
             "INSERT INTO categorias (nombre, descripcion) VALUES (?, ?)"
@@ -165,9 +175,6 @@ class AdminCategoriaService
         }
         if (mb_strlen($nombre) > 20) {
             return ['status' => 'error', 'message' => 'El nombre no puede exceder 20 caracteres'];
-        }
-        if (mb_strlen($descripcion) > 50) {
-            return ['status' => 'error', 'message' => 'La descripción no puede exceder 50 caracteres'];
         }
 
         $stmt = $this->conn->prepare(

@@ -23,7 +23,10 @@ class SeguimientoController
                 trim($request['provincia'] ?? ''),
                 trim($request['distrito'] ?? ''),
                 trim($request['corregimiento'] ?? ''),
-                trim($request['detalle'] ?? '')
+                trim($request['detalle'] ?? ''),
+                trim($request['referencia'] ?? ''),
+                trim($request['latitud'] ?? ''),
+                trim($request['longitud'] ?? '')
             ),
             default => ['status' => 'error', 'message' => 'Accion invalida']
         };

@@ -33,17 +33,79 @@ class PedidoRepository
         return $metodo ?: null;
     }
 
+    public function obtenerDireccionUsuario(int $idUsuario): ?array
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT id, provincia, distrito, corregimiento, detalle, referencia FROM direccion WHERE id_usuario = ?"
+        );
+        $stmt->bind_param("i", $idUsuario);
+        $stmt->execute();
+        $direccion = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        return $direccion ?: null;
+    }
+
+    public function listarVentanasActivas(): array
+    {
+        $resultado = $this->conn->query(
+            "SELECT id, dia_semana, hora_corte, dias_preparacion, zona, activa
+             FROM ventanas_despacho
+             WHERE activa = 1
+             ORDER BY FIELD(dia_semana, 1, 2, 3, 4, 5, 6, 7), hora_corte"
+        );
+        return $resultado ? $resultado->fetch_all(MYSQLI_ASSOC) : [];
+    }
+
+    /**
+     * Calcula la fecha de recogida y la fecha limite de preparacion de cada
+     * ventana siguiente (modelo cutoff): los pedidos entran en la ventana
+     * cuya hora de corte aun no paso; despues del corte saltan a la siguiente.
+     *
+     * @return list<array{fecha_recogida:string, fecha_limite:string}>
+     */
+    private function calcularFechasVentana(array $ventanas, int $cuenta = 2): array
+    {
+        $ahora = new DateTimeImmutable('now');
+        $fechas = [];
+
+        foreach ($ventanas as $ventana) {
+            $dia = (int) $ventana['dia_semana'];
+            $horaCorte = (string) ($ventana['hora_corte'] ?? '12:00:00');
+            $diasPreparacion = max(0, (int) ($ventana['dias_preparacion'] ?? 1));
+
+            $hoyN = (int) $ahora->format('N');
+            $diasHasta = ($dia - $hoyN + 7) % 7;
+            $candidata = $ahora->modify("+{$diasHasta} days");
+            if ($diasHasta === 0 && $ahora->format('H:i:s') >= $horaCorte) {
+                $candidata = $candidata->modify('+7 days');
+            }
+
+            $fechas[] = [
+                'fecha_recogida' => $candidata->format('Y-m-d'),
+                'fecha_limite' => $candidata->modify("-{$diasPreparacion} days")->format('Y-m-d'),
+            ];
+        }
+
+        usort($fechas, static fn (array $a, array $b): int => strcmp($a['fecha_recogida'], $b['fecha_recogida']));
+        return array_slice($fechas, 0, max(1, $cuenta));
+    }
+
     public function registrarCompra(int $idUsuario, int $idMetodoPago, array $carrito): array
     {
         $this->conn->begin_transaction();
 
         try {
-            $productos = [];
+            $porProductor = [];
             $total = 0.0;
 
             ksort($carrito);
             $stmtProducto = $this->conn->prepare(
-                "SELECT id, nombre, precio, cantidad, estado FROM productos WHERE id = ? FOR UPDATE"
+                "SELECT p.id, p.nombre, p.precio, p.cantidad, p.estado, p.id_usuario,
+                        COALESCE(u.pedido_minimo, 0) AS pedido_minimo
+                 FROM productos p
+                 LEFT JOIN usuarios u ON u.id = p.id_usuario
+                 WHERE p.id = ? FOR UPDATE"
             );
 
             foreach ($carrito as $idProducto => $cantidad) {
@@ -64,7 +126,17 @@ class PedidoRepository
                 $precio = (float) $producto['precio'];
                 $subtotal = round($precio * $cantidad, 2);
                 $total += $subtotal;
-                $productos[] = [
+
+                $idProductor = (int) ($producto['id_usuario'] ?? 0);
+                if (!isset($porProductor[$idProductor])) {
+                    $porProductor[$idProductor] = [
+                        'minimo' => (float) ($producto['pedido_minimo'] ?? 0),
+                        'subtotal' => 0.0,
+                        'items' => [],
+                    ];
+                }
+                $porProductor[$idProductor]['subtotal'] += $subtotal;
+                $porProductor[$idProductor]['items'][] = [
                     "id" => $idProducto,
                     "cantidad" => $cantidad,
                     "precio" => $precio,
@@ -73,16 +145,15 @@ class PedidoRepository
             }
             $stmtProducto->close();
 
+            $ventanas = $this->calcularFechasVentana($this->listarVentanasActivas(), 2);
             $total = round($total, 2);
             $estado = 0;
-            $stmtPedido = $this->conn->prepare(
-                "INSERT INTO pedidos (id_consumer, fecha, total_compra, metodo_pago, estado) VALUES (?, CURDATE(), ?, ?, ?)"
-            );
-            $stmtPedido->bind_param("idii", $idUsuario, $total, $idMetodoPago, $estado);
-            $stmtPedido->execute();
-            $idPedido = (int) $this->conn->insert_id;
-            $stmtPedido->close();
+            $pedidosCreados = [];
 
+            $stmtPedido = $this->conn->prepare(
+                "INSERT INTO pedidos (id_consumer, fecha, total_compra, metodo_pago, estado, fecha_limite_entrega)
+                 VALUES (?, CURDATE(), ?, ?, ?, ?)"
+            );
             $stmtDetalle = $this->conn->prepare(
                 "INSERT INTO info_pedidos (id_pedidos, id_productos, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?)"
             );
@@ -90,30 +161,56 @@ class PedidoRepository
                 "UPDATE productos SET cantidad = cantidad - ? WHERE id = ?"
             );
 
-            foreach ($productos as $producto) {
-                $idProducto = $producto['id'];
-                $cantidad = $producto['cantidad'];
-                $precio = $producto['precio'];
-                $subtotal = $producto['subtotal'];
-                $stmtDetalle->bind_param(
-                    "iiidd",
-                    $idPedido,
-                    $idProducto,
-                    $cantidad,
-                    $precio,
-                    $subtotal
-                );
-                $stmtDetalle->execute();
+            foreach ($porProductor as $productor) {
+                $subtotalProductor = round($productor['subtotal'], 2);
+                $diferido = $productor['minimo'] > 0 && $subtotalProductor < $productor['minimo'];
+                $indiceVentana = $diferido ? 1 : 0;
+                $fechaLimite = isset($ventanas[$indiceVentana]) ? $ventanas[$indiceVentana]['fecha_limite'] : null;
 
-                $stmtStock->bind_param("ii", $cantidad, $idProducto);
-                $stmtStock->execute();
+                $stmtPedido->bind_param(
+                    "iddis",
+                    $idUsuario,
+                    $subtotalProductor,
+                    $idMetodoPago,
+                    $estado,
+                    $fechaLimite
+                );
+                $stmtPedido->execute();
+                $idPedido = (int) $this->conn->insert_id;
+
+                foreach ($productor['items'] as $producto) {
+                    $stmtDetalle->bind_param(
+                        "iiidd",
+                        $idPedido,
+                        $producto['id'],
+                        $producto['cantidad'],
+                        $producto['precio'],
+                        $producto['subtotal']
+                    );
+                    $stmtDetalle->execute();
+
+                    $stmtStock->bind_param("ii", $producto['cantidad'], $producto['id']);
+                    $stmtStock->execute();
+                }
+
+                $pedidosCreados[] = [
+                    'id_pedido' => $idPedido,
+                    'total' => $subtotalProductor,
+                    'fecha_limite' => $fechaLimite,
+                    'diferido' => $diferido,
+                ];
             }
+            $stmtPedido->close();
             $stmtDetalle->close();
             $stmtStock->close();
 
             $this->conn->commit();
 
-            return ["id_pedido" => $idPedido, "total" => $total];
+            return [
+                "pedidos" => $pedidosCreados,
+                "total" => $total,
+                "id_pedido" => $pedidosCreados[0]['id_pedido'] ?? 0,
+            ];
         } catch (Throwable $e) {
             $this->conn->rollback();
             throw $e;

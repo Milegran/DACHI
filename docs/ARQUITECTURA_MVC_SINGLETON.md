@@ -39,6 +39,7 @@ Las vistas ya no necesitan conocer consultas SQL ni construir reglas de negocio 
 El Controlador recibe la peticion HTTP, valida el contexto basico, invoca el Facade y devuelve una respuesta para la vista.
 
 - `app/Controllers/AuthController.php`: login, registro y recuperacion.
+- `app/Controllers/GoogleAuthController.php`: acceso con Google (resuelve, vincula o crea la cuenta consumidora y arranca el mismo ciclo de seguridad).
 - `app/Controllers/CatalogoController.php`: busqueda, detalle y carga inicial del catalogo.
 - `app/Controllers/CarritoController.php`: agregar, actualizar, eliminar, vaciar, resumen y confirmar compra.
 - `app/Controllers/SeguimientoController.php`: listar pedidos y guardar direccion.
@@ -60,6 +61,35 @@ Vista public/carrito.php
 `app/Facades/SistemaDachiFacade.php` funciona como punto de entrada de la logica de aplicacion. Los controladores no crean consultas SQL directamente: llaman al Facade, que coordina Services, Validators y Repositories.
 
 Esta capa conserva el patron Facade ya implementado y evita que la refactorizacion MVC cambie el comportamiento del carrito, pagos, stock o seguimiento.
+
+### Justificacion del patron Facade
+
+- Punto unico de operaciones del sistema: `iniciarSesion`, `registrarUsuario`, `solicitarRecuperacion`, `confirmarRecuperacion`, `listarProductos`, `obtenerProducto`, `agregarAlCarrito`, `actualizarCarrito`, `eliminarDelCarrito`, `obtenerCarrito`, `listarMetodosPago`, `confirmarCompra`, `listarPedidosUsuario`, `obtenerDireccionEntrega`, `guardarDireccionEntrega`, `asignarEntrega` y `confirmarEntrega`.
+- Oculta la composicion de Repositories + Services + Validators; el controlador no conoce la implementacion interna.
+- Facilita transacciones unitarias (compra y entregas) coordinadas desde un solo lugar.
+- Mantiene trazabilidad: las fases funcionales (catalogo, carrito/pago, seguimiento) consultan el dominio solo a traves de esta clase.
+
+## Capa de seguridad
+
+La seguridad es transversal y se aplica antes de que la peticion llegue al Controlador. Su punto de arranque es `app/Security/Bootstrap.php`, que todas las entradas incluyen (vistas, `public/api/`, endpoints OAuth).
+
+- `SecurityBootstrap`: fuerza HTTPS opcional, aplica cabeceras, endurece `php.ini` por peticion y configura la sesion antes de `session_start()`. Expone `sessionStart()` (restaura "Recordarme" y verifica timeouts), `protegerPost()` (CSRF + re-verificacion de acciones sensibles) y `destroy()`. Ademas `config()` y `esLocal()`, que evita redirecciones HTTPS en desarrollo (`*.local`, `localhost`, `127.0.0.1`).
+- `SecurityHeaders`: cabeceras de seguridad (HSTS solo bajo HTTPS, `nosniff`, etc.).
+- `SecuritySession`: ciclo de vida de la sesion: fixation, timeouts (idle 4h deslizante, absoluto 24h), registro por dispositivo en `auth_sessions`, revocacion y cierre seguro.
+- `Csrf`: emite y valida el token de sincronizacion para formularios y la API.
+- `LoginProtector`: combate fuerza bruta con doble bucket (cuenta e IP), retardo escalonado y CAPTCHA adaptativo antes de gastar trabajo en el login.
+- `RememberMe`: token persistente selector + hash con rotacion y revocacion.
+- `Notificador`: envio de correo transaccional (recuperacion, dispositivo nuevo). En CLI registra el fallo sin romper la peticion.
+- `app/Config/security.php`: configuracion central sin secretos. Las credenciales reales (Turnstile, OAuth de Google, remitente, HTTPS) se cargan por variables de entorno (`DACHI_*`); si no existen se usa el valor por defecto (vacio / apagado).
+- `app/Repositories/SecurityRepository.php`: consultas de la capa de seguridad y cuentas de Google.
+
+Flujo de una peticion autenticada de escritura:
+
+```text
+POST -> SecurityBootstrap::sessionStart()
+     -> SecurityBootstrap::protegerPost()  (CSRF y re-verificacion)
+     -> Controller -> SistemaDachiFacade -> Service/Validator -> Repository
+```
 
 ## Singleton
 
@@ -85,3 +115,5 @@ Vista -> Controller -> Facade -> Service/Validator -> Repository -> Model/Databa
 ```
 
 No se deben agregar consultas SQL directamente en las vistas ni crear nuevas conexiones con `new mysqli`. La conexion debe obtenerse desde `conexion.php`, y las operaciones de dominio deben pasar por el Facade correspondiente.
+
+Las entradas nuevas (paginas, endpoints JSON, callbacks) deben iniciar con `SecurityBootstrap::sessionStart()` y no ejecutar acciones de escritura sin pasar por `protegerPost()`. Los secretos no se escriben en el codigo: se inyectan por variables de entorno (`DACHI_*`) y `security.php` solo define valores por defecto.

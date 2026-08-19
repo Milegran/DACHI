@@ -4,6 +4,7 @@ require_once __DIR__ . '/AdminControllerInterface.php';
 require_once __DIR__ . '/AdminControllerDecorator.php';
 require_once __DIR__ . '/AdminAuthDecorator.php';
 require_once __DIR__ . '/AdminAuditDecorator.php';
+require_once __DIR__ . '/../Services/Producto/CodigoProductoUtil.php';
 require_once __DIR__ . '/../Services/Admin/AdminUsuarioService.php';
 require_once __DIR__ . '/../Controllers/Admin/AdminUsuarioController.php';
 require_once __DIR__ . '/../Services/Admin/AdminLogisticaService.php';
@@ -18,6 +19,10 @@ require_once __DIR__ . '/../Services/Admin/AdminPedidoService.php';
 require_once __DIR__ . '/../Controllers/Admin/AdminPedidoController.php';
 require_once __DIR__ . '/../Services/Admin/AdminCalificacionService.php';
 require_once __DIR__ . '/../Controllers/Admin/AdminCalificacionController.php';
+require_once __DIR__ . '/../Services/Admin/AdminPagoService.php';
+require_once __DIR__ . '/../Controllers/Admin/AdminPagoController.php';
+require_once __DIR__ . '/../Services/Admin/AdminReporteService.php';
+require_once __DIR__ . '/../Controllers/Admin/AdminReporteController.php';
 
 class App
 {
@@ -98,6 +103,28 @@ class App
     {
         $service = new AdminCalificacionService($this->conn);
         $core = new AdminCalificacionController($service);
+
+        return new AdminAuditDecorator(
+            new AdminAuthDecorator($core),
+            $this->conn
+        );
+    }
+
+    public function crearAdminPagoController(): AdminControllerInterface
+    {
+        $service = new AdminPagoService($this->conn);
+        $core = new AdminPagoController($service);
+
+        return new AdminAuditDecorator(
+            new AdminAuthDecorator($core),
+            $this->conn
+        );
+    }
+
+    public function crearAdminReporteController(): AdminControllerInterface
+    {
+        $service = new AdminReporteService($this->conn);
+        $core = new AdminReporteController($service);
 
         return new AdminAuditDecorator(
             new AdminAuthDecorator($core),

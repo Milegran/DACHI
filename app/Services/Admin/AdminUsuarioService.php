@@ -44,9 +44,13 @@ class AdminUsuarioService
     public function obtenerProductor(int $id): ?array
     {
         $stmt = $this->conn->prepare(
-            "SELECT u.id, u.nombre, u.apellido, u.correo, u.telefono, u.estado,
+            "SELECT u.id, u.nombre, u.apellido, u.cedula, u.correo, u.telefono, u.estado,
                     u.fecha_registro, u.ultimo_acceso, u.foto_perfil,
-                    u.ubicacion_finca, u.datos_bancarios, u.practicas_produccion
+                    u.ubicacion_finca, u.datos_bancarios, u.practicas_produccion,
+                    u.tipos_producto, u.nombre_negocio, u.tipo_productor, u.descripcion_negocio,
+                    u.finca_provincia, u.finca_distrito, u.finca_corregimiento,
+                    u.finca_direccion, u.finca_latitud, u.finca_longitud,
+                    u.despacho_direccion, u.despacho_latitud, u.despacho_longitud
              FROM usuarios u
              WHERE u.id = ? AND u.id_rol = 2"
         );
@@ -112,12 +116,16 @@ class AdminUsuarioService
     public function obtenerProductosPorProductor(int $idProductor): array
     {
         $stmt = $this->conn->prepare(
-            "SELECT p.id, p.nombre, p.descripcion, p.precio, p.cantidad AS stock,
+            "SELECT p.id, p.codigo, p.nombre, p.descripcion, p.precio, p.cantidad AS stock,
                     p.imagen, p.estado_aprobacion, p.motivo_rechazo,
                     p.created_at, p.updated_at,
-                    COALESCE(c.nombre, 'Sin categoría') AS categoria
+                    p.id_categoria, p.id_producto_estandar, p.unidad_vendida, p.estado,
+                    COALESCE(c.nombre, 'Sin categoría') AS categoria,
+                    COALESCE(pe.nombre, '') AS estandar_nombre,
+                    COALESCE(pe.imagen, '') AS estandar_imagen
              FROM productos p
              LEFT JOIN categorias c ON p.id_categoria = c.id
+             LEFT JOIN productos_estandarizados pe ON pe.id = p.id_producto_estandar
              WHERE p.id_usuario = ?
              ORDER BY p.id DESC"
         );
@@ -125,12 +133,77 @@ class AdminUsuarioService
         $stmt->execute();
         $result = $stmt->get_result();
         $productos = [];
+        $ids = [];
         while ($row = $result->fetch_assoc()) {
             $row['precio'] = number_format((float)$row['precio'], 2);
+            $row['galeria'] = [];
             $productos[] = $row;
+            $ids[] = (int)$row['id'];
         }
         $stmt->close();
+
+        if (count($ids) > 0) {
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $this->conn->prepare(
+                "SELECT id, id_producto, ruta FROM imagenes WHERE id_producto IN ($in) ORDER BY orden ASC, id ASC"
+            );
+            $this->bindInts($stmt, $ids);
+            $stmt->execute();
+            $imgs = $stmt->get_result();
+            $galeria = [];
+            while ($g = $imgs->fetch_assoc()) {
+                $galeria[(int)$g['id_producto']][] = [
+                    'id' => (int)$g['id'],
+                    'ruta' => $g['ruta']
+                ];
+            }
+            $stmt->close();
+            foreach ($productos as &$p) {
+                $p['galeria'] = $galeria[(int)$p['id']] ?? [];
+            }
+            unset($p);
+        }
+
         return $productos;
+    }
+
+    private function bindInts(mysqli_stmt $stmt, array $ids): void
+    {
+        $types = str_repeat('i', count($ids));
+        $params = [$types];
+        foreach ($ids as $i => &$v) {
+            $params[] = &$v;
+        }
+        unset($v);
+        call_user_func_array([$stmt, 'bind_param'], $params);
+    }
+
+    public function obtenerCategoriasParaModal(): array
+    {
+        $result = $this->conn->query("SELECT id, nombre FROM categorias ORDER BY nombre ASC");
+        $cats = [];
+        while ($row = $result->fetch_assoc()) {
+            $cats[] = $row;
+        }
+        return $cats;
+    }
+
+    public function obtenerEstandarizadosParaModal(): array
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT id, id_categoria, nombre FROM productos_estandarizados WHERE estado = 'activo' ORDER BY nombre ASC"
+        );
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $agrupados = [];
+        while ($row = $result->fetch_assoc()) {
+            $agrupados[(int)$row['id_categoria']][] = [
+                'id' => (int)$row['id'],
+                'nombre' => $row['nombre']
+            ];
+        }
+        $stmt->close();
+        return $agrupados;
     }
 
     public function cambiarEstadoProducto(int $idProducto, string $nuevoEstado, string $motivo = ''): array

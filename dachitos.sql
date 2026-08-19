@@ -66,7 +66,24 @@ INSERT INTO `calificacion` (`id`, `id_pedido`, `id_producto`, `id_consumer`, `ca
 CREATE TABLE `categorias` (
   `id` int(11) NOT NULL,
   `nombre` varchar(20) NOT NULL,
-  `descripcion` varchar(50) NOT NULL
+  `descripcion` text NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `productos_estandarizados`
+--
+
+CREATE TABLE `productos_estandarizados` (
+  `id` int(11) NOT NULL,
+  `id_categoria` int(11) DEFAULT NULL,
+  `nombre` varchar(150) NOT NULL,
+  `nombre_norm` varchar(150) NOT NULL,
+  `imagen` varchar(255) DEFAULT NULL,
+  `estado` enum('activo','inactivo') NOT NULL DEFAULT 'activo',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -116,7 +133,8 @@ CREATE TABLE `entregas` (
 CREATE TABLE `imagenes` (
   `id` int(11) NOT NULL,
   `id_producto` int(11) NOT NULL,
-  `ruta` varchar(255) NOT NULL
+  `ruta` varchar(255) NOT NULL,
+  `orden` int(11) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -193,47 +211,49 @@ INSERT INTO `pedidos` (`id`, `id_consumer`, `fecha`, `total_compra`, `metodo_pag
 
 CREATE TABLE `productos` (
   `id` int(11) NOT NULL,
+  `codigo` varchar(16) NOT NULL,
   `nombre` varchar(100) NOT NULL,
   `descripcion` text NOT NULL,
   `precio` decimal(10,2) NOT NULL,
   `imagen` varchar(255) DEFAULT NULL,
   `nom_productor` varchar(100) NOT NULL,
   `cantidad` int(11) NOT NULL,
-  `estado` tinyint(1) NOT NULL DEFAULT 1
+  `estado` tinyint(1) NOT NULL DEFAULT 1,
+  `id_producto_estandar` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Volcado de datos para la tabla `productos`
 --
 
-INSERT INTO `productos` (`id`, `nombre`, `descripcion`, `precio`, `imagen`, `nom_productor`, `cantidad`, `estado`) VALUES
-(1, 'Tomate perita', 'Tomate fresco de productor local, ideal para ensaladas y salsas.', 1.25, 'img/products/tomate.jpg', 'Finca El Roble', 34, 1),
-(2, 'Lechuga criolla', 'Lechuga cultivada localmente con hojas frescas y crocantes.', 0.95, 'img/products/lechuga.jpg', 'Huerto Santa Maria', 21, 1),
-(3, 'Miel artesanal', 'Miel natural envasada por productor panameno.', 4.50, 'img/products/miel.jpg', 'Apiario Valle Verde', 0, 1),
-(4, 'Cafe especial', 'Cafe de altura con tostado medio y notas de cacao.', 7.75, 'img/products/cafe.jpg', 'Finca El Roble', 12, 1),
-(5, 'Piña perolera', 'Piña dulce cosechada a mano, de pulpa jugosa e ideal para jugos y postres.', 2.10, 'img/products/pina.jpg', 'Finca Los Robles', 18, 1),
-(6, 'Café Geisha', 'Café de especialidad con aroma floral, acidez delicada y tostado medio.', 18.50, 'img/products/cafe.jpg', 'Café Boquete Dorado', 9, 1),
-(7, 'Chocolate artesanal', 'Chocolate oscuro elaborado con cacao panameño y un proceso artesanal de pequeña escala.', 6.75, 'img/products/cacao.jpg', 'Cacao Darién Orgánico', 15, 1),
-(8, 'Plátano amarillo', 'Plátano nacional madurado naturalmente, listo para consumir o preparar.', 1.80, 'img/products/platano.jpg', 'Hacienda El Valle', 40, 1),
-(9, 'Aguacate criollo', 'Aguacate de textura cremosa y sabor suave, cultivado en clima de montana.', 2.50, 'img/products/aguacate.jpg', 'Finca Cerro Azul', 14, 1),
-(10, 'Tomate cherry', 'Tomates pequeños, dulces y firmes para ensaladas o aperitivos.', 2.30, 'img/products/tomate.jpg', 'Finca El Roble', 28, 1),
-(11, 'Tomate amarillo', 'Variedad de tomate de sabor suave, color brillante y pulpa jugosa.', 2.60, 'img/products/tomate.jpg', 'Finca Cerro Azul', 16, 1),
-(12, 'Lechuga romana', 'Lechuga de hojas alargadas y crujientes, ideal para ensaladas frescas.', 1.15, 'img/products/lechuga.jpg', 'Huerto Santa Maria', 25, 1),
-(13, 'Mix de hojas verdes', 'Seleccion de hojas tiernas lavadas y listas para preparar.', 1.80, 'img/products/lechuga.jpg', 'Huerto Santa Maria', 12, 1),
-(14, 'Miel de montaña', 'Miel de flores silvestres con aroma profundo y dulzor balanceado.', 5.25, 'img/products/miel.jpg', 'Apiario Valle Verde', 10, 1),
-(15, 'Miel con canela', 'Miel artesanal infusionada con canela natural.', 5.75, 'img/products/miel.jpg', 'Apiario Valle Verde', 8, 1),
-(16, 'Piña golden', 'Piña dorada de pulpa dulce, baja acidez y cosecha local.', 2.85, 'img/products/pina.jpg', 'Finca Los Robles', 20, 1),
-(17, 'Piña organica', 'Piña cultivada sin agroquimicos sinteticos y seleccionada a mano.', 3.10, 'img/products/pina.jpg', 'Finca Los Robles', 11, 1),
-(18, 'Cafe Caturra', 'Cafe de altura con notas citricas y tostado medio.', 12.50, 'img/products/cafe.jpg', 'Cafe Boquete Dorado', 14, 1),
-(19, 'Cafe Pacamara', 'Cafe de grano grande, aroma floral y cuerpo sedoso.', 16.90, 'img/products/cafe.jpg', 'Cafe Boquete Dorado', 7, 1),
-(20, 'Chocolate 70%', 'Chocolate oscuro con setenta por ciento de cacao panameno.', 7.20, 'img/products/cacao.jpg', 'Cacao Darien Organico', 13, 1),
-(21, 'Chocolate con cafe', 'Barra artesanal de cacao con cafe de altura molido.', 7.95, 'img/products/cacao.jpg', 'Cacao Darien Organico', 9, 1),
-(22, 'Cacao tostado', 'Granos de cacao tostados para reposteria, bebidas o consumo directo.', 5.90, 'img/products/cacao.jpg', 'Cacao Darien Organico', 17, 1),
-(23, 'Platano verde', 'Platano firme para cocinar, cosechado antes de su maduracion.', 1.35, 'img/products/platano.jpg', 'Hacienda El Valle', 36, 1),
-(24, 'Banano bocadillo', 'Banano pequeño de sabor dulce y textura cremosa.', 1.60, 'img/products/platano.jpg', 'Hacienda El Valle', 30, 1),
-(25, 'Aguacate Hass', 'Aguacate de pulpa cremosa, cascara rugosa y sabor intenso.', 2.90, 'img/products/aguacate.jpg', 'Finca Cerro Azul', 15, 1),
-(26, 'Aguacate mantequilla', 'Variedad grande y suave, ideal para ensaladas y cremas.', 3.20, 'img/products/aguacate.jpg', 'Finca Cerro Azul', 10, 1),
-(27, 'Tomate reliquia', 'Tomate de variedad tradicional con sabor intenso y pulpa carnosa.', 2.75, 'img/products/tomate.jpg', 'Finca El Roble', 18, 1);
+INSERT INTO `productos` (`id`, `codigo`, `nombre`, `descripcion`, `precio`, `imagen`, `nom_productor`, `cantidad`, `estado`) VALUES
+(1, 'VER-TOMATEPE-001', 'Tomate perita', 'Tomate fresco de productor local, ideal para ensaladas y salsas.', 1.25, 'img/products/tomate.jpg', 'Finca El Roble', 34, 1),
+(2, 'GEN-LECHUGAC-001', 'Lechuga criolla', 'Lechuga cultivada localmente con hojas frescas y crocantes.', 0.95, 'img/products/lechuga.jpg', 'Huerto Santa Maria', 21, 1),
+(3, 'GEN-MIELARTE-001', 'Miel artesanal', 'Miel natural envasada por productor panameno.', 4.50, 'img/products/miel.jpg', 'Apiario Valle Verde', 0, 1),
+(4, 'GEN-CAFEESPE-001', 'Cafe especial', 'Cafe de altura con tostado medio y notas de cacao.', 7.75, 'img/products/cafe.jpg', 'Finca El Roble', 12, 1),
+(5, 'GEN-PINAPERO-001', 'Piña perolera', 'Piña dulce cosechada a mano, de pulpa jugosa e ideal para jugos y postres.', 2.10, 'img/products/pina.jpg', 'Finca Los Robles', 18, 1),
+(6, 'GEN-CAFEGEIS-001', 'Café Geisha', 'Café de especialidad con aroma floral, acidez delicada y tostado medio.', 18.50, 'img/products/cafe.jpg', 'Café Boquete Dorado', 9, 1),
+(7, 'GEN-CHOCOLAT-001', 'Chocolate artesanal', 'Chocolate oscuro elaborado con cacao panameño y un proceso artesanal de pequeña escala.', 6.75, 'img/products/cacao.jpg', 'Cacao Darién Orgánico', 15, 1),
+(8, 'GEN-PLATANOA-001', 'Plátano amarillo', 'Plátano nacional madurado naturalmente, listo para consumir o preparar.', 1.80, 'img/products/platano.jpg', 'Hacienda El Valle', 40, 1),
+(9, 'GEN-AGUACATE-001', 'Aguacate criollo', 'Aguacate de textura cremosa y sabor suave, cultivado en clima de montana.', 2.50, 'img/products/aguacate.jpg', 'Finca Cerro Azul', 14, 1),
+(10, 'GEN-TOMATECH-001', 'Tomate cherry', 'Tomates pequeños, dulces y firmes para ensaladas o aperitivos.', 2.30, 'img/products/tomate.jpg', 'Finca El Roble', 28, 1),
+(11, 'GEN-TOMATEAM-001', 'Tomate amarillo', 'Variedad de tomate de sabor suave, color brillante y pulpa jugosa.', 2.60, 'img/products/tomate.jpg', 'Finca Cerro Azul', 16, 1),
+(12, 'GEN-LECHUGAR-001', 'Lechuga romana', 'Lechuga de hojas alargadas y crujientes, ideal para ensaladas frescas.', 1.15, 'img/products/lechuga.jpg', 'Huerto Santa Maria', 25, 1),
+(13, 'VER-MIXDEHOJ-001', 'Mix de hojas verdes', 'Seleccion de hojas tiernas lavadas y listas para preparar.', 1.80, 'img/products/lechuga.jpg', 'Huerto Santa Maria', 12, 1),
+(14, 'MIE-MIELDEMO-001', 'Miel de montaña', 'Miel de flores silvestres con aroma profundo y dulzor balanceado.', 5.25, 'img/products/miel.jpg', 'Apiario Valle Verde', 10, 1),
+(15, 'GEN-MIELCONC-001', 'Miel con canela', 'Miel artesanal infusionada con canela natural.', 5.75, 'img/products/miel.jpg', 'Apiario Valle Verde', 8, 1),
+(16, 'FRU-PINAGOLD-001', 'Piña golden', 'Piña dorada de pulpa dulce, baja acidez y cosecha local.', 2.85, 'img/products/pina.jpg', 'Finca Los Robles', 20, 1),
+(17, 'FRU-PINAORGA-001', 'Piña organica', 'Piña cultivada sin agroquimicos sinteticos y seleccionada a mano.', 3.10, 'img/products/pina.jpg', 'Finca Los Robles', 11, 1),
+(18, 'CAF-CAFECATU-001', 'Cafe Caturra', 'Cafe de altura con notas citricas y tostado medio.', 12.50, 'img/products/cafe.jpg', 'Cafe Boquete Dorado', 14, 1),
+(19, 'CAF-CAFEPACA-001', 'Cafe Pacamara', 'Cafe de grano grande, aroma floral y cuerpo sedoso.', 16.90, 'img/products/cafe.jpg', 'Cafe Boquete Dorado', 7, 1),
+(20, 'CAF-CHOCOLAT-001', 'Chocolate 70%', 'Chocolate oscuro con setenta por ciento de cacao panameno.', 7.20, 'img/products/cacao.jpg', 'Cacao Darien Organico', 13, 1),
+(21, 'CAF-CHOCOLAT-002', 'Chocolate con cafe', 'Barra artesanal de cacao con cafe de altura molido.', 7.95, 'img/products/cacao.jpg', 'Cacao Darien Organico', 9, 1),
+(22, 'CAF-CACAOTOS-001', 'Cacao tostado', 'Granos de cacao tostados para reposteria, bebidas o consumo directo.', 5.90, 'img/products/cacao.jpg', 'Cacao Darien Organico', 17, 1),
+(23, 'VER-PLATANOV-001', 'Platano verde', 'Platano firme para cocinar, cosechado antes de su maduracion.', 1.35, 'img/products/platano.jpg', 'Hacienda El Valle', 36, 1),
+(24, 'FRU-BANANOBO-001', 'Banano bocadillo', 'Banano pequeño de sabor dulce y textura cremosa.', 1.60, 'img/products/platano.jpg', 'Hacienda El Valle', 30, 1),
+(25, 'VER-AGUACATE-001', 'Aguacate Hass', 'Aguacate de pulpa cremosa, cascara rugosa y sabor intenso.', 2.90, 'img/products/aguacate.jpg', 'Finca Cerro Azul', 15, 1),
+(26, 'VER-AGUACATE-002', 'Aguacate mantequilla', 'Variedad grande y suave, ideal para ensaladas y cremas.', 3.20, 'img/products/aguacate.jpg', 'Finca Cerro Azul', 10, 1),
+(27, 'VER-TOMATERE-001', 'Tomate reliquia', 'Tomate de variedad tradicional con sabor intenso y pulpa carnosa.', 2.75, 'img/products/tomate.jpg', 'Finca El Roble', 18, 1);
 
 -- --------------------------------------------------------
 
@@ -360,7 +380,7 @@ ALTER TABLE `entregas`
 --
 ALTER TABLE `imagenes`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `id_producto` (`id_producto`);
+  ADD KEY `idx_imagenes_producto` (`id_producto`);
 
 --
 -- Indices de la tabla `info_pedidos`
@@ -389,6 +409,14 @@ ALTER TABLE `pedidos`
 --
 ALTER TABLE `productos`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `productos_estandarizados`
+--
+ALTER TABLE `productos_estandarizados`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_estandar_nombre_norm` (`nombre_norm`),
+  ADD KEY `idx_estandar_categoria` (`id_categoria`);
 
 --
 -- Indices de la tabla `recuperacion_contrasena`
@@ -469,6 +497,18 @@ ALTER TABLE `pedidos`
 --
 ALTER TABLE `productos`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
+
+--
+-- Claves únicas de la tabla `productos`
+--
+ALTER TABLE `productos`
+  ADD UNIQUE KEY `uq_productos_codigo` (`codigo`);
+
+--
+-- AUTO_INCREMENT de la tabla `productos_estandarizados`
+--
+ALTER TABLE `productos_estandarizados`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=236;
 
 --
 -- AUTO_INCREMENT de la tabla `recuperacion_contrasena`

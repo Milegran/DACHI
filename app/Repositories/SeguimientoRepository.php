@@ -51,7 +51,7 @@ class SeguimientoRepository
     public function obtenerDireccionUsuario(int $idUsuario): ?array
     {
         $stmt = $this->conn->prepare(
-            "SELECT id, provincia, distrito, corregimiento, detalle FROM direccion WHERE id_usuario = ?"
+            "SELECT id, provincia, distrito, corregimiento, detalle, referencia, latitud, longitud FROM direccion WHERE id_usuario = ?"
         );
         $stmt->bind_param("i", $idUsuario);
         $stmt->execute();
@@ -61,15 +61,33 @@ class SeguimientoRepository
         return $direccion ?: null;
     }
 
-    public function guardarDireccionUsuario(int $idUsuario, string $provincia, string $distrito, string $corregimiento, string $detalle): void
-    {
-        $stmt = $this->conn->prepare(
-            "INSERT INTO direccion (id_usuario, provincia, distrito, corregimiento, detalle)
-             VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE provincia = VALUES(provincia), distrito = VALUES(distrito),
-                                     corregimiento = VALUES(corregimiento), detalle = VALUES(detalle)"
+    public function guardarDireccionUsuario(
+        int $idUsuario,
+        string $provincia,
+        string $distrito,
+        string $corregimiento,
+        string $detalle,
+        string $referencia = '',
+        ?float $latitud = null,
+        ?float $longitud = null
+    ): void {
+        $sql = "INSERT INTO direccion (id_usuario, provincia, distrito, corregimiento, detalle, referencia, latitud, longitud)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE provincia = VALUES(provincia), distrito = VALUES(distrito),
+                                        corregimiento = VALUES(corregimiento), detalle = VALUES(detalle),
+                                        referencia = VALUES(referencia), latitud = VALUES(latitud), longitud = VALUES(longitud)";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param(
+            "isssssdd",
+            $idUsuario,
+            $provincia,
+            $distrito,
+            $corregimiento,
+            $detalle,
+            $referencia,
+            $latitud,
+            $longitud
         );
-        $stmt->bind_param("issss", $idUsuario, $provincia, $distrito, $corregimiento, $detalle);
         $stmt->execute();
         $stmt->close();
     }

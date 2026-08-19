@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . "/../app/Security/Bootstrap.php";
+SecurityBootstrap::sessionStart();
 
 require_once __DIR__ . "/../conexion.php";
 require_once __DIR__ . "/../app/Controllers/CarritoController.php";
@@ -163,6 +164,47 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
 
                 <p class="hidden mt-4 text-sm text-error" id="errorStock">Actualiza las cantidades: uno de los productos supera el stock disponible.</p>
                 <p class="hidden mt-4 text-sm rounded-lg p-3" id="mensajeCompra"></p>
+
+                <div class="hidden mt-6 pt-6 border-t border-outline-variant/70 dark-border" id="bloqueDireccion">
+                    <div class="flex items-center gap-3 mb-5">
+                        <span class="material-symbols-outlined text-primary dark:text-primary-fixed">location_on</span>
+                        <div>
+                            <h3 class="font-semibold dark-text">Direccion de entrega</h3>
+                            <p class="text-xs text-on-surface-variant dark-muted">Registra tu direccion para poder confirmar el pedido.</p>
+                        </div>
+                    </div>
+                    <form id="formDireccionCarrito">
+                        <label class="block text-sm font-semibold dark-text" for="dirProvincia">Provincia</label>
+                        <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirProvincia" maxlength="50" required type="text" />
+                        <div class="grid grid-cols-2 gap-4 mt-3">
+                            <div>
+                                <label class="block text-sm font-semibold dark-text" for="dirDistrito">Distrito</label>
+                                <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirDistrito" maxlength="20" required type="text" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold dark-text" for="dirCorregimiento">Corregimiento</label>
+                                <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirCorregimiento" maxlength="50" required type="text" />
+                            </div>
+                        </div>
+                        <label class="block mt-3 text-sm font-semibold dark-text" for="dirDetalle">Calle, casa</label>
+                        <textarea class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary resize-none" id="dirDetalle" maxlength="250" required rows="2"></textarea>
+                        <label class="block mt-3 text-sm font-semibold dark-text" for="dirReferencia">Punto de referencia (opcional)</label>
+                        <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirReferencia" maxlength="250" type="text" />
+                        <div class="flex items-center justify-between gap-3 mt-3">
+                            <span class="text-xs text-on-surface-variant dark-muted" id="dirCoordenadas">Sin geolocalizacion</span>
+                            <button class="text-sm font-semibold text-primary dark:text-primary-fixed inline-flex items-center gap-1" type="button" onclick="geolocalizarCarrito()">
+                                <span class="material-symbols-outlined text-base">my_location</span>
+                                Usar mi ubicacion
+                            </button>
+                        </div>
+                        <input type="hidden" id="dirLatitud" />
+                        <input type="hidden" id="dirLongitud" />
+                        <button class="w-full h-11 mt-4 bg-primary-container text-white rounded-lg font-bold inline-flex items-center justify-center gap-2" type="submit">
+                            <span class="material-symbols-outlined text-xl">save</span>
+                            Guardar direccion
+                        </button>
+                    </form>
+                </div>
 
                 <button class="w-full h-12 mt-6 bg-primary text-white rounded-lg font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" id="confirmarBtn" onclick="confirmarCompra()" type="button">
                     <span class="material-symbols-outlined">lock</span>
@@ -350,13 +392,67 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
             if (respuesta.status === 'success') {
                 estadoCarrito = { status: 'success', carrito: {}, items: [], total: 0, total_unidades: 0, puede_comprar: false };
                 renderCarrito();
-                mostrarMensaje(`Pedido #${respuesta.pedido.id_pedido} registrado por ${dinero(respuesta.pedido.total)}.`, false);
+                const pedidos = (respuesta.pedido && respuesta.pedido.pedidos) || [];
+                const numeros = pedidos.map(p => '#' + p.id_pedido).join(', ');
+                const mensajePedido = pedidos.length > 1
+                    ? `Pedidos ${numeros} registrados por ${dinero(respuesta.pedido.total)}.`
+                    : `Pedido ${numeros || ('#' + (respuesta.pedido.id_pedido || 0))} registrado por ${dinero(respuesta.pedido.total)}.`;
+                const hayDiferidos = pedidos.some(p => p.diferido);
+                const mensajeFinal = hayDiferidos
+                    ? mensajePedido + ' Algunos productos se entregarán en el próximo recojo logístico.'
+                    : mensajePedido;
+                mostrarMensaje(mensajeFinal, false);
+                return;
+            }
+
+            if (respuesta.direccion_requerida) {
+                mostrarMensaje(respuesta.message, true);
+                document.getElementById('bloqueDireccion').classList.remove('hidden');
+                document.getElementById('confirmarBtn').disabled = true;
                 return;
             }
 
             mostrarMensaje(respuesta.message, true);
             await recargarResumen();
         }
+
+        function geolocalizarCarrito() {
+            if (!navigator.geolocation) {
+                mostrarMensaje('Tu navegador no permite geolocalizacion.', true);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById('dirLatitud').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('dirLongitud').value = pos.coords.longitude.toFixed(6);
+                document.getElementById('dirCoordenadas').textContent = document.getElementById('dirLatitud').value + ', ' + document.getElementById('dirLongitud').value;
+            }, () => {
+                mostrarMensaje('No se pudo obtener tu ubicacion. Puedes continuar sin coordenadas.', true);
+            });
+        }
+
+        document.getElementById('formDireccionCarrito')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const cuerpo = new URLSearchParams({
+                accion: 'guardar_direccion',
+                provincia: document.getElementById('dirProvincia').value.trim(),
+                distrito: document.getElementById('dirDistrito').value.trim(),
+                corregimiento: document.getElementById('dirCorregimiento').value.trim(),
+                detalle: document.getElementById('dirDetalle').value.trim(),
+                referencia: document.getElementById('dirReferencia').value.trim(),
+                latitud: document.getElementById('dirLatitud').value,
+                longitud: document.getElementById('dirLongitud').value
+            });
+            const respuesta = await fetch('seguimiento.php', { method: 'POST', body: cuerpo });
+            const data = await respuesta.json();
+            if (data.status === 'success') {
+                mostrarMensaje('Direccion guardada. Ya puedes confirmar tu pedido.', false);
+                document.getElementById('bloqueDireccion').classList.add('hidden');
+                document.getElementById('confirmarBtn').disabled = false;
+                document.getElementById('confirmarBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            mostrarMensaje(data.message, true);
+        });
 
         function mostrarMensaje(mensaje, esError) {
             const elemento = document.getElementById('mensajeCompra');

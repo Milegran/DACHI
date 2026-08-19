@@ -37,7 +37,7 @@ class RecuperacionValidator
         }
 
         if (!$this->authValidator->contrasenaValida($nuevaContrasena)) {
-            return "La contrasena debe tener minimo 8 caracteres, una mayuscula, una minuscula y un numero";
+            return "La contrasena debe tener minimo 8 caracteres, una mayuscula, una minuscula, un numero y un caracter especial";
         }
 
         return null;

@@ -3,6 +3,18 @@ input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; }
 </style>
+<?php
+$filtroUrl = function (array $overrides = []) use ($estado, $busqueda, $orden, $direccion) {
+    return 'admin.php?' . http_build_query(array_merge([
+        'accion' => 'listar_categorias',
+        'busqueda' => $busqueda,
+        'orden' => $orden,
+        'direccion' => $direccion,
+        'estado' => $estado
+    ], $overrides));
+};
+$ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
+?>
 <div class="flex items-end justify-between mb-stack-lg">
     <div>
         <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Taxonomía</p>
@@ -22,23 +34,29 @@ input[type=number] { -moz-appearance: textfield; }
         <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Total</p>
         <h2 class="font-headline-md text-headline-md font-bold text-amber-600 mt-1"><?= (int)($stats['total'] ?? 0) ?></h2>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #0288d1;">
+    <a href="<?= htmlspecialchars($filtroUrl(['estado' => 'activo', 'pagina' => 1])) ?>" class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow hover:shadow-lg transition-shadow block" style="border-left:4px solid #0288d1;">
         <div class="w-10 h-10 rounded-2xl bg-sky-50 flex items-center justify-center text-sky-700 mb-4">
             <span class="material-symbols-outlined font-bold">check_circle</span>
         </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Activas</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-sky-700 mt-1"><?= (int)($stats['activo'] ?? 0) ?></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #f59e0b;">
+        <div class="flex items-center justify-between">
+            <h2 class="font-headline-md text-headline-md font-bold text-sky-700 mt-1"><?= (int)($stats['activo'] ?? 0) ?></h2>
+            <span class="material-symbols-outlined text-[18px] text-sky-700/60">chevron_right</span>
+        </div>
+        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold -mt-1">Ver activas</p>
+    </a>
+    <a href="<?= htmlspecialchars($filtroUrl(['estado' => 'inactivo', 'pagina' => 1])) ?>" class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow hover:shadow-lg transition-shadow block" style="border-left:4px solid #f59e0b;">
         <div class="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600 mb-4">
             <span class="material-symbols-outlined font-bold">visibility_off</span>
         </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Inactivas</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-amber-600 mt-1"><?= (int)($stats['inactivo'] ?? 0) ?></h2>
-    </div>
+        <div class="flex items-center justify-between">
+            <h2 class="font-headline-md text-headline-md font-bold text-amber-600 mt-1"><?= (int)($stats['inactivo'] ?? 0) ?></h2>
+            <span class="material-symbols-outlined text-[18px] text-amber-600/60">chevron_right</span>
+        </div>
+        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold -mt-1">Ver inactivas</p>
+    </a>
 </div>
 
-<?php if (count($categorias) === 0 && $busqueda === ''): ?>
+<?php if (count($categorias) === 0 && $busqueda === '' && $estado === ''): ?>
     <div class="bg-white rounded-2xl border border-outline-muted botanical-shadow p-8 text-center">
         <span class="material-symbols-outlined text-[48px] text-outline mb-4">category</span>
         <p class="text-on-surface-variant text-lg mb-2">No hay categor&iacute;as registradas</p>
@@ -52,16 +70,38 @@ input[type=number] { -moz-appearance: textfield; }
                     <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline z-10 text-[18px]">search</span>
                     <form method="GET" action="admin.php" class="m-0">
                         <input type="hidden" name="accion" value="listar_categorias" />
+                        <?php if ($estado !== ''): ?><input type="hidden" name="estado" value="<?= htmlspecialchars($estado) ?>" /><?php endif; ?>
                         <input type="search" name="busqueda" value="<?= htmlspecialchars($busqueda, ENT_QUOTES, 'UTF-8') ?>"
                             placeholder="Buscar categor&iacute;as..."
                             class="w-full h-10 pl-10 pr-4 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm transition-all" />
                     </form>
                 </div>
-                <?php if ($busqueda !== ''): ?>
+                <?php if ($busqueda !== '' || $estado !== '' || $ordenActivo): ?>
                     <a href="admin.php?accion=listar_categorias" class="px-4 py-2 rounded-xl bg-black text-white text-sm font-semibold hover:bg-black/80 transition-all flex items-center gap-1.5 w-fit">
                         <span class="material-symbols-outlined text-[16px]">close</span> Limpiar
                     </a>
                 <?php endif; ?>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 mt-4">
+                <div class="flex items-center gap-1 bg-surface-container-low/60 rounded-full p-1 w-fit" role="tablist" aria-label="Filtrar por estado">
+                    <a href="<?= htmlspecialchars($filtroUrl(['estado' => '', 'pagina' => 1])) ?>" class="px-4 py-1.5 rounded-full text-sm font-semibold transition-all <?= $estado === '' ? 'bg-white text-primary shadow-sm' : 'text-secondary hover:bg-white/60 hover:text-primary' ?>">Todas</a>
+                    <a href="<?= htmlspecialchars($filtroUrl(['estado' => 'activo', 'pagina' => 1])) ?>" class="px-4 py-1.5 rounded-full text-sm font-semibold transition-all <?= $estado === 'activo' ? 'bg-white text-primary shadow-sm' : 'text-secondary hover:bg-white/60 hover:text-primary' ?>">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-600 inline-block"></span> Activas</span>
+                    </a>
+                    <a href="<?= htmlspecialchars($filtroUrl(['estado' => 'inactivo', 'pagina' => 1])) ?>" class="px-4 py-1.5 rounded-full text-sm font-semibold transition-all <?= $estado === 'inactivo' ? 'bg-white text-primary shadow-sm' : 'text-secondary hover:bg-white/60 hover:text-primary' ?>">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> Inactivas</span>
+                    </a>
+                </div>
+                <div class="flex items-center gap-2 sm:ml-auto">
+                    <label for="catOrden" class="text-sm text-outline font-medium flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">sort</span> Ordenar
+                    </label>
+                    <select id="catOrden" onchange="location.href=this.value" class="h-10 px-3 pr-8 rounded-xl border border-outline-variant bg-white text-sm font-medium text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all">
+                        <option value="<?= htmlspecialchars($filtroUrl(['orden' => 'id', 'direccion' => 'DESC', 'pagina' => 1])) ?>" <?= !$ordenActivo ? 'selected' : '' ?>>M&aacute;s recientes</option>
+                        <option value="<?= htmlspecialchars($filtroUrl(['orden' => 'nombre', 'direccion' => 'ASC', 'pagina' => 1])) ?>" <?= $orden === 'nombre' && $direccion === 'ASC' ? 'selected' : '' ?>>Nombre A &rarr; Z</option>
+                        <option value="<?= htmlspecialchars($filtroUrl(['orden' => 'nombre', 'direccion' => 'DESC', 'pagina' => 1])) ?>" <?= $orden === 'nombre' && $direccion === 'DESC' ? 'selected' : '' ?>>Nombre Z &rarr; A</option>
+                    </select>
+                </div>
             </div>
         </div>
 
@@ -70,13 +110,13 @@ input[type=number] { -moz-appearance: textfield; }
                 <thead>
                     <tr class="border-b border-outline-muted bg-surface-low/30">
                         <th class="px-6 py-4 text-left">
-                            <a href="admin.php?accion=listar_categorias&orden=id&direccion=<?= $orden === 'id' && $direccion === 'ASC' ? 'DESC' : 'ASC' ?>&busqueda=<?= urlencode($busqueda) ?>" class="font-label-sm text-label-sm text-outline uppercase tracking-wider hover:text-primary transition-colors flex items-center gap-1<?= $orden === 'id' ? ' text-primary' : '' ?>">
+                            <a href="admin.php?accion=listar_categorias&orden=id&direccion=<?= $orden === 'id' && $direccion === 'ASC' ? 'DESC' : 'ASC' ?>&busqueda=<?= urlencode($busqueda) ?>&estado=<?= urlencode($estado) ?>" class="font-label-sm text-label-sm text-outline uppercase tracking-wider hover:text-primary transition-colors flex items-center gap-1<?= $orden === 'id' ? ' text-primary' : '' ?>">
                                 ID
                                 <?php if ($orden === 'id'): ?><span class="material-symbols-outlined text-[14px]"><?= $direccion === 'ASC' ? 'expand_less' : 'expand_more' ?></span><?php endif; ?>
                             </a>
                         </th>
                         <th class="px-6 py-4 text-left">
-                            <a href="admin.php?accion=listar_categorias&orden=nombre&direccion=<?= $orden === 'nombre' && $direccion === 'ASC' ? 'DESC' : 'ASC' ?>&busqueda=<?= urlencode($busqueda) ?>" class="font-label-sm text-label-sm text-outline uppercase tracking-wider hover:text-primary transition-colors flex items-center gap-1<?= $orden === 'nombre' ? ' text-primary' : '' ?>">
+                            <a href="admin.php?accion=listar_categorias&orden=nombre&direccion=<?= $orden === 'nombre' && $direccion === 'ASC' ? 'DESC' : 'ASC' ?>&busqueda=<?= urlencode($busqueda) ?>&estado=<?= urlencode($estado) ?>" class="font-label-sm text-label-sm text-outline uppercase tracking-wider hover:text-primary transition-colors flex items-center gap-1<?= $orden === 'nombre' ? ' text-primary' : '' ?>">
                                 Nombre
                                 <?php if ($orden === 'nombre'): ?><span class="material-symbols-outlined text-[14px]"><?= $direccion === 'ASC' ? 'expand_less' : 'expand_more' ?></span><?php endif; ?>
                             </a>
@@ -88,10 +128,23 @@ input[type=number] { -moz-appearance: textfield; }
                     </tr>
                 </thead>
                 <tbody>
+                    <?php if (count($categorias) === 0): ?>
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center">
+                                <span class="material-symbols-outlined text-[40px] text-outline mb-2 inline-block">search_off</span>
+                                <p class="text-on-surface-variant font-medium">No se encontraron categor&iacute;as</p>
+                                <p class="text-outline text-sm mt-1">
+                                    <?php if ($busqueda !== ''): ?>Ninguna coincide con &laquo;<?= htmlspecialchars($busqueda) ?>&raquo;.<?php endif; ?>
+                                    <?php if ($estado !== ''): ?>No hay categor&iacute;as en estado <strong><?= $estado === 'activo' ? 'Activo' : 'Inactivo' ?></strong>.<?php endif; ?>
+                                </p>
+                            </td>
+                        </tr>
+                    <?php else: ?>
                     <?php foreach ($categorias as $cat):
                         $catEstado = $cat['estado'] ?? 'activo';
+                        $catJson = json_encode($cat, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT);
                     ?>
-                        <tr class="cursor-pointer group hover:bg-surface transition-colors border-b border-outline-variant/30" onclick='openDetailsCategoria(<?= json_encode($cat, JSON_UNESCAPED_UNICODE) ?>)'>
+                        <tr class="cursor-pointer group hover:bg-surface transition-colors border-b border-outline-variant/30" onclick='openDetailsCategoria(<?= $catJson ?>)'>
                             <td class="px-6 py-stack-md">
                                 <span class="font-label-bold text-label-bold text-on-surface font-mono">#<?= (int)$cat['id'] ?></span>
                             </td>
@@ -114,12 +167,12 @@ input[type=number] { -moz-appearance: textfield; }
                             </td>
                             <td class="px-6 py-stack-md text-center">
                                 <div class="flex items-center justify-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                                    <button onclick='event.stopPropagation();openDetailsCategoria(<?= json_encode($cat, JSON_UNESCAPED_UNICODE) ?>)'
+                                    <button onclick='event.stopPropagation();openDetailsCategoria(<?= json_encode($cat, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
                                         class="px-3 py-1.5 rounded-lg bg-surface-container text-secondary font-label-bold text-label-sm hover:bg-primary hover:text-white transition-all inline-flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[16px]">search</span>
                                         Detalles
                                     </button>
-                                    <button onclick='event.stopPropagation();openEditCategoriaModal(<?= json_encode($cat, JSON_UNESCAPED_UNICODE) ?>)'
+                                    <button onclick='event.stopPropagation();openEditCategoriaModal(<?= json_encode($cat, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
                                         class="px-3 py-1.5 rounded-lg bg-surface-container text-secondary font-label-bold text-label-sm hover:bg-primary hover:text-white transition-all inline-flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[16px]">edit</span>
                                         Editar
@@ -147,6 +200,7 @@ input[type=number] { -moz-appearance: textfield; }
                             </td>
                         </tr>
                     <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
             </table>
         </div>
@@ -155,13 +209,14 @@ input[type=number] { -moz-appearance: textfield; }
             <?php
             $from = ($pagina - 1) * $limite + 1;
             $to = min($pagina * $limite, $total);
-            $pageUrl = function ($p) use ($orden, $direccion, $busqueda) {
+            $pageUrl = function ($p) use ($orden, $direccion, $busqueda, $estado) {
                 return 'admin.php?' . http_build_query([
                     'accion' => 'listar_categorias',
                     'orden' => $orden,
                     'direccion' => $direccion,
                     'pagina' => $p,
-                    'busqueda' => $busqueda
+                    'busqueda' => $busqueda,
+                    'estado' => $estado
                 ]);
             };
             ?>
@@ -216,8 +271,8 @@ input[type=number] { -moz-appearance: textfield; }
             </div>
             <div>
                 <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Descripci&oacute;n</label>
-                <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="ccDescripcion" maxlength="50" type="text" placeholder="Breve descripci&oacute;n de la categor&iacute;a" />
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">M&aacute;ximo 50 caracteres</p>
+                <textarea class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="ccDescripcion" rows="3" type="text" placeholder="Breve descripci&oacute;n de la categor&iacute;a"></textarea>
+                <p class="text-xs text-on-surface-variant mt-1 ml-1">Sin l&iacute;mite de caracteres</p>
             </div>
             <div id="ccError" class="hidden flex items-center gap-2 p-3 rounded-xl bg-error-container/20 text-error text-sm">
                 <span class="material-symbols-outlined text-[18px]">error</span>
@@ -253,8 +308,8 @@ input[type=number] { -moz-appearance: textfield; }
             </div>
             <div>
                 <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Descripci&oacute;n</label>
-                <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="ecDescripcion" maxlength="50" type="text" placeholder="Breve descripci&oacute;n de la categor&iacute;a" />
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">M&aacute;ximo 50 caracteres</p>
+                <textarea class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="ecDescripcion" rows="3" type="text" placeholder="Breve descripci&oacute;n de la categor&iacute;a"></textarea>
+                <p class="text-xs text-on-surface-variant mt-1 ml-1">Sin l&iacute;mite de caracteres</p>
             </div>
             <div id="ecError" class="hidden flex items-center gap-2 p-3 rounded-xl bg-error-container/20 text-error text-sm">
                 <span class="material-symbols-outlined text-[18px]">error</span>
@@ -329,7 +384,6 @@ async function handleCreateCategoria(e) {
     const descripcion = document.getElementById('ccDescripcion').value.trim();
     if (!nombre) { showCcError('El nombre de la categor\u00eda es obligatorio'); return; }
     if (nombre.length > 20) { showCcError('El nombre no puede exceder 20 caracteres'); return; }
-    if (descripcion.length > 50) { showCcError('La descripci\u00f3n no puede exceder 50 caracteres'); return; }
     btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px] inline-block mr-2 animate-spin">refresh</span> GUARDANDO...';
     const body = new URLSearchParams();
@@ -383,7 +437,6 @@ async function handleEditCategoria(e) {
     const descripcion = document.getElementById('ecDescripcion').value.trim();
     if (!nombre) { showEcError('El nombre de la categor\u00eda es obligatorio'); return; }
     if (nombre.length > 20) { showEcError('El nombre no puede exceder 20 caracteres'); return; }
-    if (descripcion.length > 50) { showEcError('La descripci\u00f3n no puede exceder 50 caracteres'); return; }
     btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px] inline-block mr-2 animate-spin">refresh</span> GUARDANDO...';
     const body = new URLSearchParams();

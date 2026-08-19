@@ -30,11 +30,12 @@ require_once __DIR__ . '/app/Facades/SistemaDachiFacade.php';
 require_once __DIR__ . '/app/Controllers/LogisticaController.php';
 
 // BLOQUE SESION
-session_start();
+require_once __DIR__ . '/app/Security/Bootstrap.php';
+SecurityBootstrap::sessionStart();
 
 // BLOQUE LOGOUT
 if (isset($_GET['logout'])) {
-    session_destroy();
+    SecurityBootstrap::destroy();
     header('Location: index.php');
     exit;
 }

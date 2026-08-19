@@ -15,25 +15,41 @@ class AdminProductoController implements AdminControllerInterface
         $this->session = $session;
         $accion = $get['accion'] ?? ($post['accion'] ?? 'listar_productos');
 
+        // Estado de productos del productor (aprobación) — usado por el perfil del proveedor
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && $accion === 'cambiar_estado_producto') {
             $this->ajaxCambiarEstadoProducto($post);
             return;
         }
 
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $accion === 'cambiar_estado_estandar') {
+            $this->ajaxCambiarEstadoEstandar($post);
+            return;
+        }
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && $accion === 'crear_producto') {
-            $this->ajaxCrearProducto($post, $_FILES);
+            $this->ajaxCrearEstandarizado($post, $_FILES);
             return;
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && $accion === 'editar_producto') {
-            $this->ajaxEditarProducto($post, $_FILES);
+            $this->ajaxEditarEstandarizado($post, $_FILES);
             return;
         }
 
-        $this->listarProductos($get);
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $accion === 'editar_producto_productor') {
+            $this->ajaxEditarProductoProductor($post, $_FILES);
+            return;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $accion === 'eliminar_estandarizado') {
+            $this->ajaxEliminarEstandarizado($post);
+            return;
+        }
+
+        $this->listarEstandarizados($get);
     }
 
-    private function listarProductos(array $get): void
+    private function listarEstandarizados(array $get): void
     {
         $busqueda = $get['busqueda'] ?? '';
         $estado = $get['estado'] ?? '';
@@ -43,8 +59,8 @@ class AdminProductoController implements AdminControllerInterface
         $pagina = max(1, (int)($get['pagina'] ?? 1));
         $limite = 15;
 
-        $productos = $this->service->obtenerProductos($busqueda, $estado, $categoria, $orden, $direccion, $pagina, $limite);
-        $total = $this->service->contarProductos($busqueda, $estado, $categoria);
+        $productos = $this->service->obtenerEstandarizados($busqueda, $estado, $categoria, $orden, $direccion, $pagina, $limite);
+        $total = $this->service->contarEstandarizados($busqueda, $estado, $categoria);
         $totalPaginas = max(1, (int)ceil($total / $limite));
         $stats = $this->service->obtenerEstadisticas();
         $categorias = $this->service->obtenerCategorias();
@@ -81,67 +97,215 @@ class AdminProductoController implements AdminControllerInterface
         echo json_encode($resultado);
     }
 
-    private function ajaxCrearProducto(array $post, array $files): void
+    private function ajaxCambiarEstadoEstandar(array $post): void
     {
         header('Content-Type: application/json');
+        $id = (int)($post['id'] ?? 0);
+        $estado = $post['estado'] ?? '';
 
-        $rutaImagen = '';
-
-        if (!empty($files['imagen']) && $files['imagen']['error'] === UPLOAD_ERR_OK) {
-            $archivo = $files['imagen'];
-            $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
-            $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-            if (!in_array($ext, $allowed, true)) {
-                echo json_encode(['status' => 'error', 'message' => 'Formato de imagen no válido. Permitidos: JPG, PNG, WebP, GIF']);
-                return;
-            }
-            if ($archivo['size'] > 2 * 1024 * 1024) {
-                echo json_encode(['status' => 'error', 'message' => 'La imagen no puede superar los 2 MB']);
-                return;
-            }
-            $nombreUnico = uniqid('prod_', true) . '.' . $ext;
-            $destino = __DIR__ . '/../../../img/products/' . $nombreUnico;
-            if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
-                echo json_encode(['status' => 'error', 'message' => 'Error al subir la imagen']);
-                return;
-            }
-            $rutaImagen = 'img/products/' . $nombreUnico;
+        if ($id <= 0) {
+            echo json_encode(['status' => 'error', 'message' => 'ID de producto inválido']);
+            return;
         }
 
-        $post['imagen'] = $rutaImagen;
-        $resultado = $this->service->crearProducto($post);
+        $resultado = $this->service->cambiarEstadoEstandarizado($id, $estado);
         echo json_encode($resultado);
     }
 
-    private function ajaxEditarProducto(array $post, array $files): void
+    private function ajaxCrearEstandarizado(array $post, array $files): void
     {
         header('Content-Type: application/json');
 
-        $rutaImagen = $post['imagen_actual'] ?? '';
+        $id = (int)($post['id'] ?? 0);
+        $resultado = $this->service->crearEstandarizado($post);
+        if (($resultado['status'] ?? '') !== 'success') {
+            echo json_encode($resultado);
+            return;
+        }
+        $id = (int)($resultado['id'] ?? $id);
 
-        if (!empty($files['imagen']) && $files['imagen']['error'] === UPLOAD_ERR_OK) {
-            $archivo = $files['imagen'];
+        $rutaNueva = trim($post['imagen_url'] ?? '');
+        if (!empty($files['imagen_archivo']) && $files['imagen_archivo']['error'] === UPLOAD_ERR_OK) {
+            $archivo = $files['imagen_archivo'];
             $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
             $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
             if (!in_array($ext, $allowed, true)) {
                 echo json_encode(['status' => 'error', 'message' => 'Formato de imagen no válido. Permitidos: JPG, PNG, WebP, GIF']);
                 return;
             }
-            if ($archivo['size'] > 2 * 1024 * 1024) {
-                echo json_encode(['status' => 'error', 'message' => 'La imagen no puede superar los 2 MB']);
+            if ($archivo['size'] > 5 * 1024 * 1024) {
+                echo json_encode(['status' => 'error', 'message' => 'La imagen no puede superar los 5 MB']);
                 return;
             }
-            $nombreUnico = uniqid('prod_', true) . '.' . $ext;
-            $destino = __DIR__ . '/../../../img/products/' . $nombreUnico;
+            $nombreUnico = 'est_' . $id . '_' . uniqid() . '.' . $ext;
+            $destino = __DIR__ . '/../../../img/estandarizados/' . $nombreUnico;
             if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
                 echo json_encode(['status' => 'error', 'message' => 'Error al subir la imagen']);
                 return;
             }
-            $rutaImagen = 'img/products/' . $nombreUnico;
+            $rutaNueva = 'img/estandarizados/' . $nombreUnico;
+        } elseif ($rutaNueva !== '' && !preg_match('#^https?://#i', $rutaNueva)) {
+            echo json_encode(['status' => 'error', 'message' => 'El enlace debe comenzar con http(s)://']);
+            return;
         }
 
-        $post['imagen'] = $rutaImagen;
-        $resultado = $this->service->actualizarProducto($post);
+        if ($rutaNueva !== '') {
+            $this->service->actualizarImagenEstandarizado($id, $rutaNueva);
+        }
+
+        $resultado['imagen'] = $rutaNueva;
+        echo json_encode($resultado);
+    }
+
+    private function ajaxEliminarEstandarizado(array $post): void
+    {
+        header('Content-Type: application/json');
+        $id = (int)($post['id'] ?? 0);
+
+        if ($id <= 0) {
+            echo json_encode(['status' => 'error', 'message' => 'ID de producto inválido']);
+            return;
+        }
+
+        echo json_encode($this->service->eliminarEstandarizado($id));
+    }
+
+    private function ajaxEditarEstandarizado(array $post, array $files): void
+    {
+        header('Content-Type: application/json');
+
+        $rutaNueva = trim($post['imagen_url'] ?? '');
+
+        if (!empty($files['imagen_archivo']) && $files['imagen_archivo']['error'] === UPLOAD_ERR_OK) {
+            $archivo = $files['imagen_archivo'];
+            $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+            $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+            if (!in_array($ext, $allowed, true)) {
+                echo json_encode(['status' => 'error', 'message' => 'Formato de imagen no válido. Permitidos: JPG, PNG, WebP, GIF']);
+                return;
+            }
+            if ($archivo['size'] > 5 * 1024 * 1024) {
+                echo json_encode(['status' => 'error', 'message' => 'La imagen no puede superar los 5 MB']);
+                return;
+            }
+            $idProducto = (int)($post['id'] ?? 0);
+            $nombreUnico = 'est_' . $idProducto . '_' . uniqid() . '.' . $ext;
+            $destino = __DIR__ . '/../../../img/estandarizados/' . $nombreUnico;
+            if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
+                echo json_encode(['status' => 'error', 'message' => 'Error al subir la imagen']);
+                return;
+            }
+            $rutaNueva = 'img/estandarizados/' . $nombreUnico;
+        } elseif ($rutaNueva !== '' && !preg_match('#^https?://#i', $rutaNueva)) {
+            echo json_encode(['status' => 'error', 'message' => 'El enlace debe comenzar con http(s)://']);
+            return;
+        }
+
+        $post['imagen_nueva'] = $rutaNueva;
+        $post['quitar_imagen'] = ($post['quitar_imagen'] ?? '') === '1' ? '1' : '0';
+        $resultado = $this->service->actualizarEstandarizado($post);
+        echo json_encode($resultado);
+    }
+
+    private function subirImagenProducto(array $archivo, int $idProducto, string $prefijo): array
+    {
+        $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        if (!in_array($ext, $allowed, true)) {
+            return ['error' => 'Formato de imagen no válido. Permitidos: JPG, PNG, WebP, GIF'];
+        }
+        if ($archivo['size'] > 5 * 1024 * 1024) {
+            return ['error' => 'La imagen no puede superar los 5 MB'];
+        }
+        $nombreUnico = $prefijo . '_' . $idProducto . '_' . uniqid() . '.' . $ext;
+        $destino = __DIR__ . '/../../../img/productos/' . $nombreUnico;
+        if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
+            return ['error' => 'Error al subir la imagen'];
+        }
+        return ['ruta' => 'img/productos/' . $nombreUnico];
+    }
+
+    private function ajaxEditarProductoProductor(array $post, array $files): void
+    {
+        header('Content-Type: application/json');
+        $idProducto = (int)($post['id'] ?? 0);
+        if ($idProducto <= 0) {
+            echo json_encode(['status' => 'error', 'message' => 'ID de producto inválido']);
+            return;
+        }
+
+        // Imagen principal: archivo nuevo > URL > mantener
+        $rutaNueva = '';
+        $hayArchivo = !empty($files['imagen_archivo']) && $files['imagen_archivo']['error'] === UPLOAD_ERR_OK;
+        if ($hayArchivo) {
+            $res = $this->subirImagenProducto($files['imagen_archivo'], $idProducto, 'prod');
+            if (isset($res['error'])) {
+                echo json_encode(['status' => 'error', 'message' => $res['error']]);
+                return;
+            }
+            $rutaNueva = $res['ruta'];
+        } elseif (!empty($post['imagen_url'])) {
+            $rutaNueva = trim($post['imagen_url']);
+            if (!preg_match('#^https?://#i', $rutaNueva)) {
+                echo json_encode(['status' => 'error', 'message' => 'El enlace debe comenzar con http(s)://']);
+                return;
+            }
+        }
+
+        $post['imagen_nueva'] = $rutaNueva;
+        $post['quitar_imagen'] = ($post['quitar_imagen'] ?? '') === '1' ? '1' : '0';
+
+        // Galería: eliminar fotos existentes
+        $eliminar = $post['galeria_eliminar'] ?? [];
+        if (!is_array($eliminar)) {
+            $eliminar = $eliminar !== '' ? [$eliminar] : [];
+        }
+        $eliminarIds = array_filter(array_map('intval', $eliminar), fn ($i) => $i > 0);
+
+        // Galería: subir fotos nuevas
+        $galeriaNuevas = [];
+        if (!empty($files['galeria_nuevas']['name'][0] ?? '')) {
+            $galArchivos = $files['galeria_nuevas'];
+            $total = count($galArchivos['name']);
+            if ($total > 5) {
+                echo json_encode(['status' => 'error', 'message' => 'Máximo 5 imágenes por producto']);
+                return;
+            }
+            for ($i = 0; $i < $total; $i++) {
+                if (($galArchivos['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                if (($galArchivos['error'][$i] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+                    echo json_encode(['status' => 'error', 'message' => 'No se pudo subir una de las fotos']);
+                    return;
+                }
+                $res = $this->subirImagenProducto([
+                    'name' => $galArchivos['name'][$i],
+                    'tmp_name' => $galArchivos['tmp_name'][$i],
+                    'size' => $galArchivos['size'][$i],
+                    'error' => $galArchivos['error'][$i]
+                ], $idProducto, 'gal');
+                if (isset($res['error'])) {
+                    echo json_encode(['status' => 'error', 'message' => $res['error']]);
+                    return;
+                }
+                $galeriaNuevas[] = $res['ruta'];
+            }
+        }
+
+        $resultado = $this->service->actualizarProductoProductor($post);
+        if ($resultado['status'] === 'error') {
+            echo json_encode($resultado);
+            return;
+        }
+
+        if (count($eliminarIds) > 0) {
+            $this->service->eliminarImagenesGaleria($idProducto, $eliminarIds);
+        }
+        if (count($galeriaNuevas) > 0) {
+            $this->service->guardarGaleria($idProducto, $galeriaNuevas);
+        }
+
         echo json_encode($resultado);
     }
 

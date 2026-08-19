@@ -29,8 +29,11 @@ class AuthController
                 trim($request['apellido'] ?? ''),
                 trim($request['correo'] ?? ''),
                 $request['contrasena'] ?? '',
-                trim($request['rol'] ?? '')
+                trim($request['rol'] ?? ''),
+                trim($request['telefono'] ?? ''),
+                $request['confirmar_contrasena'] ?? ''
             ),
+            'registro_productor' => $this->system->registrarProductor($request),
             'recuperar_solicitud' => $this->system->solicitarRecuperacion(
                 trim($request['correo'] ?? '')
             ),

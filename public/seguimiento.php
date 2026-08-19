@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . "/../app/Security/Bootstrap.php";
+SecurityBootstrap::sessionStart();
 
 require_once __DIR__ . "/../conexion.php";
 require_once __DIR__ . "/../app/Controllers/SeguimientoController.php";
@@ -134,9 +135,22 @@ function valorDireccion(?array $direccion, string $campo): string
                         <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="corregimiento" maxlength="50" required type="text" value="<?= valorDireccion($direccionInicial, 'corregimiento') ?>" />
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold dark-text" for="detalle">Calle, casa o referencia</label>
-                        <textarea class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary resize-none" id="detalle" maxlength="250" required rows="3"><?= valorDireccion($direccionInicial, 'detalle') ?></textarea>
+                        <label class="block text-sm font-semibold dark-text" for="detalle">Calle, casa</label>
+                        <textarea class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary resize-none" id="detalle" maxlength="250" required rows="2"><?= valorDireccion($direccionInicial, 'detalle') ?></textarea>
                     </div>
+                    <div>
+                        <label class="block text-sm font-semibold dark-text" for="referencia">Punto de referencia (opcional)</label>
+                        <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="referencia" maxlength="250" type="text" value="<?= valorDireccion($direccionInicial, 'referencia') ?>" />
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-on-surface-variant dark-muted" id="coordenadasDireccion"><?= !empty($direccionInicial['latitud']) ? (($direccionInicial['latitud']) . ', ' . valorDireccion($direccionInicial, 'longitud')) : 'Sin geolocalizacion' ?></span>
+                        <button class="text-sm font-semibold text-primary dark:text-primary-fixed inline-flex items-center gap-1" id="btnGeolocalizar" type="button">
+                            <span class="material-symbols-outlined text-base">my_location</span>
+                            Usar mi ubicacion
+                        </button>
+                    </div>
+                    <input type="hidden" id="latitud" value="<?= valorDireccion($direccionInicial, 'latitud') ?>" />
+                    <input type="hidden" id="longitud" value="<?= valorDireccion($direccionInicial, 'longitud') ?>" />
                     <p class="hidden text-sm rounded-lg p-3" id="mensajeDireccion"></p>
                     <button class="w-full h-11 bg-primary text-white rounded-lg font-bold inline-flex items-center justify-center gap-2" type="submit">
                         <span class="material-symbols-outlined text-xl">save</span>
@@ -239,7 +253,10 @@ function valorDireccion(?array $direccion, string $campo): string
                 provincia: document.getElementById('provincia').value.trim(),
                 distrito: document.getElementById('distrito').value.trim(),
                 corregimiento: document.getElementById('corregimiento').value.trim(),
-                detalle: document.getElementById('detalle').value.trim()
+                detalle: document.getElementById('detalle').value.trim(),
+                referencia: document.getElementById('referencia').value.trim(),
+                latitud: document.getElementById('latitud').value,
+                longitud: document.getElementById('longitud').value
             });
             const respuesta = await fetch('seguimiento.php', { method: 'POST', body: cuerpo });
             const data = await respuesta.json();
@@ -258,6 +275,24 @@ function valorDireccion(?array $direccion, string $campo): string
                 }
             }
         }
+
+        document.getElementById('btnGeolocalizar').addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                const mensaje = document.getElementById('mensajeDireccion');
+                mensaje.textContent = 'Tu navegador no permite geolocalizacion.';
+                mensaje.className = 'text-sm rounded-lg p-3 bg-error-container text-error';
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById('latitud').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('longitud').value = pos.coords.longitude.toFixed(6);
+                document.getElementById('coordenadasDireccion').textContent = document.getElementById('latitud').value + ', ' + document.getElementById('longitud').value;
+            }, () => {
+                const mensaje = document.getElementById('mensajeDireccion');
+                mensaje.textContent = 'No se pudo obtener tu ubicacion. Puedes continuar sin coordenadas.';
+                mensaje.className = 'text-sm rounded-lg p-3 bg-error-container text-error';
+            });
+        });
 
         renderPedidos();
     </script>

@@ -78,6 +78,8 @@ class AdminUsuarioController implements AdminControllerInterface
             'productor' => $productor,
             'productos' => $productos,
             'historial' => $historial,
+            'categoriasModal' => $this->service->obtenerCategoriasParaModal(),
+            'estandarizadosModal' => $this->service->obtenerEstandarizadosParaModal(),
             'submodulo' => 'productores'
         ]);
     }

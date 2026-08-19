@@ -1,11 +1,12 @@
 <?php
-session_start();
+require_once __DIR__ . '/app/Security/Bootstrap.php';
+SecurityBootstrap::sessionStart();
 
 require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/app/Core/App.php';
 
 if (isset($_GET['logout'])) {
-    session_destroy();
+    SecurityBootstrap::destroy();
     header('Location: index.php');
     exit;
 }
@@ -36,14 +37,19 @@ $accion = $_GET['accion'] ?? ($_POST['accion'] ?? 'dashboard');
 $prefixesLogistica = ['listar_logisticos', 'ver_logistico', 'logistica_dashboard'];
 $prefixesConsumidor = ['listar_consumidores', 'ver_consumidor'];
 $prefixesProductor = ['listar_productores', 'ver_productor'];
-$prefixesProducto = ['listar_productos', 'cambiar_estado_producto', 'crear_producto', 'editar_producto'];
+$prefixesProducto = ['listar_productos', 'cambiar_estado_producto', 'cambiar_estado_estandar', 'crear_producto', 'editar_producto', 'editar_producto_productor', 'eliminar_estandarizado'];
 $prefixesCategoria = ['listar_categorias', 'crear_categoria', 'editar_categoria', 'eliminar_categoria', 'cambiar_estado_categoria'];
 $prefixesPedido = ['listar_pedidos', 'cambiar_estado_pedido',
                    'pedido_estadisticas', 'pedido_por_estado', 'pedido_por_dia',
                    'exportar_pdf_pedidos', 'exportar_excel_pedidos'];
 $prefixesCalificacion = ['listar_calificaciones', 'cambiar_estado_calificacion', 'crear_reporte', 'responder_comentario', 'suspender_usuario', 'resolver_reporte'];
+$prefixesPago = ['pagos_dashboard', 'pagos_reportes', 'pagos_ajax'];
+$prefixesReporte = ['reportes_dashboard'];
 
 switch (true) {
+    case in_array($accion, $prefixesPago):
+        $controller = $app->crearAdminPagoController();
+        break;
     case in_array($accion, $prefixesLogistica):
         $controller = $app->crearAdminLogisticaController();
         break;
@@ -61,6 +67,9 @@ switch (true) {
         break;
     case in_array($accion, $prefixesCalificacion):
         $controller = $app->crearAdminCalificacionController();
+        break;
+    case in_array($accion, $prefixesReporte):
+        $controller = $app->crearAdminReporteController();
         break;
     default:
         $controller = $app->crearAdminUsuarioController();

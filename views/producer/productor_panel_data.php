@@ -12,12 +12,35 @@ function obtenerContextoProductor(mysqli $conn, array $usuarioActual): array
         'correo' => $usuarioActual['correo'] ?? '',
     ];
 
+    // Datos completos (incluye ubicacion de finca) para el modal de perfil.
+    $stmtU = $conn->prepare(
+        "SELECT nombre, apellido, correo, telefono, nombre_negocio, finca_provincia, finca_distrito, finca_corregimiento, pedido_minimo
+         FROM usuarios WHERE id = ?"
+    );
+    $stmtU->bind_param('i', $idProductor);
+    $stmtU->execute();
+    $filaU = $stmtU->get_result()->fetch_assoc();
+    $stmtU->close();
+    if ($filaU) {
+        foreach (['nombre', 'apellido', 'correo', 'telefono', 'nombre_negocio', 'finca_provincia', 'finca_distrito', 'finca_corregimiento', 'pedido_minimo'] as $campo) {
+            $usuario[$campo] = $filaU[$campo] ?? '';
+        }
+    }
+
     $productos = [];
     $stmt = $conn->prepare(
-        "SELECT id, nombre, descripcion, precio, cantidad, estado, nom_productor
-         FROM productos
-         WHERE id_usuario = ?
-         ORDER BY id DESC"
+        "SELECT p.id, p.codigo, p.nombre, p.descripcion, p.precio, p.descuento, p.cantidad, p.unidad_vendida,
+                p.estado, p.estado_aprobacion, p.nom_productor, p.id_producto_estandar,
+                COALESCE(pe.nombre, '') AS estandar_nombre,
+                COALESCE(p.imagen, '') AS imagen,
+                p.id_categoria,
+                COALESCE(cat.nombre, '') AS categoria_nombre,
+                p.created_at
+         FROM productos p
+         LEFT JOIN productos_estandarizados pe ON pe.id = p.id_producto_estandar
+         LEFT JOIN categorias cat ON cat.id = p.id_categoria
+         WHERE p.id_usuario = ?
+         ORDER BY p.id DESC"
     );
     $stmt->bind_param('i', $idProductor);
     $stmt->execute();
@@ -107,15 +130,69 @@ function obtenerContextoProductor(mysqli $conn, array $usuarioActual): array
         $stmt->close();
     }
 
+    $entregasProximas = 0;
+    $entregasProximasDetalle = [];
+    $stmt = $conn->prepare(
+        "SELECT ped.id AS id_pedido, ped.fecha_limite_entrega, p.nombre AS producto_nombre,
+                DATEDIFF(ped.fecha_limite_entrega, CURDATE()) AS dias_restantes
+         FROM pedidos ped
+         JOIN info_pedidos ip ON ip.id_pedidos = ped.id
+         JOIN productos p ON ip.id_productos = p.id
+         WHERE p.id_usuario = ? AND ped.estado < 2
+           AND ped.fecha_limite_entrega IS NOT NULL
+           AND ped.fecha_limite_entrega <= DATE_ADD(CURDATE(), INTERVAL 5 DAY)
+           AND ped.fecha_limite_entrega >= CURDATE()
+         ORDER BY ped.fecha_limite_entrega ASC
+         LIMIT 6"
+    );
+    $stmt->bind_param('i', $idProductor);
+    $stmt->execute();
+    $resEntregas = $stmt->get_result();
+    while ($fila = $resEntregas->fetch_assoc()) {
+        $idPedido = (int) $fila['id_pedido'];
+        if (!isset($entregasProximasDetalle[$idPedido])) {
+            $entregasProximasDetalle[$idPedido] = [
+                'id_pedido' => $idPedido,
+                'fecha_limite_entrega' => $fila['fecha_limite_entrega'],
+                'dias_restantes' => (int) $fila['dias_restantes'],
+                'productos' => [],
+            ];
+        }
+        $entregasProximasDetalle[$idPedido]['productos'][] = $fila['producto_nombre'];
+    }
+    $stmt->close();
+    $entregasProximas = count($entregasProximasDetalle);
+    $entregasProximasDetalle = array_values($entregasProximasDetalle);
+
+    $fincaCompleta = true;
+    $stmt = $conn->prepare("SELECT finca_provincia, finca_distrito, finca_corregimiento FROM usuarios WHERE id = ?");
+    $stmt->bind_param('i', $idProductor);
+    $stmt->execute();
+    $filaFinca = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$filaFinca) {
+        $fincaCompleta = false;
+    } else {
+        foreach (['finca_provincia', 'finca_distrito', 'finca_corregimiento'] as $campo) {
+            if (trim((string) ($filaFinca[$campo] ?? '')) === '') {
+                $fincaCompleta = false;
+                break;
+            }
+        }
+    }
+
     return [
         'usuario' => $usuario,
         'rolActual' => $rolActual,
+        'finca_completa' => $fincaCompleta,
         'totalProductos' => $totalProductos,
         'stockBajo' => $stockBajo,
         'agotados' => $agotados,
         'pedidoPers' => $pedidosPendientes,
         'pedidosPendientes' => $pedidosPendientes,
         'valorInventario' => $valorInventario,
+        'entregasProximas' => $entregasProximas,
+        'entregasProximasDetalle' => $entregasProximasDetalle,
         'productos' => $productos,
         'ventasTotales' => $ventasTotales,
         'promedioResenas' => $promedioResenas,
@@ -189,6 +266,7 @@ function obtenerPedidosProductor(mysqli $conn, array $usuarioActual): array
                 ped.fecha,
                 ped.total_compra,
                 ped.estado,
+                ped.fecha_limite_entrega,
                 u.nombre AS comprador_nombre,
                 u.apellido AS comprador_apellido
          FROM pedidos ped
@@ -210,6 +288,7 @@ function obtenerPedidosProductor(mysqli $conn, array $usuarioActual): array
                 'fecha' => $fila['fecha'],
                 'total_compra' => (float) $fila['total_compra'],
                 'estado' => (int) $fila['estado'],
+                'fecha_limite_entrega' => $fila['fecha_limite_entrega'],
                 'comprador_nombre' => $fila['comprador_nombre'],
                 'comprador_apellido' => $fila['comprador_apellido'],
                 'productos' => [],
@@ -351,5 +430,104 @@ function obtenerReclamosProductor(mysqli $conn, array $usuarioActual): array
         'totalReclamos' => $totalReclamos,
         'reclamos' => $reclamos,
         'buenasCalificaciones' => $buenasCalificaciones,
+    ];
+}
+
+function obtenerPagosProductor(mysqli $conn, array $usuarioActual): array
+{
+    $idProductor = (int) ($usuarioActual['id'] ?? 0);
+
+    // Pagos de pedidos que incluyen productos de este productor.
+    $stmt = $conn->prepare(
+        "SELECT p.id, p.id_pedido, p.monto_productos, p.costo_logistica, p.porcentaje_comision,
+                p.monto_comision, p.total_pagado, p.estado, p.fecha_pago,
+                m.nombre AS metodo_pago_nombre,
+                CONCAT(u.nombre, ' ', u.apellido) AS consumidor
+         FROM pagos p
+         JOIN pedidos pd ON p.id_pedido = pd.id
+         JOIN info_pedidos ip ON ip.id_pedidos = pd.id
+         JOIN productos pr ON ip.id_productos = pr.id
+         JOIN usuarios u ON pd.id_consumer = u.id
+         JOIN metodos m ON p.metodo_pago = m.id
+         WHERE pr.id_usuario = ?
+         ORDER BY p.fecha_pago DESC"
+    );
+    $stmt->bind_param('i', $idProductor);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $pagos = [];
+    $vistos = [];
+    while ($fila = $result->fetch_assoc()) {
+        $idPago = (int) $fila['id'];
+        if (isset($vistos[$idPago])) {
+            continue;
+        }
+        $vistos[$idPago] = true;
+        $fila['monto_productos'] = (float) $fila['monto_productos'];
+        $fila['costo_logistica'] = (float) $fila['costo_logistica'];
+        $fila['monto_comision'] = (float) $fila['monto_comision'];
+        $fila['total_pagado'] = (float) $fila['total_pagado'];
+        $fila['porcentaje_comision'] = (float) $fila['porcentaje_comision'];
+        $pagos[] = $fila;
+    }
+    $stmt->close();
+
+    // Comisiones generadas por pedidos de este productor.
+    $stmt = $conn->prepare(
+        "SELECT c.id, c.id_pedido, c.monto, c.fecha
+         FROM comisiones c
+         JOIN info_pedidos ip ON ip.id_pedidos = c.id_pedido
+         JOIN productos pr ON ip.id_productos = pr.id
+         WHERE pr.id_usuario = ?
+         ORDER BY c.fecha DESC"
+    );
+    $stmt->bind_param('i', $idProductor);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $comisiones = [];
+    while ($fila = $result->fetch_assoc()) {
+        $fila['monto'] = (float) $fila['monto'];
+        $comisiones[] = $fila;
+    }
+    $stmt->close();
+
+    // Transferencias dirigidas a este productor.
+    $stmt = $conn->prepare(
+        "SELECT t.id, t.id_pedido, t.monto, t.fecha, t.estado
+         FROM transferencias_productor t
+         WHERE t.id_productor = ?
+         ORDER BY t.fecha DESC"
+    );
+    $stmt->bind_param('i', $idProductor);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $transferencias = [];
+    while ($fila = $result->fetch_assoc()) {
+        $fila['monto'] = (float) $fila['monto'];
+        $transferencias[] = $fila;
+    }
+    $stmt->close();
+
+    $totalTransferido = 0.0;
+    $totalPendiente = 0.0;
+    foreach ($transferencias as $t) {
+        if (($t['estado'] ?? '') === 'transferido') {
+            $totalTransferido += $t['monto'];
+        } elseif (($t['estado'] ?? '') === 'pendiente') {
+            $totalPendiente += $t['monto'];
+        }
+    }
+    $totalComisiones = 0.0;
+    foreach ($comisiones as $c) {
+        $totalComisiones += $c['monto'];
+    }
+
+    return [
+        'pagos' => $pagos,
+        'comisiones' => $comisiones,
+        'transferencias' => $transferencias,
+        'totalTransferido' => $totalTransferido,
+        'totalPendiente' => $totalPendiente,
+        'totalComisiones' => $totalComisiones,
     ];
 }

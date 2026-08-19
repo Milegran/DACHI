@@ -53,9 +53,14 @@ class SistemaDachiFacade
         return $this->authService->iniciarSesion($correo, $contrasena);
     }
 
-    public function registrarUsuario(string $nombre, string $apellido, string $correo, string $contrasena, string $rol): array
+    public function registrarUsuario(string $nombre, string $apellido, string $correo, string $contrasena, string $rol, string $telefono = '', string $confirmarContrasena = ''): array
     {
-        return $this->authService->registrarUsuario($nombre, $apellido, $correo, $contrasena, $rol);
+        return $this->authService->registrarUsuario($nombre, $apellido, $correo, $contrasena, $rol, $telefono, $confirmarContrasena);
+    }
+
+    public function registrarProductor(array $datos): array
+    {
+        return $this->authService->registrarProductor($datos);
     }
 
     public function solicitarRecuperacion(string $correo): array
@@ -118,9 +123,17 @@ class SistemaDachiFacade
         return $this->seguimientoService->obtenerDireccion($idUsuario);
     }
 
-    public function guardarDireccionEntrega(int $idUsuario, string $provincia, string $distrito, string $corregimiento, string $detalle): array
-    {
-        return $this->seguimientoService->guardarDireccion($idUsuario, $provincia, $distrito, $corregimiento, $detalle);
+    public function guardarDireccionEntrega(
+        int $idUsuario,
+        string $provincia,
+        string $distrito,
+        string $corregimiento,
+        string $detalle,
+        string $referencia = '',
+        string $latitud = '',
+        string $longitud = ''
+    ): array {
+        return $this->seguimientoService->guardarDireccion($idUsuario, $provincia, $distrito, $corregimiento, $detalle, $referencia, $latitud, $longitud);
     }
 
     public function asignarEntrega(int $idPedido, int $idRepartidor): array

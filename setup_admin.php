@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/app/Security/Bootstrap.php';
+SecurityBootstrap::sessionStart();
 require_once __DIR__ . '/conexion.php';
 
 $mensaje = '';

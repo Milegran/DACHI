@@ -22,26 +22,26 @@ input[type=number] { -moz-appearance: textfield; }
         <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Total</p>
         <h2 class="font-headline-md text-headline-md font-bold text-primary mt-1"><?= (int)($stats['total'] ?? 0) ?></h2>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #e6a700;">
-        <div class="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600 mb-4">
-            <span class="material-symbols-outlined font-bold">pending</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pendientes</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-amber-600 mt-1"><?= (int)($stats['pendiente'] ?? 0) ?></h2>
-    </div>
     <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #2e7d32;">
         <div class="w-10 h-10 rounded-2xl bg-green-50 flex items-center justify-center text-green-700 mb-4">
             <span class="material-symbols-outlined font-bold">check_circle</span>
         </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Aprobados</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-green-700 mt-1"><?= (int)($stats['aprobado'] ?? 0) ?></h2>
+        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Activos</p>
+        <h2 class="font-headline-md text-headline-md font-bold text-green-700 mt-1"><?= (int)($stats['activo'] ?? 0) ?></h2>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #d32f2f;">
-        <div class="w-10 h-10 rounded-2xl bg-red-50 flex items-center justify-center text-red-600 mb-4">
-            <span class="material-symbols-outlined font-bold">cancel</span>
+    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #7a8893;">
+        <div class="w-10 h-10 rounded-2xl bg-surface-container flex items-center justify-center text-muted mb-4">
+            <span class="material-symbols-outlined font-bold">visibility_off</span>
         </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Rechazados</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-red-600 mt-1"><?= (int)($stats['rechazado'] ?? 0) ?></h2>
+        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Inactivos</p>
+        <h2 class="font-headline-md text-headline-md font-bold text-muted mt-1"><?= (int)($stats['inactivo'] ?? 0) ?></h2>
+    </div>
+    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #6a5acd;">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 mb-4">
+            <span class="material-symbols-outlined font-bold">category</span>
+        </div>
+        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Categorías</p>
+        <h2 class="font-headline-md text-headline-md font-bold text-indigo-600 mt-1"><?= count($categorias) ?></h2>
     </div>
 </div>
 
@@ -60,9 +60,7 @@ input[type=number] { -moz-appearance: textfield; }
         <select name="estado"
             class="px-4 py-2.5 rounded-full border border-outline-variant bg-surface-container text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-surface-lowest transition-all min-w-[140px]">
             <option value="">Todos los estados</option>
-            <option value="pendiente" <?= ($filtro_estado ?? '') === 'pendiente' ? 'selected' : '' ?>>Pendiente</option>
-            <option value="aprobado" <?= ($filtro_estado ?? '') === 'aprobado' ? 'selected' : '' ?>>Aprobado</option>
-            <option value="rechazado" <?= ($filtro_estado ?? '') === 'rechazado' ? 'selected' : '' ?>>Rechazado</option>
+            <option value="activo" <?= ($filtro_estado ?? '') === 'activo' ? 'selected' : '' ?>>Activo</option>
             <option value="inactivo" <?= ($filtro_estado ?? '') === 'inactivo' ? 'selected' : '' ?>>Inactivo</option>
         </select>
         <select name="categoria"
@@ -90,8 +88,8 @@ input[type=number] { -moz-appearance: textfield; }
 <?php if (count($productos) === 0): ?>
     <div class="bg-surface-lowest botanical-shadow rounded-2xl border border-outline-muted p-12 text-center">
         <span class="material-symbols-outlined text-[64px] text-outline/40">inventory_2</span>
-        <h2 class="text-lg font-semibold text-muted mt-4">No hay productos registrados</h2>
-        <p class="text-sm text-muted/60 mt-1">Los productos aparecerán aquí cuando los productores los registren en la plataforma.</p>
+        <h2 class="text-lg font-semibold text-muted mt-4">No hay productos estandarizados</h2>
+        <p class="text-sm text-muted/60 mt-1">Los productos del catálogo estandarizado aparecerán aquí. Agrega uno con el botón "Agregar Producto".</p>
     </div>
 <?php else: ?>
     <?php
@@ -114,14 +112,10 @@ input[type=number] { -moz-appearance: textfield; }
             <table class="w-full text-left">
                 <thead class="bg-surface-container-low/50">
                     <tr>
+                        <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Imagen</th>
                         <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">
                             <a href="<?= $sortUrl('id') ?>" class="flex items-center gap-1 hover:text-primary transition-colors">
                                 Código
-                            </a>
-                        </th>
-                        <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">
-                            <a href="<?= $sortUrl('nombre') ?>" class="flex items-center gap-1 hover:text-primary transition-colors">
-                                Producto
                             </a>
                         </th>
                         <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">
@@ -130,18 +124,8 @@ input[type=number] { -moz-appearance: textfield; }
                             </a>
                         </th>
                         <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">
-                            <a href="<?= $sortUrl('productor') ?>" class="flex items-center gap-1 hover:text-primary transition-colors">
-                                Productor
-                            </a>
-                        </th>
-                        <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-right">
-                            <a href="<?= $sortUrl('precio') ?>" class="flex items-center gap-1 justify-end hover:text-primary transition-colors">
-                                Precio
-                            </a>
-                        </th>
-                        <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-center">
-                            <a href="<?= $sortUrl('stock') ?>" class="flex items-center gap-1 justify-center hover:text-primary transition-colors">
-                                Stock
+                            <a href="<?= $sortUrl('nombre') ?>" class="flex items-center gap-1 hover:text-primary transition-colors">
+                                Producto
                             </a>
                         </th>
                         <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-center">
@@ -159,47 +143,34 @@ input[type=number] { -moz-appearance: textfield; }
                 </thead>
                 <tbody class="divide-y divide-outline-muted">
                     <?php foreach ($productos as $prod): ?>
-                        <?php $estado = $prod['estado_aprobacion'] ?? 'pendiente'; ?>
-                        <tr class="cursor-pointer group hover:bg-surface transition-colors" onclick='openDetailsModal(<?= json_encode($prod, JSON_UNESCAPED_UNICODE) ?>)'>
+                        <?php $estado = $prod['estado'] ?? 'activo'; ?>
+                        <tr class="cursor-pointer group hover:bg-surface transition-colors" onclick='openDetailsModal(<?= json_encode($prod, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                             <td class="px-6 py-stack-md">
-                                <span class="font-label-bold text-label-bold text-on-surface font-mono">#<?= (int)$prod['id'] ?></span>
-                            </td>
-                            <td class="px-6 py-stack-md">
-                                <div class="flex items-center gap-3">
-                                    <?php if (!empty($prod['imagen'])): ?>
-                                        <img src="<?= htmlspecialchars($prod['imagen'], ENT_QUOTES, 'UTF-8') ?>"
-                                            alt="<?= htmlspecialchars($prod['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                                            class="w-10 h-10 rounded-lg object-cover border border-outline-variant/30 flex-none" />
-                                    <?php else: ?>
-                                        <div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-muted flex-none">
-                                            <span class="material-symbols-outlined text-[20px]">image</span>
-                                        </div>
-                                    <?php endif; ?>
-                                    <div>
-                                        <p class="font-label-bold text-label-bold text-on-surface group-hover:text-primary transition-colors"><?= htmlspecialchars($prod['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
-                                        <?php if (!empty($prod['descripcion'])): ?>
-                                            <p class="text-body-sm text-secondary truncate max-w-[200px]"><?= htmlspecialchars(mb_substr($prod['descripcion'], 0, 60), ENT_QUOTES, 'UTF-8') ?></p>
-                                        <?php endif; ?>
+                                <?php if (!empty($prod['imagen'])): ?>
+                                    <img src="<?= htmlspecialchars($prod['imagen'], ENT_QUOTES, 'UTF-8') ?>"
+                                        alt="<?= htmlspecialchars($prod['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                        class="w-12 h-12 rounded-xl object-cover border border-outline-variant/30 flex-none" />
+                                <?php else: ?>
+                                    <div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-muted flex-none">
+                                        <span class="material-symbols-outlined text-[20px]">image</span>
                                     </div>
-                                </div>
+                                <?php endif; ?>
                             </td>
-                            <td class="px-6 py-stack-md text-body-sm text-secondary"><?= htmlspecialchars($prod['categoria'] ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                            <td class="px-6 py-stack-md text-body-sm text-secondary">
-                                <?php
-                                    $nomProd = trim(($prod['productor_nombre'] ?? '') . ' ' . ($prod['productor_apellido'] ?? ''));
-                                    echo htmlspecialchars($nomProd ?: ($prod['nom_productor'] ?? '—'), ENT_QUOTES, 'UTF-8');
-                                ?>
+                            <td class="px-6 py-stack-md">
+                                <span class="font-label-bold text-label-bold text-on-surface font-mono">PE-<?= str_pad((string)(int)$prod['id'], 4, '0', STR_PAD_LEFT) ?></span>
                             </td>
-                            <td class="px-6 py-stack-md text-right font-bold text-on-surface">$<?= number_format((float)($prod['precio'] ?? 0), 2) ?></td>
-                            <td class="px-6 py-stack-md text-center">
-                                <?php $stock = (int)($prod['stock'] ?? 0); ?>
-                                <span class="font-bold text-sm <?= $stock <= 0 ? 'text-error' : ($stock <= 5 ? 'text-secondary' : 'text-on-surface') ?>">
-                                    <?= $stock ?>
+                            <td class="px-6 py-stack-md">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-secondary font-label-sm text-label-sm">
+                                    <span class="material-symbols-outlined text-[14px]">category</span>
+                                    <?= htmlspecialchars($prod['categoria'] ?? '—', ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </td>
+                            <td class="px-6 py-stack-md">
+                                <p class="font-label-bold text-label-bold text-on-surface group-hover:text-primary transition-colors"><?= htmlspecialchars($prod['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+                            </td>
                             <td class="px-6 py-stack-md text-center">
-                                <span class="estado-badge <?= $estado === 'aprobado' ? 'estado-aprobado' : ($estado === 'rechazado' ? 'estado-rechazado' : ($estado === 'inactivo' ? 'estado-inactivo' : 'estado-pendiente')) ?>">
-                                    <?= $estado === 'aprobado' ? 'Aprobado' : ($estado === 'pendiente' ? 'Pendiente' : ($estado === 'rechazado' ? 'Rechazado' : 'Inactivo')) ?>
+                                <span class="estado-badge <?= $estado === 'activo' ? 'estado-aprobado' : 'estado-inactivo' ?>">
+                                    <?= $estado === 'activo' ? 'Activo' : 'Inactivo' ?>
                                 </span>
                             </td>
                             <td class="px-6 py-stack-md text-body-sm text-secondary">
@@ -207,39 +178,32 @@ input[type=number] { -moz-appearance: textfield; }
                             </td>
                             <td class="px-6 py-stack-md text-center">
                                 <div class="flex items-center justify-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                                    <button onclick='event.stopPropagation();openDetailsModal(<?= json_encode($prod, JSON_UNESCAPED_UNICODE) ?>)'
+                                    <button onclick='event.stopPropagation();openDetailsModal(<?= json_encode($prod, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
                                         class="px-3 py-1.5 rounded-lg bg-surface-container text-secondary font-label-bold text-label-sm hover:bg-primary hover:text-white transition-all inline-flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[16px]">search</span>
                                         Detalles
                                     </button>
-                                    <button onclick='event.stopPropagation();openEditProductModal(<?= json_encode($prod, JSON_UNESCAPED_UNICODE) ?>)'
+                                    <button onclick='event.stopPropagation();openEditProductModal(<?= json_encode($prod, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
                                         class="px-3 py-1.5 rounded-lg bg-surface-container text-secondary font-label-bold text-label-sm hover:bg-primary hover:text-white transition-all inline-flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[16px]">edit</span>
                                         Editar
                                     </button>
                                     <span class="w-px h-6 bg-outline-muted mx-1"></span>
-                                    <?php if ($estado !== 'aprobado'): ?>
-                                        <button onclick="event.stopPropagation();cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'aprobado')"
-                                            class="p-2 rounded-lg hover:bg-primary/90 text-primary hover:text-white transition-all" title="Aprobar">
-                                            <span class="material-symbols-outlined text-[20px]">check_circle</span>
-                                        </button>
-                                    <?php endif; ?>
-                                    <?php if ($estado !== 'rechazado'): ?>
-                                        <button onclick="event.stopPropagation();cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'rechazado')"
-                                            class="p-2 rounded-lg hover:bg-error-container/40 text-error transition-colors" title="Rechazar">
-                                            <span class="material-symbols-outlined text-[20px]">cancel</span>
-                                        </button>
-                                    <?php endif; ?>
-                                    <?php if ($estado !== 'inactivo'): ?>
-                                        <button onclick="event.stopPropagation();cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'inactivo')"
+                                    <?php if ($estado === 'activo'): ?>
+                                        <button onclick="event.stopPropagation();cambiarEstadoEstandar(<?= (int)$prod['id'] ?>, 'inactivo')"
                                             class="p-2 rounded-lg hover:bg-surface-container-low text-muted transition-colors" title="Deshabilitar">
                                             <span class="material-symbols-outlined text-[20px]">visibility_off</span>
                                         </button>
+                                    <?php else: ?>
+                                        <button onclick="event.stopPropagation();cambiarEstadoEstandar(<?= (int)$prod['id'] ?>, 'activo')"
+                                            class="p-2 rounded-lg hover:bg-primary/90 text-primary hover:text-white transition-all" title="Habilitar">
+                                            <span class="material-symbols-outlined text-[20px]">visibility</span>
+                                        </button>
                                     <?php endif; ?>
-                                    <?php if ($estado === 'inactivo' || $estado === 'rechazado'): ?>
-                                        <button onclick="event.stopPropagation();cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'pendiente')"
-                                            class="p-2 rounded-lg hover:bg-surface-container-low text-muted transition-colors" title="Poner en pendiente">
-                                            <span class="material-symbols-outlined text-[20px]">pending</span>
+                                    <?php if ((int)($prod['total_productos'] ?? 0) === 0): ?>
+                                        <button onclick="event.stopPropagation();cambiarEstadoEstandar(<?= (int)$prod['id'] ?>, 'eliminar')"
+                                            class="p-2 rounded-lg hover:bg-error-container/20 text-error transition-colors" title="Eliminar">
+                                            <span class="material-symbols-outlined text-[20px]">delete</span>
                                         </button>
                                     <?php endif; ?>
                                 </div>
@@ -304,68 +268,76 @@ input[type=number] { -moz-appearance: textfield; }
         <div class="flex justify-between items-center mb-6">
             <div>
                 <h3 class="font-headline-sm text-headline-sm text-primary">Nuevo Producto</h3>
-                <p class="text-body-sm text-secondary mt-1">Completa los campos para registrar un producto</p>
+                <p class="text-body-sm text-secondary mt-1">Registra un producto del catálogo estandarizado</p>
             </div>
             <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeCreateProductModal()"><span class="material-symbols-outlined">close</span></button>
         </div>
         <form class="space-y-stack-md" id="createProductForm" enctype="multipart/form-data" onsubmit="return handleCreateProduct(event)">
             <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Categoría</label>
+                <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpCategoria">
+                    <option value="">Seleccionar categoría</option>
+                    <?php foreach ($categorias as $cat): ?>
+                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
                 <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Nombre <span class="text-error">*</span></label>
-                <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpNombre" required maxlength="100" type="text" placeholder="Ej: Café orgánico premium" />
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">Máximo 100 caracteres</p>
+                <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpNombre" required maxlength="150" type="text" placeholder="Ej: Café orgánico" />
+                <p class="text-xs text-on-surface-variant mt-1 ml-1">Máximo 150 caracteres.</p>
             </div>
             <div>
-                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Descripción</label>
-                <textarea class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white min-h-[80px] resize-y" id="cpDescripcion" maxlength="500" placeholder="Breve descripción del producto"></textarea>
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">Máximo 500 caracteres</p>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Estado</label>
+                <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpEstado">
+                    <option value="activo">Activo</option>
+                    <option value="inactivo">Inactivo</option>
+                </select>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-stack-md">
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Precio <span class="text-error">*</span></label>
+
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2 ml-1">Imagen del producto <span class="text-on-surface-variant/70">(opcional)</span></label>
+
+                <div id="cpImgDropzone"
+                    class="group relative rounded-2xl border-2 border-dashed border-primary/30 bg-surface-container-low cursor-pointer overflow-hidden transition-all hover:border-primary/60 focus-within:border-primary/60"
+                    onclick="cpOpenFile()">
+                    <input type="file" id="cpImagenArchivo" class="hidden" accept="image/*" onchange="cpFileChanged(this)" />
+                    <div class="flex items-center justify-center min-h-[170px] p-6 select-none">
+                        <img id="cpImgPreview" class="hidden max-h-[200px] max-w-full object-contain rounded-xl" alt="Vista previa de la imagen" />
+                        <div class="text-center text-outline transition-colors group-hover:text-primary" id="cpImgEmpty">
+                            <span class="material-symbols-outlined text-[44px] block mb-2" id="cpImgEmptyIcon">add_photo_alternate</span>
+                            <p class="font-label-bold text-label-bold uppercase tracking-wider">Sube o arrastra tu imagen</p>
+                            <p class="text-body-sm text-secondary mt-1">O haz clic aquí para abrir el explorador de archivos</p>
+                        </div>
+                    </div>
+                    <button type="button" id="cpImgClear" onclick="cpResetImg(event)"
+                        class="hidden absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 shadow-sm text-error flex items-center justify-center hover:bg-error hover:text-white transition-colors" title="Quitar selección">
+                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 mt-3">
+                    <button type="button" onclick="cpOpenFile()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/10 text-primary font-label-bold text-label-bold hover:bg-primary hover:text-white transition-all">
+                        <span class="material-symbols-outlined text-[18px]">upload_file</span>
+                        Subir archivo
+                    </button>
+                </div>
+
+                <div class="mt-3">
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">O desde internet (URL)</label>
                     <div class="relative">
-                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant font-semibold">$</span>
-                        <input class="w-full pl-8 pr-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpPrecio" required min="0.01" max="999999.99" step="0.01" type="number" placeholder="0.00" onkeydown="return event.key==='Backspace'||event.key==='Tab'||event.key==='ArrowLeft'||event.key==='ArrowRight'||event.key==='ArrowUp'||event.key==='ArrowDown'||event.key==='Home'||event.key==='End'||event.key==='Delete'||event.key==='Enter'||event.key===','||event.key==='.'||(event.key>='0'&&event.key<='9')||event.ctrlKey||event.metaKey" />
+                        <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline text-[18px]">link</span>
+                        <input id="cpImagenUrl" type="text" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off"
+                            class="w-full pl-11 pr-24 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white text-sm" />
+                        <button type="button" onclick="cpApplyUrl()"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-surface-container text-primary font-bold text-xs hover:bg-primary hover:text-white transition-colors">Aplicar</button>
                     </div>
                 </div>
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Stock <span class="text-error">*</span></label>
-                    <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpStock" required min="0" max="999999" step="1" type="number" placeholder="0" onkeydown="return event.key==='Backspace'||event.key==='Tab'||event.key==='ArrowLeft'||event.key==='ArrowRight'||event.key==='ArrowUp'||event.key==='ArrowDown'||event.key==='Home'||event.key==='End'||event.key==='Delete'||event.key==='Enter'||(event.key>='0'&&event.key<='9')||event.ctrlKey||event.metaKey" />
-                </div>
+
+                <p class="text-xs text-on-surface-variant mt-2 ml-1" id="cpImgMeta">Sin imagen. Si no agregas una, se generará automáticamente del catálogo.</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-stack-md">
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Categoría</label>
-                    <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpCategoria">
-                        <option value="">Seleccionar categoría</option>
-                        <?php foreach ($categorias as $cat): ?>
-                            <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Estado</label>
-                    <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="cpEstado">
-                        <option value="pendiente">Pendiente</option>
-                        <option value="aprobado">Aprobado</option>
-                        <option value="rechazado">Rechazado</option>
-                        <option value="inactivo">Inactivo</option>
-                    </select>
-                </div>
-            </div>
-            <div>
-                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Imagen</label>
-                <div class="flex items-center gap-4">
-                    <label class="flex-1 flex items-center gap-3 px-4 py-3 rounded-xl border border-outline-variant border-dashed bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors" id="cpImageLabel">
-                        <span class="material-symbols-outlined text-outline">add_photo_alternate</span>
-                        <span class="text-sm text-on-surface-variant" id="cpImageText">Seleccionar archivo</span>
-                        <input class="hidden" id="cpImagen" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="previewProductImage(this)" />
-                    </label>
-                    <div class="w-16 h-16 rounded-xl border border-outline-variant bg-surface-container-low overflow-hidden flex-none flex items-center justify-center text-outline hidden" id="cpImagePreview">
-                        <img class="w-full h-full object-cover" id="cpImagePreviewImg" />
-                    </div>
-                </div>
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">Formatos: JPG, PNG, WebP, GIF. Máximo 2 MB.</p>
-            </div>
+
             <div id="cpError" class="hidden flex items-center gap-2 p-3 rounded-xl bg-error-container/20 text-error text-sm">
                 <span class="material-symbols-outlined text-[18px]">error</span>
                 <span id="cpErrorText"></span>
@@ -383,74 +355,86 @@ input[type=number] { -moz-appearance: textfield; }
         <div class="flex justify-between items-center mb-6">
             <div>
                 <h3 class="font-headline-sm text-headline-sm text-primary">Editar Producto</h3>
-                <p class="text-body-sm text-secondary mt-1">Actualiza los campos del producto</p>
+                <p class="text-body-sm text-secondary mt-1">Actualiza los campos del producto estandarizado</p>
             </div>
             <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeEditProductModal()"><span class="material-symbols-outlined">close</span></button>
         </div>
         <form class="space-y-stack-md" id="editProductForm" enctype="multipart/form-data" onsubmit="return handleEditProduct(event)">
             <input id="epId" type="hidden" />
-            <input id="epImagenActual" type="hidden" />
             <div>
                 <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Código</label>
-                <div class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface-variant font-mono font-bold text-sm" id="epCodigoDisplay">#—</div>
+                <div class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface-variant font-mono font-bold text-sm" id="epCodigoDisplay">PE-0000</div>
+            </div>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Categoría</label>
+                <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epCategoria">
+                    <option value="">Seleccionar categoría</option>
+                    <?php foreach ($categorias as $cat): ?>
+                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
             <div>
                 <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Nombre <span class="text-error">*</span></label>
-                <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epNombre" required maxlength="100" type="text" placeholder="Ej: Café orgánico premium" />
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">Máximo 100 caracteres</p>
+                <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epNombre" required maxlength="150" type="text" placeholder="Ej: Café orgánico" />
+                <p class="text-xs text-on-surface-variant mt-1 ml-1">Máximo 150 caracteres.</p>
             </div>
             <div>
-                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Descripción</label>
-                <textarea class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white min-h-[80px] resize-y" id="epDescripcion" maxlength="500" placeholder="Breve descripción del producto"></textarea>
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">Máximo 500 caracteres</p>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Estado</label>
+                <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epEstado">
+                    <option value="activo">Activo</option>
+                    <option value="inactivo">Inactivo</option>
+                </select>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-stack-md">
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Precio <span class="text-error">*</span></label>
+
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2 ml-1">Imagen del producto</label>
+
+                <div id="epImgDropzone"
+                    class="group relative rounded-2xl border-2 border-dashed border-primary/30 bg-surface-container-low cursor-pointer overflow-hidden transition-all hover:border-primary/60 focus-within:border-primary/60"
+                    onclick="epOpenFile()">
+                    <input type="file" id="epImagenArchivo" class="hidden" accept="image/*" onchange="epFileChanged(this)" />
+                    <div class="flex items-center justify-center min-h-[170px] p-6 select-none">
+                        <img id="epImgPreview" class="hidden max-h-[200px] max-w-full object-contain rounded-xl" alt="Vista previa de la imagen" />
+                        <div class="text-center text-outline transition-colors group-hover:text-primary" id="epImgEmpty">
+                            <span class="material-symbols-outlined text-[44px] block mb-2" id="epImgEmptyIcon">add_photo_alternate</span>
+                            <p class="font-label-bold text-label-bold uppercase tracking-wider">Sube o arrastra tu imagen</p>
+                            <p class="text-body-sm text-secondary mt-1">O haz clic aquí para abrir el explorador de archivos</p>
+                        </div>
+                    </div>
+                    <button type="button" id="epImgClear" onclick="epResetImg(event)"
+                        class="hidden absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 shadow-sm text-error flex items-center justify-center hover:bg-error hover:text-white transition-colors" title="Quitar selección">
+                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 mt-3">
+                    <button type="button" onclick="epOpenFile()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/10 text-primary font-label-bold text-label-bold hover:bg-primary hover:text-white transition-all">
+                        <span class="material-symbols-outlined text-[18px]">upload_file</span>
+                        Subir archivo
+                    </button>
+                    <button type="button" id="epImgResetAuto" onclick="epResetAuto()"
+                        class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container text-secondary font-label-bold text-label-bold hover:bg-surface-container-low transition-all">
+                        <span class="material-symbols-outlined text-[18px]">auto_fix_high</span>
+                        Restablecer automática
+                    </button>
+                </div>
+
+                <div class="mt-3">
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">O desde internet (URL)</label>
                     <div class="relative">
-                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant font-semibold">$</span>
-                        <input class="w-full pl-8 pr-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epPrecio" required min="0.01" max="999999.99" step="0.01" type="number" placeholder="0.00" onkeydown="return event.key==='Backspace'||event.key==='Tab'||event.key==='ArrowLeft'||event.key==='ArrowRight'||event.key==='ArrowUp'||event.key==='ArrowDown'||event.key==='Home'||event.key==='End'||event.key==='Delete'||event.key==='Enter'||event.key===','||event.key==='.'||(event.key>='0'&&event.key<='9')||event.ctrlKey||event.metaKey" />
+                        <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline text-[18px]">link</span>
+                        <input id="epImagenUrl" type="text" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off"
+                            class="w-full pl-11 pr-24 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white text-sm" />
+                        <button type="button" onclick="epApplyUrl()"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-surface-container text-primary font-bold text-xs hover:bg-primary hover:text-white transition-colors">Aplicar</button>
                     </div>
                 </div>
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Stock <span class="text-error">*</span></label>
-                    <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epStock" required min="0" max="999999" step="1" type="number" placeholder="0" onkeydown="return event.key==='Backspace'||event.key==='Tab'||event.key==='ArrowLeft'||event.key==='ArrowRight'||event.key==='ArrowUp'||event.key==='ArrowDown'||event.key==='Home'||event.key==='End'||event.key==='Delete'||event.key==='Enter'||(event.key>='0'&&event.key<='9')||event.ctrlKey||event.metaKey" />
-                </div>
+
+                <p class="text-xs text-on-surface-variant mt-2 ml-1" id="epImgMeta">Imagen actual: automática del catálogo</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-stack-md">
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Categoría</label>
-                    <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epCategoria">
-                        <option value="">Seleccionar categoría</option>
-                        <?php foreach ($categorias as $cat): ?>
-                            <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Estado</label>
-                    <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="epEstado">
-                        <option value="pendiente">Pendiente</option>
-                        <option value="aprobado">Aprobado</option>
-                        <option value="rechazado">Rechazado</option>
-                        <option value="inactivo">Inactivo</option>
-                    </select>
-                </div>
-            </div>
-            <div>
-                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Imagen</label>
-                <div class="flex items-center gap-4">
-                    <label class="flex-1 flex items-center gap-3 px-4 py-3 rounded-xl border border-outline-variant border-dashed bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors" id="epImageLabel">
-                        <span class="material-symbols-outlined text-outline">add_photo_alternate</span>
-                        <span class="text-sm text-on-surface-variant" id="epImageText">Seleccionar archivo</span>
-                        <input class="hidden" id="epImagen" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="previewEditImage(this)" />
-                    </label>
-                    <div class="w-16 h-16 rounded-xl border border-outline-variant bg-surface-container-low overflow-hidden flex-none flex items-center justify-center text-outline hidden" id="epImagePreview">
-                        <img class="w-full h-full object-cover" id="epImagePreviewImg" />
-                    </div>
-                </div>
-                <p class="text-xs text-on-surface-variant mt-1 ml-1">Formatos: JPG, PNG, WebP, GIF. Máximo 2 MB. Dejar vacío para mantener la imagen actual.</p>
-            </div>
+
             <div id="epError" class="hidden flex items-center gap-2 p-3 rounded-xl bg-error-container/20 text-error text-sm">
                 <span class="material-symbols-outlined text-[18px]">error</span>
                 <span id="epErrorText"></span>
@@ -467,7 +451,7 @@ input[type=number] { -moz-appearance: textfield; }
 <div class="fixed top-0 right-0 h-full w-full max-w-lg bg-white z-[310] shadow-2xl translate-x-full transition-transform duration-300 ease-out overflow-y-auto" id="detailsPanel">
     <div class="sticky top-0 bg-white border-b border-outline-variant/50 z-10 px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-surface-container-low overflow-hidden flex items-center justify-center text-outline flex-none border border-outline-variant/30" id="detailsImageBox">
+            <div class="w-16 h-16 rounded-2xl overflow-hidden flex items-center justify-center text-outline flex-none border border-outline-variant/30 bg-surface-container-low" id="detailsImageBox">
                 <span class="material-symbols-outlined text-[24px]">image</span>
                 <img class="w-full h-full object-cover hidden" id="detailsImage" />
             </div>
@@ -490,32 +474,18 @@ input[type=number] { -moz-appearance: textfield; }
             </div>
         </div>
         <div class="grid grid-cols-2 gap-4">
-            <div class="bg-primary/5 rounded-2xl p-4 border border-primary/10">
-                <p class="font-label-sm text-label-sm text-primary uppercase tracking-wider mb-1">Precio</p>
-                <p class="font-headline-md text-headline-md font-bold text-primary" id="detailsPrice"></p>
-            </div>
-            <div class="bg-surface-container-low/60 rounded-2xl p-4">
-                <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Stock</p>
-                <p class="font-headline-md text-headline-md font-bold text-on-surface" id="detailsStock"></p>
-            </div>
-        </div>
-        <div class="bg-surface-container-low/60 rounded-2xl p-4">
-            <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Descripción</p>
-            <p class="text-body-md text-on-surface leading-relaxed" id="detailsDescription">Sin descripción</p>
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-            <div class="bg-surface-container-low/60 rounded-2xl p-4">
-                <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Productor</p>
-                <p class="font-label-bold text-label-bold text-on-surface" id="detailsProducer"></p>
-            </div>
             <div class="bg-surface-container-low/60 rounded-2xl p-4">
                 <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Publicación</p>
                 <p class="font-label-bold text-label-bold text-on-surface" id="detailsDate"></p>
             </div>
+            <div class="bg-surface-container-low/60 rounded-2xl p-4">
+                <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Última actualización</p>
+                <p class="font-label-bold text-label-bold text-on-surface" id="detailsUpdated"></p>
+            </div>
         </div>
-        <div class="bg-error-container/20 rounded-2xl p-4 hidden border border-error/20" id="detailsReasonBox">
-            <p class="font-label-sm text-label-sm text-error uppercase tracking-wider mb-1">Motivo de rechazo</p>
-            <p class="text-body-sm text-error" id="detailsReason"></p>
+        <div class="bg-surface-container-low/60 rounded-2xl p-4">
+            <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Imagen</p>
+            <img class="w-full max-w-[240px] mx-auto rounded-2xl border border-outline-variant/30" id="detailsImageLarge" src="" alt="" />
         </div>
         <div class="border-t border-outline-variant/30 pt-4 flex gap-3" id="detailsActions">
             <button class="flex-1 px-4 py-3 rounded-xl border border-outline-variant text-on-surface font-semibold hover:bg-surface-container-low transition-all" onclick="closeDetailsModal()" type="button">Cerrar</button>
@@ -525,26 +495,13 @@ input[type=number] { -moz-appearance: textfield; }
 </div>
 
 <script>
-function previewProductImage(input) {
-    const label = document.getElementById('cpImageLabel');
-    const text = document.getElementById('cpImageText');
-    const preview = document.getElementById('cpImagePreview');
-    const img = document.getElementById('cpImagePreviewImg');
-    if (input.files && input.files[0]) {
-        text.textContent = input.files[0].name;
-        preview.classList.remove('hidden');
-        const reader = new FileReader();
-        reader.onload = function (e) { img.src = e.target.result; };
-        reader.readAsDataURL(input.files[0]);
-    } else {
-        text.textContent = 'Seleccionar archivo';
-        preview.classList.add('hidden');
-    }
-}
 function openCreateProductModal() {
     document.getElementById('createProductForm').reset();
-    document.getElementById('cpImagePreview').classList.add('hidden');
-    document.getElementById('cpImageText').textContent = 'Seleccionar archivo';
+    if (cpImg.file && cpImg.file._url) URL.revokeObjectURL(cpImg.file._url);
+    cpImg = { file: null, url: '' };
+    document.getElementById('cpImagenUrl').value = '';
+    document.getElementById('cpImagenArchivo').value = '';
+    cpRender();
     document.getElementById('createProductModal').classList.remove('hidden');
     document.getElementById('createProductModal').classList.add('flex');
     document.getElementById('cpError').classList.add('hidden');
@@ -553,6 +510,125 @@ function closeCreateProductModal() {
     document.getElementById('createProductModal').classList.add('hidden');
     document.getElementById('createProductModal').classList.remove('flex');
 }
+
+let cpImg = { file: null, url: '' };
+
+function cpRender() {
+    const preview = document.getElementById('cpImgPreview');
+    const empty = document.getElementById('cpImgEmpty');
+    const meta = document.getElementById('cpImgMeta');
+    const clear = document.getElementById('cpImgClear');
+
+    let showImg = false;
+    let src = '';
+    if (cpImg.file) {
+        showImg = true;
+        src = cpImg.file._url;
+        empty.classList.add('hidden');
+    } else if (cpImg.url) {
+        showImg = true;
+        src = cpImg.url;
+        empty.classList.add('hidden');
+    } else {
+        showImg = false;
+        empty.classList.remove('hidden');
+    }
+
+    preview.classList.toggle('hidden', !showImg);
+    if (showImg) preview.src = src;
+
+    const hasPending = !!(cpImg.file || cpImg.url);
+    clear.classList.toggle('hidden', !hasPending);
+
+    meta.textContent = cpImg.file
+        ? 'Nueva imagen: ' + cpImg.file.name
+        : cpImg.url
+            ? 'Imagen desde URL: ' + cpImg.url
+            : 'Sin imagen. Si no agregas una, se generará automáticamente del catálogo.';
+    meta.className = 'text-xs mt-2 ml-1 ' + (cpImg.file || cpImg.url ? 'text-primary' : 'text-on-surface-variant');
+}
+
+function cpOpenFile() {
+    document.getElementById('cpImagenArchivo').click();
+}
+
+function cpFileChanged(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        showCpError('El archivo seleccionado no es una imagen');
+        input.value = '';
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        showCpError('La imagen no puede superar los 5 MB');
+        input.value = '';
+        return;
+    }
+    if (cpImg.file && cpImg.file._url) URL.revokeObjectURL(cpImg.file._url);
+    file._url = URL.createObjectURL(file);
+    cpImg.file = file;
+    cpImg.url = '';
+    document.getElementById('cpImagenUrl').value = '';
+    cpRender();
+}
+
+function cpApplyUrl() {
+    const v = document.getElementById('cpImagenUrl').value.trim();
+    if (!v) return;
+    if (!/^https?:\/\/.+/i.test(v)) {
+        showCpError('El enlace debe comenzar con http(s)://');
+        return;
+    }
+    if (cpImg.file && cpImg.file._url) URL.revokeObjectURL(cpImg.file._url);
+    cpImg.file = null;
+    cpImg.url = v;
+    cpRender();
+}
+
+function cpResetImg(ev) {
+    if (ev) ev.stopPropagation();
+    if (cpImg.file && cpImg.file._url) URL.revokeObjectURL(cpImg.file._url);
+    cpImg.file = null;
+    cpImg.url = '';
+    document.getElementById('cpImagenUrl').value = '';
+    document.getElementById('cpImagenArchivo').value = '';
+    cpRender();
+}
+
+function cpBindDropzone() {
+    const dz = document.getElementById('cpImgDropzone');
+    if (!dz) return;
+    dz.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dz.classList.add('border-primary', 'ring-2', 'ring-primary/40');
+    });
+    dz.addEventListener('dragleave', function () {
+        dz.classList.remove('border-primary', 'ring-2', 'ring-primary/40');
+    });
+    dz.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dz.classList.remove('border-primary', 'ring-2', 'ring-primary/40');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            showCpError('El archivo arrastrado no es una imagen');
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            showCpError('La imagen no puede superar los 5 MB');
+            return;
+        }
+        if (cpImg.file && cpImg.file._url) URL.revokeObjectURL(cpImg.file._url);
+        file._url = URL.createObjectURL(file);
+        cpImg.file = file;
+        cpImg.url = '';
+        document.getElementById('cpImagenUrl').value = '';
+        cpRender();
+    });
+}
+document.addEventListener('DOMContentLoaded', cpBindDropzone);
+
 async function handleCreateProduct(e) {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
@@ -561,22 +637,16 @@ async function handleCreateProduct(e) {
     errBox.classList.add('hidden');
 
     const nombre = document.getElementById('cpNombre').value.trim();
-    const descripcion = document.getElementById('cpDescripcion').value.trim();
-    const precio = document.getElementById('cpPrecio').value;
-    const stock = document.getElementById('cpStock').value;
     const idCategoria = document.getElementById('cpCategoria').value;
     const estado = document.getElementById('cpEstado').value;
-    const fileInput = document.getElementById('cpImagen');
 
     if (!nombre) { showCpError('El nombre del producto es obligatorio'); return; }
-    if (nombre.length > 100) { showCpError('El nombre no puede exceder 100 caracteres'); return; }
-    if (!precio || parseFloat(precio) <= 0) { showCpError('El precio debe ser mayor a 0'); return; }
-    if (parseFloat(precio) > 999999.99) { showCpError('El precio no puede exceder 999,999.99'); return; }
-    if (stock === '' || parseInt(stock) < 0) { showCpError('El stock no puede ser negativo'); return; }
-    if (parseInt(stock) > 999999) { showCpError('El stock no puede exceder 999,999'); return; }
-    if (fileInput.files && fileInput.files[0] && fileInput.files[0].size > 2 * 1024 * 1024) {
-        showCpError('La imagen no puede superar los 2 MB'); return;
+    if (nombre.length > 150) { showCpError('El nombre no puede exceder 150 caracteres'); return; }
+    if (cpImg.file) {
+        if (!cpImg.file.type.startsWith('image/')) { showCpError('El archivo de imagen no es válido'); return; }
+        if (cpImg.file.size > 5 * 1024 * 1024) { showCpError('La imagen no puede superar los 5 MB'); return; }
     }
+    if (cpImg.url && !/^https?:\/\/.+/i.test(cpImg.url)) { showCpError('El enlace debe comenzar con http(s)://'); return; }
 
     btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px] inline-block mr-2 animate-spin">refresh</span> GUARDANDO...';
@@ -584,19 +654,19 @@ async function handleCreateProduct(e) {
     const body = new FormData();
     body.append('accion', 'crear_producto');
     body.append('nombre', nombre);
-    body.append('descripcion', descripcion);
-    body.append('precio', precio);
-    body.append('stock', stock);
     body.append('id_categoria', idCategoria);
     body.append('estado', estado);
-    if (fileInput.files && fileInput.files[0]) {
-        body.append('imagen', fileInput.files[0]);
+    if (cpImg.file) {
+        body.append('imagen_archivo', cpImg.file);
+    } else if (cpImg.url) {
+        body.append('imagen_url', cpImg.url);
     }
+
     try {
         const res = await fetch('admin.php', { method: 'POST', body });
         const data = await res.json();
         if (data.status === 'success') {
-            storeNotification('Producto creado correctamente', 'success');
+            storeNotification('Producto estandarizado creado correctamente', 'success');
             location.reload();
         } else {
             showCpError(data.message || 'Error al crear el producto');
@@ -613,37 +683,181 @@ function showCpError(msg) {
     document.getElementById('cpErrorText').textContent = msg;
     document.getElementById('cpError').classList.remove('hidden');
 }
-function previewEditImage(input) {
-    const text = document.getElementById('epImageText');
-    const preview = document.getElementById('epImagePreview');
-    const img = document.getElementById('epImagePreviewImg');
-    if (input.files && input.files[0]) {
-        text.textContent = input.files[0].name;
-        preview.classList.remove('hidden');
-        const reader = new FileReader();
-        reader.onload = function (e) { img.src = e.target.result; };
-        reader.readAsDataURL(input.files[0]);
-    } else {
-        text.textContent = 'Seleccionar archivo';
-        preview.classList.add('hidden');
-    }
+let epImg = { current: '', file: null, url: '', remove: false };
+
+function epIsAuto(img) {
+    return /^img\/estandarizados\/est_\d+\.svg$/.test(img || '');
 }
+
+function epCurrentLabel() {
+    if (epImg.remove) return 'Se usará la imagen automática del catálogo';
+    if (epImg.file) return 'Nueva imagen: ' + epImg.file.name;
+    if (epImg.url) return 'Imagen desde URL: ' + epImg.url;
+    if (epImg.current) {
+        return epIsAuto(epImg.current)
+            ? 'Imagen actual: automática del catálogo'
+            : 'Imagen actual: ' + (epImg.current.startsWith('http') ? epImg.current : epImg.current.split('/').pop());
+    }
+    return 'Sin imagen. Se generará la automática del catálogo.';
+}
+
+function epRender() {
+    const preview = document.getElementById('epImgPreview');
+    const empty = document.getElementById('epImgEmpty');
+    const icon = document.getElementById('epImgEmptyIcon');
+    const meta = document.getElementById('epImgMeta');
+    const clear = document.getElementById('epImgClear');
+    const resetAuto = document.getElementById('epImgResetAuto');
+
+    let showImg = false;
+    let src = '';
+    if (epImg.remove) {
+        showImg = false;
+        empty.classList.remove('hidden');
+        icon.textContent = 'auto_fix_high';
+        empty.querySelector('p').textContent = 'Se usará la imagen automática';
+        empty.querySelectorAll('p')[1].textContent = 'El catálogo la genera según el nombre y la categoría';
+    } else if (epImg.file) {
+        showImg = true;
+        src = epImg.file._url;
+        empty.classList.add('hidden');
+    } else if (epImg.url) {
+        showImg = true;
+        src = epImg.url;
+        empty.classList.add('hidden');
+    } else if (epImg.current) {
+        showImg = true;
+        src = epImg.current;
+        empty.classList.add('hidden');
+    } else {
+        showImg = false;
+        empty.classList.remove('hidden');
+        icon.textContent = 'add_photo_alternate';
+        empty.querySelector('p').textContent = 'Sube o arrastra tu imagen';
+        empty.querySelectorAll('p')[1].textContent = 'O haz clic aquí para abrir el explorador de archivos';
+    }
+
+    preview.classList.toggle('hidden', !showImg);
+    if (showImg) preview.src = src;
+
+    const hasPending = !!(epImg.file || epImg.url || epImg.remove);
+    clear.classList.toggle('hidden', !hasPending);
+    resetAuto.classList.toggle('hidden', !(epIsAuto(epImg.current) === false && !hasPending));
+
+    meta.textContent = epCurrentLabel();
+    meta.className = 'text-xs mt-2 ml-1 ' + (epImg.file || epImg.url ? 'text-primary' : 'text-on-surface-variant');
+}
+
+function epOpenFile() {
+    document.getElementById('epImagenArchivo').click();
+}
+
+function epFileChanged(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        showEpError('El archivo seleccionado no es una imagen');
+        input.value = '';
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        showEpError('La imagen no puede superar los 5 MB');
+        input.value = '';
+        return;
+    }
+    if (epImg.file && epImg.file._url) URL.revokeObjectURL(epImg.file._url);
+    if (file._url) URL.revokeObjectURL(file._url);
+    file._url = URL.createObjectURL(file);
+    epImg.file = file;
+    epImg.url = '';
+    epImg.remove = false;
+    document.getElementById('epImagenUrl').value = '';
+    epRender();
+}
+
+function epApplyUrl() {
+    const v = document.getElementById('epImagenUrl').value.trim();
+    if (!v) return;
+    if (!/^https?:\/\/.+/i.test(v)) {
+        showEpError('El enlace debe comenzar con http(s)://');
+        return;
+    }
+    if (epImg.file && epImg.file._url) URL.revokeObjectURL(epImg.file._url);
+    epImg.file = null;
+    epImg.url = v;
+    epImg.remove = false;
+    epRender();
+}
+
+function epResetImg(ev) {
+    if (ev) ev.stopPropagation();
+    if (epImg.file && epImg.file._url) URL.revokeObjectURL(epImg.file._url);
+    epImg.file = null;
+    epImg.url = '';
+    epImg.remove = false;
+    document.getElementById('epImagenUrl').value = '';
+    document.getElementById('epImagenArchivo').value = '';
+    epRender();
+}
+
+function epResetAuto() {
+    if (epImg.file && epImg.file._url) URL.revokeObjectURL(epImg.file._url);
+    epImg.file = null;
+    epImg.url = '';
+    epImg.remove = true;
+    document.getElementById('epImagenUrl').value = '';
+    epRender();
+}
+
+function epBindDropzone() {
+    const dz = document.getElementById('epImgDropzone');
+    if (!dz) return;
+    dz.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dz.classList.add('border-primary', 'ring-2', 'ring-primary/40');
+    });
+    dz.addEventListener('dragleave', function () {
+        dz.classList.remove('border-primary', 'ring-2', 'ring-primary/40');
+    });
+    dz.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dz.classList.remove('border-primary', 'ring-2', 'ring-primary/40');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            showEpError('El archivo arrastrado no es una imagen');
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            showEpError('La imagen no puede superar los 5 MB');
+            return;
+        }
+        if (epImg.file && epImg.file._url) URL.revokeObjectURL(epImg.file._url);
+        file._url = URL.createObjectURL(file);
+        epImg.file = file;
+        epImg.url = '';
+        epImg.remove = false;
+        document.getElementById('epImagenUrl').value = '';
+        epRender();
+    });
+}
+document.addEventListener('DOMContentLoaded', epBindDropzone);
+
 function openEditProductModal(prod) {
     document.getElementById('editProductForm').reset();
-    document.getElementById('epImagePreview').classList.add('hidden');
-    document.getElementById('epImageText').textContent = 'Seleccionar archivo';
     document.getElementById('epId').value = prod.id;
-    document.getElementById('epImagenActual').value = prod.imagen || '';
-    document.getElementById('epCodigoDisplay').textContent = '#' + prod.id;
+    document.getElementById('epCodigoDisplay').textContent = 'PE-' + String(prod.id).padStart(4, '0');
     document.getElementById('epNombre').value = prod.nombre || '';
-    document.getElementById('epDescripcion').value = prod.descripcion || '';
-    document.getElementById('epPrecio').value = prod.precio || '';
-    document.getElementById('epStock').value = prod.stock ?? prod.cantidad ?? 0;
     document.getElementById('epCategoria').value = prod.id_categoria || '';
-    const est = prod.estado_aprobacion || 'pendiente';
-    if (['pendiente','aprobado','rechazado','inactivo'].includes(est)) {
+    const est = prod.estado || 'activo';
+    if (['activo','inactivo'].includes(est)) {
         document.getElementById('epEstado').value = est;
     }
+    if (epImg.file && epImg.file._url) URL.revokeObjectURL(epImg.file._url);
+    epImg = { current: prod.imagen || '', file: null, url: '', remove: false };
+    document.getElementById('epImagenUrl').value = '';
+    document.getElementById('epImagenArchivo').value = '';
+    epRender();
     document.getElementById('epError').classList.add('hidden');
     document.getElementById('editProductModal').classList.remove('hidden');
     document.getElementById('editProductModal').classList.add('flex');
@@ -655,28 +869,21 @@ function closeEditProductModal() {
 async function handleEditProduct(e) {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
-    const errBox = document.getElementById('epError');
     const errText = document.getElementById('epErrorText');
-    errBox.classList.add('hidden');
+    document.getElementById('epError').classList.add('hidden');
 
     const id = document.getElementById('epId').value;
     const nombre = document.getElementById('epNombre').value.trim();
-    const descripcion = document.getElementById('epDescripcion').value.trim();
-    const precio = document.getElementById('epPrecio').value;
-    const stock = document.getElementById('epStock').value;
     const idCategoria = document.getElementById('epCategoria').value;
     const estado = document.getElementById('epEstado').value;
-    const fileInput = document.getElementById('epImagen');
 
     if (!nombre) { showEpError('El nombre del producto es obligatorio'); return; }
-    if (nombre.length > 100) { showEpError('El nombre no puede exceder 100 caracteres'); return; }
-    if (!precio || parseFloat(precio) <= 0) { showEpError('El precio debe ser mayor a 0'); return; }
-    if (parseFloat(precio) > 999999.99) { showEpError('El precio no puede exceder 999,999.99'); return; }
-    if (stock === '' || parseInt(stock) < 0) { showEpError('El stock no puede ser negativo'); return; }
-    if (parseInt(stock) > 999999) { showEpError('El stock no puede exceder 999,999'); return; }
-    if (fileInput.files && fileInput.files[0] && fileInput.files[0].size > 2 * 1024 * 1024) {
-        showEpError('La imagen no puede superar los 2 MB'); return;
+    if (nombre.length > 150) { showEpError('El nombre no puede exceder 150 caracteres'); return; }
+    if (epImg.file) {
+        if (!epImg.file.type.startsWith('image/')) { showEpError('El archivo de imagen no es válido'); return; }
+        if (epImg.file.size > 5 * 1024 * 1024) { showEpError('La imagen no puede superar los 5 MB'); return; }
     }
+    if (epImg.url && !/^https?:\/\/.+/i.test(epImg.url)) { showEpError('El enlace debe comenzar con http(s)://'); return; }
 
     btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px] inline-block mr-2 animate-spin">refresh</span> GUARDANDO...';
@@ -685,20 +892,21 @@ async function handleEditProduct(e) {
     body.append('accion', 'editar_producto');
     body.append('id', id);
     body.append('nombre', nombre);
-    body.append('descripcion', descripcion);
-    body.append('precio', precio);
-    body.append('stock', stock);
     body.append('id_categoria', idCategoria);
     body.append('estado', estado);
-    body.append('imagen_actual', document.getElementById('epImagenActual').value);
-    if (fileInput.files && fileInput.files[0]) {
-        body.append('imagen', fileInput.files[0]);
+    if (epImg.file) {
+        body.append('imagen_archivo', epImg.file);
+    } else if (epImg.url) {
+        body.append('imagen_url', epImg.url);
     }
+    body.append('quitar_imagen', epImg.remove ? '1' : '0');
+
     try {
         const res = await fetch('admin.php', { method: 'POST', body });
         const data = await res.json();
         if (data.status === 'success') {
-            storeNotification('Producto actualizado correctamente', 'success');
+            if (data.imagen) { epImg.current = data.imagen; epImg.file = null; epImg.url = ''; epImg.remove = false; }
+            storeNotification('Producto estandarizado actualizado correctamente', 'success');
             location.reload();
         } else {
             showEpError(data.message || 'Error al editar el producto');
@@ -715,6 +923,72 @@ function showEpError(msg) {
     document.getElementById('epErrorText').textContent = msg;
     document.getElementById('epError').classList.remove('hidden');
 }
+
+function cambiarEstadoEstandar(id, estado) {
+    if (estado === 'eliminar') {
+        openConfirmModal(
+            'Eliminar producto',
+            'Esta acci\u00f3n no se puede deshacer.',
+            'delete',
+            'w-12 h-12 rounded-2xl flex items-center justify-center flex-none bg-red-50 text-red-600',
+            'ELIMINAR',
+            'flex-1 px-4 py-3 rounded-xl bg-red-600 text-white font-semibold transition-all hover:bg-red-700',
+            function () {
+                closeConfirmModal();
+                const body = new URLSearchParams();
+                body.append('accion', 'eliminar_estandarizado');
+                body.append('id', id);
+                fetch('admin.php', { method: 'POST', body })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            storeNotification(data.message, 'success');
+                            location.reload();
+                        } else {
+                            openConfirmModal('Error', data.message || 'No se pudo eliminar el producto', 'error', 'w-12 h-12 rounded-2xl flex items-center justify-center flex-none bg-red-50 text-red-600', 'CERRAR', 'flex-1 px-4 py-3 rounded-xl bg-primary text-white font-semibold transition-all hover:bg-primary-dark', closeConfirmModal);
+                            document.getElementById('confirmBtn').onclick = closeConfirmModal;
+                        }
+                    })
+                    .catch(() => {
+                        openConfirmModal('Error de conexión', 'Verifique su conexión e intente nuevamente.', 'error', 'w-12 h-12 rounded-2xl flex items-center justify-center flex-none bg-red-50 text-red-600', 'CERRAR', 'flex-1 px-4 py-3 rounded-xl bg-primary text-white font-semibold transition-all hover:bg-primary-dark', closeConfirmModal);
+                        document.getElementById('confirmBtn').onclick = closeConfirmModal;
+                    });
+            }
+        );
+        return;
+    }
+    const esDeshabilitar = estado === 'inactivo';
+    openConfirmModal(
+        esDeshabilitar ? 'Deshabilitar producto' : 'Habilitar producto',
+        esDeshabilitar ? 'El producto dejará de estar disponible en el catálogo estandarizado.' : 'El producto volverá a estar disponible en el catálogo estandarizado.',
+        esDeshabilitar ? 'visibility_off' : 'visibility',
+        esDeshabilitar ? 'bg-surface-container text-muted' : 'bg-success-badge-bg text-primary',
+        esDeshabilitar ? 'DESHABILITAR' : 'HABILITAR',
+        esDeshabilitar ? 'bg-neutral-600 hover:bg-neutral-700' : 'bg-primary hover:bg-primary-dark',
+        function () {
+            const body = new URLSearchParams();
+            body.append('accion', 'cambiar_estado_estandar');
+            body.append('id', id);
+            body.append('estado', estado);
+            fetch('admin.php', { method: 'POST', body })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        storeNotification(esDeshabilitar ? 'Producto deshabilitado correctamente' : 'Producto habilitado correctamente', 'success');
+                        location.reload();
+                    } else {
+                        openConfirmModal('Error', data.message || 'No se pudo completar la acción', 'error', 'w-12 h-12 rounded-2xl flex items-center justify-center flex-none bg-red-50 text-red-600', 'CERRAR', 'flex-1 px-4 py-3 rounded-xl bg-primary text-white font-semibold transition-all hover:bg-primary-dark', closeConfirmModal);
+                        document.getElementById('confirmBtn').onclick = closeConfirmModal;
+                    }
+                })
+                .catch(() => {
+                    openConfirmModal('Error de conexión', 'Verifique su conexión e intente nuevamente.', 'error', 'w-12 h-12 rounded-2xl flex items-center justify-center flex-none bg-red-50 text-red-600', 'CERRAR', 'flex-1 px-4 py-3 rounded-xl bg-primary text-white font-semibold transition-all hover:bg-primary-dark', closeConfirmModal);
+                    document.getElementById('confirmBtn').onclick = closeConfirmModal;
+                });
+        }
+    );
+}
+
 function closeDetailsModal() {
     document.getElementById('detailsPanel').classList.add('translate-x-full');
     setTimeout(() => document.getElementById('detailsOverlay').classList.add('hidden'), 300);
@@ -722,48 +996,35 @@ function closeDetailsModal() {
 function openDetailsModal(prod) {
     document.getElementById('detailsName').textContent = prod.nombre || '—';
     document.getElementById('detailsCategory').textContent = prod.categoria || 'Sin categoría';
-    document.getElementById('detailsCode').textContent = '#' + prod.id;
-    document.getElementById('detailsPrice').textContent = '$' + (parseFloat(prod.precio) || 0).toFixed(2);
-    document.getElementById('detailsStock').textContent = prod.stock ?? prod.cantidad ?? 0;
-    document.getElementById('detailsDescription').textContent = prod.descripcion || 'Sin descripción';
-    const prodName = ((prod.productor_nombre || '') + ' ' + (prod.productor_apellido || '')).trim();
-    document.getElementById('detailsProducer').textContent = prodName || prod.nom_productor || '—';
-    document.getElementById('detailsDate').textContent = prod.created_at ? new Date(prod.created_at).toLocaleDateString('es-PA', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+    document.getElementById('detailsCode').textContent = 'PE-' + String(prod.id).padStart(4, '0');
+    document.getElementById('detailsDate').textContent = prod.created_at ? new Date(prod.created_at.replace(' ', 'T')).toLocaleDateString('es-PA', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+    document.getElementById('detailsUpdated').textContent = prod.updated_at ? new Date(prod.updated_at.replace(' ', 'T')).toLocaleDateString('es-PA', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
     const imgBox = document.getElementById('detailsImageBox');
     const img = document.getElementById('detailsImage');
+    const imgLarge = document.getElementById('detailsImageLarge');
     if (prod.imagen) {
         img.src = prod.imagen;
         img.classList.remove('hidden');
         imgBox.querySelector('span')?.classList.add('hidden');
+        imgLarge.src = prod.imagen;
     } else {
         img.classList.add('hidden');
         imgBox.querySelector('span')?.classList.remove('hidden');
+        imgLarge.removeAttribute('src');
     }
-    const est = prod.estado_aprobacion || 'pendiente';
+    const est = prod.estado || 'activo';
     const badge = document.getElementById('detailsStatus');
-    const labels = { aprobado: 'Aprobado', pendiente: 'Pendiente', rechazado: 'Rechazado', inactivo: 'Inactivo' };
-    const classes = { aprobado: 'estado-aprobado', pendiente: 'estado-pendiente', rechazado: 'estado-rechazado', inactivo: 'estado-inactivo' };
-    badge.className = 'estado-badge ' + (classes[est] || 'estado-pendiente');
-    badge.textContent = labels[est] || 'Pendiente';
-    const reasonBox = document.getElementById('detailsReasonBox');
-    const reasonText = document.getElementById('detailsReason');
-    if (est === 'rechazado' && prod.motivo_rechazo) {
-        reasonBox.classList.remove('hidden');
-        reasonText.textContent = prod.motivo_rechazo;
-    } else {
-        reasonBox.classList.add('hidden');
-    }
+    badge.className = 'estado-badge ' + (est === 'activo' ? 'estado-aprobado' : 'estado-inactivo');
+    badge.textContent = est === 'activo' ? 'Activo' : 'Inactivo';
     const actionBtn = document.getElementById('detailsActionBtn');
-    if (est === 'pendiente') {
-        actionBtn.textContent = 'Aprobar producto';
-        actionBtn.onclick = () => { closeDetailsModal(); showConfirmModal('aprobar', prod.id); };
-        actionBtn.classList.remove('hidden');
-    } else if (est === 'inactivo') {
-        actionBtn.textContent = 'Restaurar producto';
-        actionBtn.onclick = () => { closeDetailsModal(); showConfirmModal('restaurar', prod.id); };
+    if (est === 'activo') {
+        actionBtn.textContent = 'Deshabilitar producto';
+        actionBtn.onclick = () => { closeDetailsModal(); cambiarEstadoEstandar(prod.id, 'inactivo'); };
         actionBtn.classList.remove('hidden');
     } else {
-        actionBtn.classList.add('hidden');
+        actionBtn.textContent = 'Habilitar producto';
+        actionBtn.onclick = () => { closeDetailsModal(); cambiarEstadoEstandar(prod.id, 'activo'); };
+        actionBtn.classList.remove('hidden');
     }
     document.getElementById('detailsOverlay').classList.remove('hidden');
     document.getElementById('detailsPanel').classList.remove('translate-x-full');

@@ -480,7 +480,7 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
                 <span class="material-symbols-outlined nav-icon">shopping_cart</span>
                 <span class="text-sm font-medium sidebar-label">Gestión de Pedidos</span>
             </a>
-            <a href="#" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/30 pointer-events-none opacity-40">
+            <a href="admin.php?accion=pagos_dashboard" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= ($submodulo ?? '') === 'pagos' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">payments</span>
                 <span class="text-sm font-medium sidebar-label">Pagos y Comisiones</span>
             </a>
@@ -495,9 +495,9 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
 
             <div class="pt-2"><div class="border-t border-white/10"></div></div>
 
-            <a href="#" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/30 pointer-events-none opacity-40">
+            <a href="admin.php?accion=reportes_dashboard" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= ($submodulo ?? '') === 'reportes' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">analytics</span>
-                <span class="text-sm font-medium sidebar-label">Reports</span>
+                <span class="text-sm font-medium sidebar-label">Reportes</span>
             </a>
             <a href="#" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/30 pointer-events-none opacity-40">
                 <span class="material-symbols-outlined nav-icon">verified_user</span>

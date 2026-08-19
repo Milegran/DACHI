@@ -141,8 +141,16 @@ class SeguimientoService
         return ["status" => "success", "direccion" => $this->seguimiento->obtenerDireccionUsuario($idUsuario)];
     }
 
-    public function guardarDireccion(int $idUsuario, string $provincia, string $distrito, string $corregimiento, string $detalle): array
-    {
+    public function guardarDireccion(
+        int $idUsuario,
+        string $provincia,
+        string $distrito,
+        string $corregimiento,
+        string $detalle,
+        string $referencia = '',
+        string $latitud = '',
+        string $longitud = ''
+    ): array {
         if ($idUsuario <= 0) {
             return ["status" => "error", "message" => "Usuario no valido"];
         }
@@ -151,13 +159,17 @@ class SeguimientoService
         $distrito = trim($distrito);
         $corregimiento = trim($corregimiento);
         $detalle = trim($detalle);
-        $error = $this->validator->validarDireccion($provincia, $distrito, $corregimiento, $detalle);
+        $referencia = trim($referencia);
+        $error = $this->validator->validarDireccion($provincia, $distrito, $corregimiento, $detalle, $referencia, $latitud, $longitud);
         if ($error !== null) {
             return ["status" => "error", "message" => $error];
         }
 
+        $lat = $latitud === '' ? null : (float) $latitud;
+        $lng = $longitud === '' ? null : (float) $longitud;
+
         try {
-            $this->seguimiento->guardarDireccionUsuario($idUsuario, $provincia, $distrito, $corregimiento, $detalle);
+            $this->seguimiento->guardarDireccionUsuario($idUsuario, $provincia, $distrito, $corregimiento, $detalle, $referencia, $lat, $lng);
         } catch (mysqli_sql_exception $e) {
             return ["status" => "error", "message" => "No se pudo guardar la direccion"];
         }

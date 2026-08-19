@@ -42,11 +42,12 @@ class AdminCategoriaController implements AdminControllerInterface
         $busqueda = $get['busqueda'] ?? '';
         $orden = $get['orden'] ?? 'id';
         $direccion = $get['direccion'] ?? 'DESC';
+        $estado = $get['estado'] ?? '';
         $pagina = max(1, (int)($get['pagina'] ?? 1));
         $limite = 15;
 
-        $categorias = $this->service->obtenerCategorias($busqueda, $orden, $direccion, $pagina, $limite);
-        $total = $this->service->contarCategorias($busqueda);
+        $categorias = $this->service->obtenerCategorias($busqueda, $orden, $direccion, $pagina, $limite, $estado);
+        $total = $this->service->contarCategorias($busqueda, $estado);
         $totalPaginas = max(1, (int)ceil($total / $limite));
         $stats = $this->service->obtenerEstadisticas();
 
@@ -54,6 +55,7 @@ class AdminCategoriaController implements AdminControllerInterface
             'categorias' => $categorias,
             'stats' => $stats,
             'busqueda' => $busqueda,
+            'estado' => $estado,
             'orden' => $orden,
             'direccion' => $direccion,
             'pagina' => $pagina,

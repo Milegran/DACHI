@@ -33,6 +33,15 @@ class PedidoService
             return ["status" => "error", "message" => $error];
         }
 
+        // Gate de entrega: el consumidor debe tener una direccion completa.
+        if (!$this->requiereDireccionCompleta($idUsuario)) {
+            return [
+                "status" => "error",
+                "message" => "Para completar tu pedido primero registra tu direccion de entrega",
+                "direccion_requerida" => true,
+            ];
+        }
+
         $metodoPago = $this->pedidos->obtenerMetodoPago($idMetodoPago);
         if ($metodoPago === null) {
             return ["status" => "error", "message" => "El metodo de pago seleccionado no existe"];
@@ -63,5 +72,25 @@ class PedidoService
             "message" => "Pedido registrado correctamente",
             "pedido" => $pedido
         ];
+    }
+
+    /**
+     * El gate de compra exige que el consumidor tenga una direccion de
+     * entrega con los datos minimos de logistica.
+     */
+    private function requiereDireccionCompleta(int $idUsuario): bool
+    {
+        $direccion = $this->pedidos->obtenerDireccionUsuario($idUsuario);
+        if ($direccion === null) {
+            return false;
+        }
+
+        foreach (['provincia', 'distrito', 'corregimiento'] as $campo) {
+            if (trim((string) ($direccion[$campo] ?? '')) === '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
