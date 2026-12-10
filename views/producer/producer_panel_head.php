@@ -32,6 +32,7 @@ $mapaVistasProducer = [
     'pedidos.php' => 'pedidos',
     'pagos.php' => 'pagos',
     'reclamos.php' => 'reclamos',
+    'mensajes.php' => 'mensajes',
 ];
 if (isset($mapaVistasProducer[$producerCurrentFile])) {
     $producerCurrentFile = $mapaVistasProducer[$producerCurrentFile];
@@ -410,7 +411,8 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
     </style>
     <?= Csrf::head('../../') ?>
     <link href="../../css/dachi-fuente-catalogo.css?v=20261209" rel="stylesheet" />
-    <link href="../../css/dachi-productor.css?v=20261211a" rel="stylesheet" />
+    <link href="../../css/dachi-productor.css?v=20261211d" rel="stylesheet" />
+    <link href="../../css/dachi-validar.css?v=20261211a" rel="stylesheet" />
     <script src="../../js/dachi-validar.js?v=20261211a"></script>
     <?php require_once __DIR__ . '/../../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($contexto['usuario']['id'] ?? 0), '../../'); ?>
 </head>

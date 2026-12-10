@@ -1,0 +1,9 @@
+/* Validación de formularios: campo en rojo + mensaje exacto debajo */
+.dv-invalid, .dv-invalid:focus { border-color: #b42318 !important; box-shadow: 0 0 0 3px rgba(180,35,24,.16) !important; background-color: #fff6f5 !important; }
+.dv-msg { display: flex; align-items: flex-start; gap: 6px; margin: 6px 2px 0; font-size: 14px; line-height: 1.35; font-weight: 600; color: #b42318; }
+.dv-msg .material-symbols-outlined { font-size: 18px; flex: none; margin-top: 1px; }
+.dv-shake { animation: dvShake .28s; }
+@keyframes dvShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+html.dark .dv-invalid, html.dark .dv-invalid:focus { border-color: #ff8a80 !important; background-color: rgba(255,138,128,.08) !important; box-shadow: 0 0 0 3px rgba(255,138,128,.22) !important; }
+html.dark .dv-msg { color: #ffb4ab; }
+@media (prefers-reduced-motion: reduce) { .dv-shake { animation: none; } }

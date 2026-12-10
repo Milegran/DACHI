@@ -12,7 +12,7 @@ class SeguimientoRepository
     public function listarPedidosUsuario(int $idUsuario): array
     {
         $stmt = $this->conn->prepare(
-            "SELECT p.id, p.fecha, p.total_compra, p.estado, m.nombre AS metodo_pago,
+            "SELECT p.id, p.fecha, p.total_compra, p.estado, p.estado_detallado, m.nombre AS metodo_pago,
                     e.fecha AS fecha_entrega, e.tarifa_envio, e.estado AS estado_entrega,
                     CONCAT(COALESCE(r.nombre, ''), ' ', COALESCE(r.apellido, '')) AS repartidor
              FROM pedidos p
@@ -28,8 +28,10 @@ class SeguimientoRepository
         $stmt->close();
 
         $stmtItems = $this->conn->prepare(
-            "SELECT ip.id_productos AS id_producto, pr.nombre, pr.nom_productor AS productor,
-                    ip.cantidad, ip.precio_unitario, ip.subtotal
+            "SELECT ip.id_productos AS id_producto, pr.nombre, pr.nom_productor AS productor, pr.id_usuario AS id_productor,
+                    ip.cantidad, ip.precio_unitario, ip.subtotal,
+                    (SELECT c.calificacion FROM calificacion c WHERE c.id_pedido = ip.id_pedidos AND c.id_producto = ip.id_productos AND c.id_consumer = ? AND c.tipo = 'producto' LIMIT 1) AS calif_producto,
+                    (SELECT c.calificacion FROM calificacion c WHERE c.id_pedido = ip.id_pedidos AND c.id_producto = ip.id_productos AND c.id_consumer = ? AND c.tipo = 'productor' LIMIT 1) AS calif_productor
              FROM info_pedidos ip
              INNER JOIN productos pr ON pr.id = ip.id_productos
              WHERE ip.id_pedidos = ?
@@ -38,7 +40,7 @@ class SeguimientoRepository
 
         foreach ($pedidos as &$pedido) {
             $idPedido = (int) $pedido['id'];
-            $stmtItems->bind_param("i", $idPedido);
+            $stmtItems->bind_param("iii", $idUsuario, $idUsuario, $idPedido);
             $stmtItems->execute();
             $pedido['items'] = $stmtItems->get_result()->fetch_all(MYSQLI_ASSOC);
         }

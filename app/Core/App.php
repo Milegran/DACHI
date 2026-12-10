@@ -121,6 +121,15 @@ class App
         );
     }
 
+    public function crearAdminCentroController(): AdminControllerInterface
+    {
+        require_once __DIR__ . '/../Controllers/Admin/AdminCentroController.php';
+        return new AdminAuditDecorator(
+            new AdminAuthDecorator(new AdminCentroController($this->conn)),
+            $this->conn
+        );
+    }
+
     public function crearAdminReporteController(): AdminControllerInterface
     {
         $service = new AdminReporteService($this->conn);

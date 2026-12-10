@@ -498,6 +498,10 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
 
             <div class="pt-2"><div class="border-t border-white/10"></div></div>
 
+            <a href="admin.php?accion=centro_control" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= ($submodulo ?? '') === 'centro' ? 'active-pill' : '' ?>">
+                <span class="material-symbols-outlined nav-icon">tune</span>
+                <span class="text-sm font-medium sidebar-label">Centro de control</span>
+            </a>
             <a href="admin.php?accion=reportes_dashboard" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/80 transition-all hover:translate-x-0.5 <?= ($submodulo ?? '') === 'reportes' ? 'active-pill' : '' ?>">
                 <span class="material-symbols-outlined nav-icon">analytics</span>
                 <span class="text-sm font-medium sidebar-label">Reportes</span>

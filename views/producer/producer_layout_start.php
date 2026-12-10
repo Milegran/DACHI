@@ -14,6 +14,7 @@ $pdMenu = [
     ['pedidos', 'pedidos.php', 'shopping_bag', 'Mis pedidos'],
     ['pagos', 'pagos.php', 'account_balance_wallet', 'Mi dinero'],
     ['reclamos', 'reclamos.php', 'star', 'Opiniones'],
+    ['mensajes', 'productor.php?accion=mensajes', 'forum', 'Mensajes'],
 ];
 ?>
 <body class="min-h-screen pd-body" style="font-family:'DM Sans',system-ui,sans-serif;">

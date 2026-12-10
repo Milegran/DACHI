@@ -312,6 +312,7 @@ $productos = [];
     // aprobados (antes se enviaba el inventario completo al navegador).
     $sqlProductos = "SELECT p.id, p.nombre, p.descripcion, p.precio, p.descuento, p.imagen_id, p.imagen,
             p.nom_productor, p.cantidad, p.unidad_vendida, p.estado, p.created_at,
+            p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote,
             COALESCE(c.nombre, 'Otros') AS categoria
         FROM productos p
         LEFT JOIN categorias c ON c.id = p.id_categoria";
@@ -398,6 +399,17 @@ $inventoryNotificationTarget = match ($rolActual) {
 $notificationCount = $rolActual === 'consumidor'
     ? (($totalCarrito > 0 ? 1 : 0) + ($pedidosPendientes > 0 ? 1 : 0))
     : ((($inventoryNotificationTarget !== null && $productosSinStock > 0) ? 1 : 0) + ($pedidosPendientes > 0 ? 1 : 0));
+
+// CU-35: avisos del sistema para el consumidor (pedido confirmado, rechazado, respuestas, mensajes)
+$avisosConsumidor = [];
+$avisosSinLeer = 0;
+if (in_array($rolActual, ['consumidor', 'logistico'], true)) {
+    require_once __DIR__ . '/app/Repositories/NotificacionRepository.php';
+    $repoAvisos = new NotificacionRepository($conn);
+    $avisosConsumidor = $repoAvisos->listarParaUsuario((int) ($usuarioActual['id'] ?? 0), 8);
+    $avisosSinLeer = $repoAvisos->noLeidas((int) ($usuarioActual['id'] ?? 0));
+    $notificationCount += $avisosSinLeer;
+}
 
 // BLOQUE DATOS: COMENTARIOS
 $comentarios = [];
@@ -781,6 +793,8 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
     <?php endif; ?>
     <?= Csrf::head('') ?>
     <?= FotoPerfilHelper::head((int) ($usuarioActual['id'] ?? 0), '') ?>
+    <link href="css/dachi-validar.css?v=20261211a" rel="stylesheet" />
+    <script src="js/dachi-validar.js?v=20261211a"></script>
 </head>
 
 <body class="<?= $rolActual === 'consumidor' ? 'dachi-topnav ' : '' ?>dachi-app bg-background text-on-background font-body-md min-h-screen glass-container">
@@ -886,6 +900,15 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                                     <span class="material-symbols-outlined">inventory</span>
                                     <div><strong>Inventario agotado</strong><small><?= $productosSinStock ?> producto<?= $productosSinStock === 1 ? '' : 's' ?> sin stock.</small></div>
                                 </button>
+                            <?php endif; ?>
+                            <?php foreach ($avisosConsumidor as $av): ?>
+                                <a href="<?= htmlspecialchars($av['destino'] ?: 'public/mensajes.php', ENT_QUOTES, 'UTF-8') ?>" style="<?= $av['leida'] ? '' : 'font-weight:700;' ?>">
+                                    <span class="material-symbols-outlined">notifications_active</span>
+                                    <div><strong><?= htmlspecialchars($av['titulo'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars(mb_strimwidth((string) $av['mensaje'], 0, 90, '…', 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></small></div>
+                                </a>
+                            <?php endforeach; ?>
+                            <?php if ($rolActual !== 'administrador' && $rolActual !== 'admin'): ?>
+                                <a href="public/mensajes.php"><span class="material-symbols-outlined">forum</span><div><strong>Mis mensajes</strong><small>Preguntas a productores y soporte.</small></div></a>
                             <?php endif; ?>
                             <?php if ($notificationCount === 0): ?>
                                 <div class="dachi-notification-empty">
@@ -1483,6 +1506,18 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                             </div>
                             <p id="consumerDrawerProducerInfo"></p>
                             <button class="consumer-drawer-producer-link" onclick="document.getElementById('consumerProducerReviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" type="button">Ver perfil y reseñas <span class="material-symbols-outlined">arrow_forward</span></button>
+                            <?php if ($rolActual === 'consumidor'): ?>
+                            <div class="consumer-contact" style="margin-top:12px;display:grid;gap:8px;">
+                                <button class="consumer-drawer-producer-link" id="btnContactarProductor" type="button" aria-expanded="false" onclick="document.getElementById('formContactarProductor').classList.toggle('hidden'); this.setAttribute('aria-expanded', !document.getElementById('formContactarProductor').classList.contains('hidden'))"><span class="material-symbols-outlined">mail</span> Escribir al productor</button>
+                                <form class="hidden" id="formContactarProductor" novalidate>
+                                    <label for="contactoCuerpo" style="font-weight:700;">Tu pregunta</label>
+                                    <textarea id="contactoCuerpo" rows="3" maxlength="1000" placeholder="Ej. ¿Tienen disponible para el viernes?" style="width:100%;padding:10px 12px;border:1.5px solid #c9d1cb;border-radius:12px;font:inherit;font-size:16px;"></textarea>
+                                    <button type="submit" style="justify-self:start;padding:9px 16px;border:0;border-radius:12px;background:#11663C;color:#fff;font-weight:700;">Enviar pregunta</button>
+                                    <p class="hidden" id="contactoOk" role="status" style="color:#11663C;font-weight:700;"></p>
+                                </form>
+                                <button class="consumer-drawer-producer-link" type="button" onclick="reportarProducto()" style="opacity:.85;"><span class="material-symbols-outlined">flag</span> Reportar este producto</button>
+                            </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -1727,7 +1762,19 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
 
         function getConsumerCultivation(product) {
             const key = normalizeProductSearch(product.nom_productor);
-            return CONSUMER_CULTIVATION_BY_PRODUCER[key] || {
+            const base = CONSUMER_CULTIVATION_BY_PRODUCER[key];
+            if (product.lugar_origen || product.metodo_cultivo || product.fecha_cosecha || product.lote) {
+                const partes = [];
+                if (product.metodo_cultivo) partes.push('Cultivo ' + product.metodo_cultivo.toLowerCase());
+                if (product.fecha_cosecha) partes.push('cosechado el ' + product.fecha_cosecha);
+                if (product.lote) partes.push('lote ' + product.lote);
+                return {
+                    place: product.lugar_origen || (base ? base.place : 'Panama'),
+                    conditions: partes.join(' · ') || (base ? base.conditions : 'Informado por el productor.'),
+                    process: base ? base.process : 'Seleccion y manejo responsable del producto.'
+                };
+            }
+            return base || {
                 place: 'Panama',
                 conditions: 'Condiciones de cultivo informadas por el productor.',
                 process: 'Seleccion y manejo responsable del producto.'
@@ -2220,10 +2267,37 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             openConsumerProduct(id);
         }
 
+        function reportarProducto() {
+            const motivo = window.prompt('¿Qué problema tiene este producto? (ej. información falsa, foto incorrecta)');
+            if (motivo === null) return;
+            if (motivo.trim().length < 5) { alert('Cuéntanos el motivo con al menos 5 letras.'); return; }
+            fetch('public/api/reportes.php', { method: 'POST', body: new URLSearchParams({ accion: 'reportar', id_producto: window.consumerProductoActual, motivo: motivo.trim() }) })
+                .then(r => r.json().catch(() => null))
+                .then(d => alert((d && d.message) || 'No pudimos enviar el reporte. Intenta de nuevo.'));
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            const f = document.getElementById('formContactarProductor');
+            if (!f || !window.DachiValidar) return;
+            const t = document.getElementById('contactoCuerpo');
+            DachiValidar.campo(t, { etiqueta: 'tu pregunta', vacio: 'Escribe tu pregunta (mínimo 3 letras).', minLen: 3, maxLen: 1000 });
+            f.addEventListener('submit', e => {
+                e.preventDefault();
+                if (!DachiValidar.revisarTodo(f)) return;
+                fetch('public/api/mensajes.php', { method: 'POST', body: new URLSearchParams({ accion: 'contactar_productor', id_producto: window.consumerProductoActual, cuerpo: t.value.trim() }) })
+                    .then(r => r.json().catch(() => null))
+                    .then(d => {
+                        if (d && d.status === 'success') { t.value = ''; const ok = document.getElementById('contactoOk'); ok.textContent = d.message; ok.classList.remove('hidden'); }
+                        else DachiValidar.error(t, (d && d.message) || 'No pudimos enviar. Intenta de nuevo.');
+                    });
+            });
+        });
+
         function openConsumerProduct(id) {
             const product = availableConsumerProducts().find(item => Number(item.id) === Number(id));
             if (!product) return;
 
+            window.consumerProductoActual = Number(product.id);
+            const cf = document.getElementById('formContactarProductor'); if (cf) { cf.classList.add('hidden'); document.getElementById('contactoOk').classList.add('hidden'); }
             const ratings = product.ratings || [];
             const hasStock = Number(product.cantidad) > 0;
             const productDeal = productDiscount(product);
@@ -2358,7 +2432,13 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         function toggleNotificationMenu() {
             document.getElementById('userMenu')?.classList.remove('open');
             document.getElementById('globalSearchResults')?.classList.add('hidden');
-            document.getElementById('notificationMenu')?.classList.toggle('hidden');
+            const menu = document.getElementById('notificationMenu');
+            menu?.classList.toggle('hidden');
+            const badge = document.getElementById('notificationCount');
+            if (menu && !menu.classList.contains('hidden') && <?= json_encode($avisosSinLeer > 0) ?> && !window.avisosMarcados) {
+                window.avisosMarcados = true;
+                fetch('public/api/mensajes.php', { method: 'POST', body: new URLSearchParams({ accion: 'marcar_notificaciones' }) });
+            }
         }
 
         // BLOQUE AJUSTES
