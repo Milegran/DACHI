@@ -29,3 +29,19 @@ Resumen de decisiones pequeñas pero importantes tomadas durante el desarrollo.
 
 ## Migraciones a aplicar (028–034)
 Ver `docs/migraciones/`. La 034 agrega `pedidos.fecha_estimada_entrega`.
+
+## Requisitos funcionales (compra y entrega)
+
+**RF-XX – Mínimo de compra según distancia de entrega.** El sistema debe calcular la distancia entre la provincia de la finca del productor y la provincia de entrega del consumidor, y exigir un monto mínimo de compra por productor que aumenta con la distancia (misma provincia: sin mínimo; provincias cercanas: B/.3; lejanas: B/.8; extremos del país: B/.15). El sistema debe impedir confirmar el pedido si no se cumple el mínimo e informar al consumidor cuánto le falta.
+
+**RF-XX – Fecha estimada de entrega.** El sistema debe calcular la fecha estimada de llegada del pedido sumando a la fecha de recogida los días de tránsito según la distancia (0, 1, 2 o 3 días) y mostrarla al productor.
+
+**RF-XX – Registro de producto por pasos.** El sistema debe guiar al productor en tres fases (qué vende, precio y cantidad, fotos y declaración), validar cada fase antes de avanzar y permitir guardar el producto solo en la última.
+
+### Flujo alterno del caso de uso "Realizar compra"
+- Si el subtotal de algún productor no alcanza el mínimo por distancia, el sistema muestra el aviso en el carrito, bloquea el botón de pagar y rechaza la confirmación en el servidor con el monto mínimo.
+- Si falta la provincia del productor o del consumidor, no se calcula distancia y no se aplica mínimo.
+
+### Requisitos no funcionales relacionados
+- **Seguridad:** el mínimo se valida también en el servidor (`PedidoRepository::registrarCompra`), no solo en el carrito, para que no pueda saltarse.
+- **Mantenibilidad:** zonas, montos y días de tránsito están en un solo lugar (`app/Helpers/DistanciaEntrega.php`).
