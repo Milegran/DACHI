@@ -35,6 +35,18 @@ class Csrf
     }
 
     /**
+     * Meta con el token + script que lo adjunta a fetch/XHR/formularios.
+     * $base es la ruta relativa a la raiz del proyecto ('', '../', '../../').
+     */
+    public static function head(string $base = ''): string
+    {
+        $token = htmlspecialchars(self::token(), ENT_QUOTES, 'UTF-8');
+        $src = htmlspecialchars($base . 'js/dachi-csrf.js', ENT_QUOTES, 'UTF-8');
+        return '<meta name="csrf-token" content="' . $token . '" />' . "\n"
+            . '    <script src="' . $src . '"></script>';
+    }
+
+    /**
      * Valida el token recibido (formulario o cabecera X-CSRF-Token).
      */
     public static function validar(): bool

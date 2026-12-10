@@ -502,13 +502,15 @@ class AdminProductoService
         return $row ?: null;
     }
 
-    public function actualizarProductoProductor(array $data): array
+    public function actualizarProductoProductor(array $data, ?array $imagenNuevaBlob = null): array
     {
         $id = (int)($data['id'] ?? 0);
         $nombre = trim($data['nombre'] ?? '');
         $descripcion = trim($data['descripcion'] ?? '');
         $precio = (float)($data['precio'] ?? 0);
         $cantidad = (int)($data['cantidad'] ?? 0);
+        $descuentoEnviado = isset($data['descuento']) && $data['descuento'] !== '';
+        $descuento = $descuentoEnviado ? (float) $data['descuento'] : null;
         $unidadVendida = trim($data['unidad_vendida'] ?? '');
         $idCategoria = !empty($data['id_categoria']) ? (int)$data['id_categoria'] : null;
         $idProductoEstandar = !empty($data['id_producto_estandar']) ? (int)$data['id_producto_estandar'] : null;
@@ -532,6 +534,9 @@ class AdminProductoService
         if ($cantidad < 0) {
             return ['status' => 'error', 'message' => 'La cantidad no puede ser negativa'];
         }
+        if ($descuento !== null && ($descuento < 0 || $descuento > 90)) {
+            return ['status' => 'error', 'message' => 'El descuento debe estar entre 0 y 90%'];
+        }
         if ($unidadVendida === '') {
             return ['status' => 'error', 'message' => 'Debe indicar la unidad de venta'];
         }
@@ -540,71 +545,132 @@ class AdminProductoService
         if ($actual === null) {
             return ['status' => 'error', 'message' => 'Producto no encontrado'];
         }
+        // Sin campo de descuento en la peticion se conserva el del productor.
+        if ($descuento === null) {
+            $descuento = (float) ($actual['descuento'] ?? 0);
+        }
 
-        // Decisión de imagen principal: archivo nuevo > URL > mantener > quitar
+        // Decisión de imagen principal: BLOB nuevo > URL > mantener > quitar
         $quitarImagen = (($data['quitar_imagen'] ?? '') === '1');
-        $nuevaImagen = trim($data['imagen_nueva'] ?? '');
-        $imagenFinal = $actual['imagen'] ?? '';
+        $nuevaImagenUrl = trim($data['imagen_nueva'] ?? '');
+        $imagenIdActual = (int) ($actual['imagen_id'] ?? 0);
 
-        if ($quitarImagen && $nuevaImagen === '') {
-            $imagenFinal = null;
-        } elseif ($nuevaImagen !== '') {
-            $imagenFinal = $nuevaImagen;
+        if ($imagenNuevaBlob !== null) {
+            // Insertar nuevo BLOB y actualizar imagen_id
+            $idUsuario = (int) ($actual['id_usuario'] ?? 0);
+            $ins = $this->conn->prepare(
+                "INSERT INTO imagenes_prod_productores (id_usuario, imagen, tipo_mime, nombre_original, tamano_bytes, es_principal, id_producto, orden)
+                 VALUES (?, ?, ?, ?, ?, 1, ?, 0)"
+            );
+            $ins->bind_param(
+                'isbsiii',
+                $idUsuario, $imagenNuevaBlob['bytes'], $imagenNuevaBlob['mime'],
+                $imagenNuevaBlob['nombre'], $imagenNuevaBlob['tamano'], $id
+            );
+            $ins->execute();
+            $nuevoImagenId = (int) $ins->insert_id;
+            $ins->close();
+
+            $upd = $this->conn->prepare("UPDATE productos SET imagen_id = ? WHERE id = ?");
+            $upd->bind_param('ii', $nuevoImagenId, $id);
+            $upd->execute();
+            $upd->close();
+
+            // Eliminar BLOB viejo si existía
+            if ($imagenIdActual > 0) {
+                $del = $this->conn->prepare("DELETE FROM imagenes_prod_productores WHERE id = ? AND id_producto = ?");
+                $del->bind_param('ii', $imagenIdActual, $id);
+                $del->execute();
+                $del->close();
+            }
+        } elseif ($quitarImagen && $nuevaImagenUrl === '') {
+            // Quitar imagen: eliminar BLOB y limpiar imagen_id
+            if ($imagenIdActual > 0) {
+                $del = $this->conn->prepare("DELETE FROM imagenes_prod_productores WHERE id = ? AND id_producto = ?");
+                $del->bind_param('ii', $imagenIdActual, $id);
+                $del->execute();
+                $del->close();
+            }
+            $upd = $this->conn->prepare("UPDATE productos SET imagen_id = NULL WHERE id = ?");
+            $upd->bind_param('i', $id);
+            $upd->execute();
+            $upd->close();
+        } elseif ($nuevaImagenUrl !== '') {
+            // URL externa: guardar en columna imagen como string
+            $stmt = $this->conn->prepare(
+                "UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, descuento = ?, cantidad = ?,
+                        unidad_vendida = ?, id_categoria = ?, id_producto_estandar = ?,
+                        estado = ?, estado_aprobacion = ?, motivo_rechazo = ?, imagen = ?, imagen_id = NULL, updated_at = NOW()
+                 WHERE id = ?"
+            );
+            $stmt->bind_param(
+                'ssddisiiisssi',
+                $nombre, $descripcion, $precio, $descuento, $cantidad, $unidadVendida,
+                $idCategoria, $idProductoEstandar, $estado, $estadoAprobacion,
+                $motivoRechazo, $nuevaImagenUrl, $id
+            );
+            $stmt->execute();
+            $stmt->close();
+
+            return [
+                'status' => 'success',
+                'message' => 'Producto actualizado correctamente',
+                'imagen' => $nuevaImagenUrl
+            ];
         }
 
         $stmt = $this->conn->prepare(
-            "UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, cantidad = ?,
+            "UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, descuento = ?, cantidad = ?,
                     unidad_vendida = ?, id_categoria = ?, id_producto_estandar = ?,
-                    estado = ?, estado_aprobacion = ?, motivo_rechazo = ?, imagen = ?, updated_at = NOW()
+                    estado = ?, estado_aprobacion = ?, motivo_rechazo = ?, updated_at = NOW()
              WHERE id = ?"
         );
-        // tipos: nombre s, descripcion s, precio d, cantidad i, unidad s,
-        //        id_categoria i, id_producto_estandar i, estado i,
-        //        estado_aprobacion s, motivo_rechazo s, imagen s, id i
+        // motivo_rechazo es texto: se enlaza como 's' (antes 'i' lo guardaba como 0).
         $stmt->bind_param(
-            'ssdisiiisssi',
-            $nombre, $descripcion, $precio, $cantidad, $unidadVendida,
+            'ssddisiiissi',
+            $nombre, $descripcion, $precio, $descuento, $cantidad, $unidadVendida,
             $idCategoria, $idProductoEstandar, $estado, $estadoAprobacion,
-            $motivoRechazo, $imagenFinal, $id
+            $motivoRechazo, $id
         );
         $stmt->execute();
         $stmt->close();
 
-        // Limpiar imagen vieja si fue reemplazada
-        $imagenAntigua = $actual['imagen'] ?? '';
-        if ($imagenFinal !== $imagenAntigua
-            && $imagenAntigua !== ''
-            && str_starts_with($imagenAntigua, 'img/productos/')
-        ) {
-            $viejo = __DIR__ . '/../../../' . $imagenAntigua;
-            if (is_file($viejo)) {
-                @unlink($viejo);
-            }
+        $imagenResultado = '';
+        if ($imagenNuevaBlob !== null) {
+            $imagenResultado = 'imagen_blob';
+        } elseif ($imagenIdActual > 0) {
+            $imagenResultado = 'imagen_blob';
         }
 
-return [
+        return [
             'status' => 'success',
             'message' => 'Producto actualizado correctamente',
-            'imagen' => $imagenFinal ?? ''
+            'imagen' => $imagenResultado
         ];
     }
 
-    public function guardarGaleria(int $idProducto, array $nuevasRutas): void
+    public function guardarGaleria(int $idProducto, array $galeriaBlobs, int $idUsuario): void
     {
-        if (count($nuevasRutas) === 0) {
+        if (count($galeriaBlobs) === 0) {
             return;
         }
         $stmt = $this->conn->prepare(
-            "SELECT COALESCE(MAX(orden), 0) + 1 AS sig FROM imagenes WHERE id_producto = ?"
+            "SELECT COALESCE(MAX(orden), 0) + 1 AS sig FROM imagenes_prod_productores WHERE id_producto = ?"
         );
         $stmt->bind_param('i', $idProducto);
         $stmt->execute();
         $orden = (int)$stmt->get_result()->fetch_assoc()['sig'];
         $stmt->close();
 
-        $ins = $this->conn->prepare("INSERT INTO imagenes (id_producto, ruta, orden) VALUES (?, ?, ?)");
-        foreach ($nuevasRutas as $ruta) {
-            $ins->bind_param('isi', $idProducto, $ruta, $orden);
+        $ins = $this->conn->prepare(
+            "INSERT INTO imagenes_prod_productores (id_usuario, imagen, tipo_mime, nombre_original, tamano_bytes, es_principal, id_producto, orden)
+             VALUES (?, ?, ?, ?, ?, 0, ?, ?)"
+        );
+        foreach ($galeriaBlobs as $blob) {
+            $ins->bind_param(
+                'isbsiii',
+                $idUsuario, $blob['bytes'], $blob['mime'], $blob['nombre'], $blob['tamano'], $idProducto, $orden
+            );
             $ins->execute();
             $orden++;
         }
@@ -612,36 +678,16 @@ return [
     }
 
     public function eliminarImagenesGaleria(int $idProducto, array $ids): void
-    {        $ids = array_filter(array_map('intval', $ids), fn ($i) => $i > 0);
+    {
+        $ids = array_filter(array_map('intval', $ids), fn ($i) => $i > 0);
         if (count($ids) === 0) {
             return;
         }
         $in = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $this->conn->prepare(
-            "SELECT ruta FROM imagenes WHERE id_producto = ? AND id IN ($in)"
-        );
-        $this->bindParams($stmt, 'i' . str_repeat('i', count($ids)), array_merge([$idProducto], $ids));
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $rutas = [];
-        while ($f = $res->fetch_assoc()) {
-            $rutas[] = $f['ruta'];
-        }
-        $stmt->close();
-
-        $del = $this->conn->prepare("DELETE FROM imagenes WHERE id_producto = ? AND id IN ($in)");
+        $del = $this->conn->prepare("DELETE FROM imagenes_prod_productores WHERE id_producto = ? AND es_principal = 0 AND id IN ($in)");
         $this->bindParams($del, 'i' . str_repeat('i', count($ids)), array_merge([$idProducto], $ids));
         $del->execute();
         $del->close();
-
-        foreach ($rutas as $ruta) {
-            if (str_starts_with($ruta, 'img/productos/')) {
-                $archivo = __DIR__ . '/../../../' . $ruta;
-                if (is_file($archivo)) {
-                    @unlink($archivo);
-                }
-            }
-        }
     }
 
     public function cambiarEstadoProducto(int $idProducto, string $nuevoEstado, string $motivo = ''): array

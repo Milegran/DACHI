@@ -68,16 +68,16 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
                         full: "9999px",
                     },
                     fontFamily: {
-                        headline: ['"Playfair Display"', "Georgia", "serif"],
-                        "headline-lg": ['"Playfair Display"', "Georgia", "serif"],
-                        "headline-md": ['"Playfair Display"', "Georgia", "serif"],
-                        "headline-sm": ['"Playfair Display"', "Georgia", "serif"],
-                        body: ["Plus Jakarta Sans", "sans-serif"],
-                        "body-md": ["Plus Jakarta Sans", "sans-serif"],
-                        "body-sm": ["Plus Jakarta Sans", "sans-serif"],
-                        "label-sm": ["Plus Jakarta Sans", "sans-serif"],
-                        "label-bold": ["Plus Jakarta Sans", "sans-serif"],
-                        "pill-text": ["Plus Jakarta Sans", "sans-serif"],
+                        headline: ['"Outfit"', "DM Sans", "sans-serif"],
+                        "headline-lg": ['"Outfit"', "DM Sans", "sans-serif"],
+                        "headline-md": ['"Outfit"', "DM Sans", "sans-serif"],
+                        "headline-sm": ['"Outfit"', "DM Sans", "sans-serif"],
+                        body: ["DM Sans", "sans-serif"],
+                        "body-md": ["DM Sans", "sans-serif"],
+                        "body-sm": ["DM Sans", "sans-serif"],
+                        "label-sm": ["DM Sans", "sans-serif"],
+                        "label-bold": ["DM Sans", "sans-serif"],
+                        "pill-text": ["DM Sans", "sans-serif"],
                     },
                     fontSize: {
                         "headline-lg": ["40px", { lineHeight: "1.2", letterSpacing: "-0.02em", fontWeight: "700" }],
@@ -102,16 +102,16 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous" defer></script>
     <style>
         :root { --sidebar-width: 260px; }
         body.sidebar-collapsed { --sidebar-width: 80px; }
         body {
             background: #f9faf7;
             color: #191c1b;
-            font-family: "Plus Jakarta Sans", sans-serif;
+            font-family: "DM Sans", system-ui, sans-serif;
             overflow-x: hidden;
         }
         html { background-color: #f9faf7; color-scheme: light; }
@@ -384,4 +384,7 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
 
         html.dark .focus\:ring-primary\/20:focus { --tw-ring-color: rgba(131,219,159,0.2) !important; }
     </style>
+    <?= Csrf::head('../../') ?>
+    <link href="../../css/dachi-fuente-catalogo.css?v=20261209" rel="stylesheet" />
+    <?php require_once __DIR__ . '/../../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($contexto['usuario']['id'] ?? 0), '../../'); ?>
 </head>

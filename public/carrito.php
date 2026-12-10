@@ -82,6 +82,11 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
         html.dark select { color-scheme: dark; }
     </style>
     <link href="../css/dachi-botanical.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
+    <link href="../css/dachi-topnav.css?v=20261209g" rel="stylesheet" />
+    <link href="../css/dachi-carrito-drawer.css?v=20261209b" rel="stylesheet" />
+    <?= Csrf::head('../') ?>
+    <?php require_once __DIR__ . '/../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($usuarioActual['id'] ?? 0), '../'); ?>
 </head>
 
 <body class="dachi-app bg-surface text-on-surface min-h-screen flex flex-col font-sans">
@@ -306,28 +311,33 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
 
             vacio.classList.add('hidden');
             vaciar.classList.remove('hidden');
-            lista.innerHTML = items.map(item => `
-                <article class="py-6 border-b border-outline-variant/70 dark-border grid grid-cols-[72px_minmax(0,1fr)] sm:grid-cols-[80px_minmax(0,1fr)_auto] gap-4 items-center">
-                    <div class="w-[72px] h-[72px] sm:w-20 sm:h-20 bg-primary-fixed/40 dark-surface-low rounded-lg flex items-center justify-center font-serif text-2xl font-bold text-primary dark:text-primary-fixed">
-                        ${escapar(item.nombre).charAt(0).toUpperCase()}
-                    </div>
-                    <div class="min-w-0">
-                        <p class="text-xs uppercase font-bold text-on-surface-variant dark-muted truncate">${escapar(item.productor)}</p>
-                        <h3 class="font-semibold text-lg dark-text truncate">${escapar(item.nombre)}</h3>
-                        <p class="text-sm text-on-surface-variant dark-muted">${dinero(item.precio)} · Stock ${item.stock}</p>
-                        ${item.stock_suficiente ? '' : '<p class="text-sm text-error mt-1">Cantidad superior al stock</p>'}
-                    </div>
-                    <div class="col-span-2 sm:col-span-1 flex sm:flex-col items-center sm:items-end justify-between gap-3">
-                        <strong class="text-lg dark-text">${dinero(item.subtotal)}</strong>
-                        <div class="flex items-center gap-1">
-                            <button class="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-outline-variant dark-border" onclick="cambiarCantidad(${item.id}, ${item.cantidad - 1})" title="Reducir cantidad" type="button"><span class="material-symbols-outlined text-lg">remove</span></button>
-                            <span class="w-10 text-center font-semibold">${item.cantidad}</span>
-                            <button class="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-outline-variant dark-border" onclick="cambiarCantidad(${item.id}, ${item.cantidad + 1})" title="Aumentar cantidad" type="button"><span class="material-symbols-outlined text-lg">add</span></button>
-                            <button class="w-9 h-9 ml-2 inline-flex items-center justify-center rounded-lg text-error hover:bg-error-container" onclick="eliminarProducto(${item.id})" title="Eliminar producto" type="button"><span class="material-symbols-outlined text-lg">delete</span></button>
+            // Mismo diseno que el carrito lateral (css/dachi-carrito-drawer.css).
+            lista.innerHTML = '<ul class="cart-drawer-list cart-page-list">' + items.map(item => {
+                const descuento = Number(item.descuento) || 0;
+                const max = Math.min(99, Number(item.stock) || 0);
+                const imagen = item.imagen
+                    ? `<img alt="" loading="lazy" src="../${escapar(item.imagen)}" />`
+                    : `<span class="cart-item-initial">${escapar(item.nombre).charAt(0).toUpperCase()}</span>`;
+                return `
+                <li class="cart-item${item.stock_suficiente ? '' : ' is-warn'}">
+                    <div class="cart-item-img">${imagen}</div>
+                    <div class="cart-item-info">
+                        <p class="cart-item-producer">${escapar(item.productor)}</p>
+                        <h3 class="cart-item-name">${escapar(item.nombre)}</h3>
+                        <p class="cart-item-price">${dinero(item.precio)} c/u${descuento > 0 ? ` <del>${dinero(item.precio_original)}</del> <span class="cart-item-deal">-${Math.round(descuento)}%</span>` : ''}</p>
+                        ${item.stock_suficiente ? '' : '<p class="cart-item-stock">No hay suficiente cantidad disponible</p>'}
+                        <div class="cart-item-actions">
+                            <div class="cart-qty" role="group" aria-label="Cantidad de ${escapar(item.nombre)}">
+                                <button aria-label="Quitar uno" onclick="cambiarCantidad(${Number(item.id)}, ${Number(item.cantidad) - 1})" type="button"><span class="material-symbols-outlined">${Number(item.cantidad) <= 1 ? 'delete' : 'remove'}</span></button>
+                                <span>${Number(item.cantidad)}</span>
+                                <button aria-label="Agregar uno" onclick="cambiarCantidad(${Number(item.id)}, ${Number(item.cantidad) + 1})" type="button"${Number(item.cantidad) >= max ? ' disabled' : ''}><span class="material-symbols-outlined">add</span></button>
+                            </div>
+                            <button class="cart-item-remove" onclick="eliminarProducto(${Number(item.id)})" type="button">Quitar</button>
                         </div>
                     </div>
-                </article>
-            `).join('');
+                    <strong class="cart-item-subtotal">${dinero(item.subtotal)}</strong>
+                </li>`;
+            }).join('') + '</ul>';
         }
 
         async function recargarResumen() {

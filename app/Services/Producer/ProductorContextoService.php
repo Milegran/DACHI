@@ -33,7 +33,8 @@ class ProductorContextoService
 
         // Datos completos (incluye ubicacion de finca) para el modal de perfil.
         $stmtU = $conn->prepare(
-            "SELECT nombre, apellido, correo, telefono, nombre_negocio, finca_provincia, finca_distrito, finca_corregimiento, pedido_minimo
+            "SELECT nombre, apellido, correo, telefono, nombre_negocio, finca_provincia, finca_distrito, finca_corregimiento,
+                    finca_direccion, finca_latitud, finca_longitud, pedido_minimo
              FROM usuarios WHERE id = ?"
         );
         $stmtU->bind_param('i', $idProductor);
@@ -41,9 +42,11 @@ class ProductorContextoService
         $filaU = $stmtU->get_result()->fetch_assoc();
         $stmtU->close();
         if ($filaU) {
-            foreach (['nombre', 'apellido', 'correo', 'telefono', 'nombre_negocio', 'finca_provincia', 'finca_distrito', 'finca_corregimiento', 'pedido_minimo'] as $campo) {
+            foreach (['nombre', 'apellido', 'correo', 'telefono', 'nombre_negocio', 'finca_provincia', 'finca_distrito', 'finca_corregimiento', 'finca_direccion', 'pedido_minimo'] as $campo) {
                 $usuario[$campo] = $filaU[$campo] ?? '';
             }
+            $usuario['finca_latitud'] = $filaU['finca_latitud'] !== null ? (float) $filaU['finca_latitud'] : null;
+            $usuario['finca_longitud'] = $filaU['finca_longitud'] !== null ? (float) $filaU['finca_longitud'] : null;
         }
 
         $productos = [];
@@ -51,6 +54,7 @@ class ProductorContextoService
             "SELECT p.id, p.codigo, p.nombre, p.descripcion, p.precio, p.descuento, p.cantidad, p.unidad_vendida,
                     p.estado, p.estado_aprobacion, p.nom_productor, p.id_producto_estandar,
                     COALESCE(pe.nombre, '') AS estandar_nombre,
+                    p.imagen_id,
                     COALESCE(p.imagen, '') AS imagen,
                     p.id_categoria,
                     COALESCE(cat.nombre, '') AS categoria_nombre,
@@ -67,7 +71,7 @@ class ProductorContextoService
         while ($fila = $resultado->fetch_assoc()) {
             $fila['precio'] = (float) $fila['precio'];
             $fila['cantidad'] = (int) $fila['cantidad'];
-            $fila['imagen'] = urlImagen($fila['imagen'] ?? '');
+            $fila['imagen'] = urlImagenProducto($fila);
             $productos[] = $fila;
         }
         $stmt->close();

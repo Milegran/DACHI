@@ -47,9 +47,11 @@ class ProductoRepository
     public function buscarActivoPorId(int $id): ?array
     {
         $stmt = $this->conn->prepare(
-            "SELECT id, nombre, descripcion, precio, imagen, nom_productor, cantidad, estado
-             FROM productos
-             WHERE id = ? AND estado = 1 AND estado_aprobacion = 'aprobado'"
+            "SELECT p.id, p.nombre, p.descripcion, p.precio, p.descuento, p.imagen_id, p.imagen, p.nom_productor, p.cantidad, p.estado
+             FROM productos p
+             LEFT JOIN categorias c ON c.id = p.id_categoria
+             WHERE p.id = ? AND p.estado = 1 AND p.estado_aprobacion = 'aprobado'
+               AND (c.id IS NULL OR c.estado = 'activo')"
         );
         $stmt->bind_param("i", $id);
         $stmt->execute();

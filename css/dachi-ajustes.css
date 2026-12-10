@@ -1,0 +1,1118 @@
+/* =====================================================================
+   DACHI - Configuracion de la cuenta (public/partials/ajustes_modal.php)
+   ===================================================================== */
+.cfg-overlay {
+    --cfg-primary: #003118;
+    --cfg-primary-2: #16482b;
+    --cfg-tint: #e8f3ea;
+    --cfg-ink: #191c1a;
+    --cfg-ink-2: #414942;
+    --cfg-ink-3: #6b736b;
+    --cfg-line: #e3e8e1;
+    --cfg-bg: #f6f8f4;
+    --cfg-card: #ffffff;
+    --cfg-amber: #ffc641;
+    --cfg-warn: #9a5b00;
+    --cfg-warn-bg: #fff4dc;
+    --cfg-error: #ba1a1a;
+    --cfg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: fixed;
+    z-index: 400;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(10, 20, 14, 0.5);
+    backdrop-filter: blur(4px);
+    font-family: "DM Sans", system-ui, sans-serif;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.cfg-overlay[hidden] {
+    display: none;
+}
+
+.cfg-overlay.is-open {
+    opacity: 1;
+}
+
+html.dark .cfg-overlay {
+    --cfg-primary: #8fd6a3;
+    --cfg-primary-2: #8fd6a3;
+    --cfg-tint: rgba(143, 214, 163, 0.12);
+    --cfg-ink: #dfe5dc;
+    --cfg-ink-2: #b4bfb0;
+    --cfg-ink-3: #8f998c;
+    --cfg-line: #2a3228;
+    --cfg-bg: #11160f;
+    --cfg-card: #161b15;
+    --cfg-warn: #ffc641;
+    --cfg-warn-bg: rgba(255, 198, 65, 0.1);
+    --cfg-error: #ffb4ab;
+}
+
+body.cfg-lock {
+    overflow: hidden;
+}
+
+.cfg-dialog {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    width: min(1000px, 100%);
+    height: min(720px, calc(100vh - 48px));
+    overflow: hidden;
+    border-radius: 28px;
+    background: var(--cfg-card);
+    box-shadow: 0 40px 80px -30px rgba(0, 30, 14, 0.55);
+    color: var(--cfg-ink);
+    transform: translateY(12px) scale(0.985);
+    transition: transform 0.3s var(--cfg-ease);
+}
+
+.cfg-overlay.is-open .cfg-dialog {
+    transform: none;
+}
+
+/* ---------- Barra lateral ---------- */
+.cfg-side {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px 16px;
+    border-right: 1px solid var(--cfg-line);
+    background: var(--cfg-bg);
+}
+
+.cfg-side-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px;
+}
+
+.cfg-avatar {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--cfg-primary);
+    color: #fff;
+    font-family: "Outfit", "DM Sans", sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+html.dark .cfg-avatar {
+    color: #0b1a10;
+}
+
+.cfg-avatar-lg {
+    width: 64px;
+    height: 64px;
+    font-size: 1.6rem;
+}
+
+.cfg-side-id {
+    min-width: 0;
+}
+
+.cfg-side-name,
+.cfg-side-mail {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cfg-side-name {
+    font-weight: 800;
+}
+
+.cfg-side-mail {
+    color: var(--cfg-ink-3);
+    font-size: 0.8rem;
+}
+
+.cfg-tabs {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cfg-tab,
+.cfg-logout {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--cfg-ink-2);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cfg-tab:hover,
+.cfg-logout:hover {
+    background: var(--cfg-tint);
+    color: var(--cfg-primary);
+}
+
+.cfg-tab[aria-selected="true"] {
+    background: var(--cfg-card);
+    box-shadow: 0 1px 0 var(--cfg-line), 0 8px 18px -14px rgba(0, 49, 24, 0.5);
+    color: var(--cfg-primary);
+}
+
+.cfg-tab:focus-visible,
+.cfg-logout:focus-visible,
+.cfg-btn:focus-visible,
+.cfg-row:focus-visible,
+.cfg-close:focus-visible {
+    outline: 3px solid var(--cfg-amber);
+    outline-offset: 2px;
+}
+
+.cfg-tab-dot {
+    width: 8px;
+    height: 8px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--cfg-amber);
+}
+
+.cfg-logout {
+    color: var(--cfg-error);
+}
+
+/* ---------- Contenido ---------- */
+.cfg-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.cfg-main-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 28px 16px;
+    border-bottom: 1px solid var(--cfg-line);
+}
+
+.cfg-eyebrow {
+    margin: 0;
+    color: var(--cfg-ink-3);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase;
+}
+
+.cfg-main-head h2 {
+    margin: 2px 0 0;
+    color: var(--cfg-primary);
+    font-family: "Outfit", "DM Sans", sans-serif !important;
+    font-size: 1.6rem;
+    font-weight: 700;
+}
+
+.cfg-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--cfg-ink-2);
+    cursor: pointer;
+}
+
+.cfg-close:hover {
+    background: var(--cfg-tint);
+}
+
+.cfg-body {
+    flex: 1;
+    padding: 22px 28px 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.cfg-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cfg-panel[hidden] {
+    display: none;
+}
+
+.cfg-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid var(--cfg-line);
+    border-radius: 20px;
+    background: var(--cfg-card);
+}
+
+.cfg-card-head h3 {
+    margin: 0;
+    color: var(--cfg-ink);
+    font-family: "Outfit", "DM Sans", sans-serif !important;
+    font-size: 1.08rem;
+    font-weight: 700;
+}
+
+.cfg-card-head p {
+    margin: 4px 0 0;
+    color: var(--cfg-ink-3);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.cfg-card-head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.cfg-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.cfg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.cfg-field > span,
+.cfg-label {
+    color: var(--cfg-ink-2);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.cfg-field input,
+.cfg-field select {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--cfg-line);
+    border-radius: 12px;
+    background: var(--cfg-card);
+    color: var(--cfg-ink);
+    font: inherit;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cfg-field input:focus,
+.cfg-field select:focus {
+    border-color: var(--cfg-primary-2);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--cfg-tint);
+}
+
+.cfg-field input:disabled {
+    background: var(--cfg-bg);
+    color: var(--cfg-ink-3);
+}
+
+.cfg-field small {
+    color: var(--cfg-ink-3);
+    font-size: 0.76rem;
+}
+
+.cfg-pass {
+    position: relative;
+    display: block;
+}
+
+.cfg-pass input {
+    padding-right: 46px;
+}
+
+.cfg-eye,
+.cfg-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--cfg-ink-3);
+    cursor: pointer;
+}
+
+.cfg-eye {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+}
+
+.cfg-eye:hover,
+.cfg-icon-btn:hover {
+    background: var(--cfg-tint);
+    color: var(--cfg-primary);
+}
+
+.cfg-eye .material-symbols-outlined,
+.cfg-icon-btn .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.cfg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px 16px;
+}
+
+.cfg-actions .cfg-msg {
+    flex: 1;
+    min-width: 180px;
+}
+
+.cfg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--cfg-primary);
+    color: #fff;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+html.dark .cfg-btn {
+    color: #0b1a10;
+}
+
+.cfg-btn:hover {
+    background: var(--cfg-primary-2);
+}
+
+.cfg-btn:active {
+    transform: scale(0.97);
+}
+
+.cfg-btn:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.cfg-btn .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.cfg-btn-ghost {
+    border-color: var(--cfg-line);
+    background: transparent;
+    color: var(--cfg-primary);
+}
+
+html.dark .cfg-btn-ghost {
+    color: var(--cfg-primary);
+}
+
+.cfg-btn-ghost:hover {
+    background: var(--cfg-tint);
+}
+
+.cfg-btn-danger {
+    border-color: rgba(186, 26, 26, 0.3);
+    background: transparent;
+    color: var(--cfg-error);
+}
+
+html.dark .cfg-btn-danger {
+    color: var(--cfg-error);
+}
+
+.cfg-btn-danger:hover {
+    background: rgba(186, 26, 26, 0.08);
+}
+
+.cfg-msg {
+    min-height: 1.2em;
+    margin: 0;
+    color: var(--cfg-ink-3);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.cfg-msg.is-ok {
+    color: #1f7a3d;
+}
+
+html.dark .cfg-msg.is-ok {
+    color: var(--cfg-primary);
+}
+
+.cfg-msg.is-error {
+    color: var(--cfg-error);
+}
+
+.cfg-autosave {
+    text-align: right;
+}
+
+.cfg-muted {
+    margin: 0;
+    color: var(--cfg-ink-2);
+    font-size: 0.9rem;
+}
+
+.cfg-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.cfg-chip,
+.cfg-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.cfg-chip {
+    background: var(--cfg-tint);
+    color: var(--cfg-primary);
+}
+
+.cfg-pill.is-on {
+    background: var(--cfg-tint);
+    color: #1f7a3d;
+}
+
+html.dark .cfg-pill.is-on {
+    color: var(--cfg-primary);
+}
+
+.cfg-pill.is-off {
+    background: var(--cfg-warn-bg);
+    color: var(--cfg-warn);
+}
+
+/* ---------- Perfil ---------- */
+.cfg-profile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 4px 6px;
+}
+
+.cfg-profile-name {
+    margin: 0;
+    font-family: "Outfit", "DM Sans", sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.cfg-profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 6px 0 0;
+    color: var(--cfg-ink-3);
+    font-size: 0.85rem;
+}
+
+/* ---------- Filas de enlace ---------- */
+.cfg-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--cfg-line);
+    border-radius: 18px;
+    background: var(--cfg-card);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.cfg-row:hover {
+    border-color: transparent;
+    background: var(--cfg-tint);
+}
+
+.cfg-row-icon {
+    display: inline-flex;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--cfg-tint);
+    color: var(--cfg-primary);
+}
+
+.cfg-row-icon-danger {
+    background: rgba(186, 26, 26, 0.08);
+    color: var(--cfg-error);
+}
+
+.cfg-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cfg-row-text strong {
+    font-size: 0.95rem;
+}
+
+.cfg-row-text small {
+    color: var(--cfg-ink-3);
+    font-size: 0.82rem;
+}
+
+.cfg-row-go {
+    color: var(--cfg-ink-3);
+}
+
+/* ---------- Seguridad ---------- */
+.cfg-score {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 20px;
+}
+
+.cfg-score.is-good {
+    background: var(--cfg-tint);
+}
+
+.cfg-score.is-warn {
+    background: var(--cfg-warn-bg);
+}
+
+.cfg-score-icon {
+    font-size: 36px !important;
+}
+
+.cfg-score.is-good .cfg-score-icon {
+    color: #1f7a3d;
+}
+
+html.dark .cfg-score.is-good .cfg-score-icon {
+    color: var(--cfg-primary);
+}
+
+.cfg-score.is-warn .cfg-score-icon {
+    color: var(--cfg-warn);
+}
+
+.cfg-score-title {
+    margin: 0;
+    font-family: "Outfit", "DM Sans", sans-serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+}
+
+.cfg-score-text {
+    margin: 2px 0 0;
+    color: var(--cfg-ink-2);
+    font-size: 0.88rem;
+}
+
+.cfg-steps {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 20px;
+    color: var(--cfg-ink-2);
+    font-size: 0.9rem;
+}
+
+.cfg-enroll-grid {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.cfg-qr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 180px;
+    height: 180px;
+    padding: 8px;
+    border: 1px solid var(--cfg-line);
+    border-radius: 16px;
+    background: #fff;
+}
+
+.cfg-qr svg {
+    width: 100%;
+    height: 100%;
+}
+
+.cfg-qr.is-fallback {
+    color: #414942;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.cfg-enroll-side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cfg-key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 6px 6px 14px;
+    border: 1px dashed var(--cfg-line);
+    border-radius: 12px;
+    background: var(--cfg-bg);
+}
+
+.cfg-key code {
+    flex: 1;
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.04em !important;
+}
+
+.cfg-mfa-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cfg-mfa-form[hidden],
+.cfg-mfa-enroll[hidden],
+.cfg-mfa-manage[hidden],
+.cfg-codes[hidden],
+.cfg-note[hidden] {
+    display: none;
+}
+
+.cfg-mfa-manage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cfg-codes {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--cfg-warn-bg);
+}
+
+.cfg-codes p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.cfg-codes ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cfg-codes li {
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--cfg-card);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-weight: 700;
+    text-align: center;
+}
+
+.cfg-meter {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--cfg-line);
+}
+
+.cfg-meter span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    transition: width 0.3s var(--cfg-ease), background-color 0.3s ease;
+}
+
+.cfg-meter .is-weak { background: #d94a3d; }
+.cfg-meter .is-mid { background: #e8a317; }
+.cfg-meter .is-strong { background: #2e9d55; }
+
+.cfg-reqs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--cfg-ink-3);
+    font-size: 0.8rem;
+}
+
+.cfg-reqs li::before {
+    content: "○";
+    margin-right: 6px;
+}
+
+.cfg-reqs li.is-ok {
+    color: #1f7a3d;
+}
+
+html.dark .cfg-reqs li.is-ok {
+    color: var(--cfg-primary);
+}
+
+.cfg-reqs li.is-ok::before {
+    content: "✓";
+}
+
+.cfg-devices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cfg-device {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--cfg-bg);
+}
+
+.cfg-device > .material-symbols-outlined {
+    color: var(--cfg-primary);
+}
+
+.cfg-device-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cfg-device-text small {
+    color: var(--cfg-ink-3);
+    font-size: 0.8rem;
+}
+
+.cfg-devices-empty {
+    color: var(--cfg-ink-3);
+    font-size: 0.88rem;
+}
+
+/* ---------- Apariencia ---------- */
+.cfg-segment,
+.cfg-themes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cfg-themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cfg-segment input,
+.cfg-themes input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cfg-segment span,
+.cfg-themes span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 10px;
+    border: 2px solid var(--cfg-line);
+    border-radius: 16px;
+    color: var(--cfg-ink-2);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.cfg-segment b {
+    color: var(--cfg-ink);
+    font-family: "Outfit", "DM Sans", sans-serif;
+    line-height: 1;
+}
+
+.cfg-segment input:checked + span,
+.cfg-themes input:checked + span {
+    border-color: var(--cfg-primary-2);
+    background: var(--cfg-tint);
+    color: var(--cfg-primary);
+}
+
+.cfg-segment input:focus-visible + span,
+.cfg-themes input:focus-visible + span {
+    outline: 3px solid var(--cfg-amber);
+    outline-offset: 2px;
+}
+
+.cfg-theme-prev {
+    display: block;
+    width: 100%;
+    height: 54px;
+    border-radius: 10px;
+}
+
+.cfg-theme-prev.is-light {
+    border: 1px solid #e3e8e1;
+    background: linear-gradient(180deg, #ffffff 0 34%, #f3f6f1 34%);
+}
+
+.cfg-theme-prev.is-dark {
+    background: linear-gradient(180deg, #1d241c 0 34%, #10150f 34%);
+}
+
+.cfg-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+}
+
+.cfg-switch-row > span {
+    display: flex;
+    flex-direction: column;
+}
+
+.cfg-switch-row small {
+    color: var(--cfg-ink-3);
+    font-size: 0.85rem;
+}
+
+.cfg-switch {
+    position: relative;
+    flex: 0 0 auto;
+    width: 50px;
+    height: 28px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--cfg-line);
+    appearance: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.cfg-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s var(--cfg-ease);
+}
+
+.cfg-switch:checked {
+    background: #1f7a3d;
+}
+
+.cfg-switch:checked::after {
+    transform: translateX(22px);
+}
+
+.cfg-switch:focus-visible {
+    outline: 3px solid var(--cfg-amber);
+    outline-offset: 2px;
+}
+
+/* ---------- Reducir animaciones (preferencia del usuario) ---------- */
+html.dachi-reduce-motion *,
+html.dachi-reduce-motion *::before,
+html.dachi-reduce-motion *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+}
+
+/* ---------- Movil ---------- */
+@media (max-width: 760px) {
+    .cfg-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .cfg-dialog {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+        width: 100%;
+        height: 92vh;
+        border-radius: 24px 24px 0 0;
+    }
+
+    .cfg-side {
+        gap: 0;
+        padding: 10px 12px 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--cfg-line);
+    }
+
+    .cfg-side-head,
+    .cfg-logout {
+        display: none;
+    }
+
+    .cfg-tabs {
+        flex-direction: row;
+        gap: 6px;
+        padding-bottom: 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .cfg-tab {
+        flex: 0 0 auto;
+        width: auto;
+        padding: 9px 14px;
+        font-size: 0.88rem;
+    }
+
+    .cfg-main-head {
+        padding: 14px 18px 10px;
+    }
+
+    .cfg-main-head h2 {
+        font-size: 1.3rem;
+    }
+
+    .cfg-body {
+        padding: 16px 16px 24px;
+    }
+
+    .cfg-grid-2,
+    .cfg-enroll-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cfg-qr {
+        margin: 0 auto;
+    }
+
+    .cfg-reqs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cfg-codes ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cfg-actions .cfg-btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cfg-overlay,
+    .cfg-dialog {
+        transition: none;
+    }
+}
+
+/* Los estilos globales de checkbox (botanical/tailwind) no deben encoger el interruptor. */
+.cfg-overlay input.cfg-switch[type="checkbox"] {
+    width: 50px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--cfg-line) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.cfg-overlay input.cfg-switch[type="checkbox"]:checked {
+    background: #1f7a3d !important;
+}
+
+@media (max-width: 760px) {
+    .cfg-dialog {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cfg-side,
+    .cfg-main {
+        min-width: 0;
+    }
+}

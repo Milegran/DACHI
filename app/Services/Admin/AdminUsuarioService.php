@@ -68,6 +68,10 @@ class AdminUsuarioService
             return null;
         }
 
+        // Campos cifrados en reposo: se descifran solo para la vista del admin.
+        $productor['cedula'] = Cifrado::descifrar($productor['cedula'] ?? null);
+        $productor['datos_bancarios'] = Cifrado::descifrar($productor['datos_bancarios'] ?? null);
+
         $productor['calificacion_promedio'] = $this->obtenerCalificacionProductor($id);
         $productor['total_productos'] = $this->contarProductosProductor($id);
         $productor['total_ventas'] = $this->contarVentasProductor($id);
@@ -120,8 +124,8 @@ class AdminUsuarioService
     public function obtenerProductosPorProductor(int $idProductor): array
     {
         $stmt = $this->conn->prepare(
-            "SELECT p.id, p.codigo, p.nombre, p.descripcion, p.precio, p.cantidad AS stock,
-                    p.imagen, p.estado_aprobacion, p.motivo_rechazo,
+            "SELECT p.id, p.codigo, p.nombre, p.descripcion, p.precio, p.descuento, p.cantidad AS stock,
+                    p.imagen_id, p.imagen, p.estado_aprobacion, p.motivo_rechazo,
                     p.created_at, p.updated_at,
                     p.id_categoria, p.id_producto_estandar, p.unidad_vendida, p.estado,
                     COALESCE(c.nombre, 'Sin categoría') AS categoria,
@@ -139,8 +143,11 @@ class AdminUsuarioService
         $productos = [];
         $ids = [];
         while ($row = $result->fetch_assoc()) {
-            $row['precio'] = number_format((float)$row['precio'], 2);
-            $row['imagen'] = urlImagen($row['imagen'] ?? '');
+            // Precio final en tienda = precio con el descuento del productor.
+            $row['descuento'] = round((float) ($row['descuento'] ?? 0), 2);
+            $row['precio_final'] = number_format(round((float) $row['precio'] * (1 - $row['descuento'] / 100), 2), 2, '.', '');
+            $row['precio'] = number_format((float)$row['precio'], 2, '.', '');
+            $row['imagen'] = urlImagenProducto($row);
             $row['galeria'] = [];
             $productos[] = $row;
             $ids[] = (int)$row['id'];
@@ -150,7 +157,7 @@ class AdminUsuarioService
         if (count($ids) > 0) {
             $in = implode(',', array_fill(0, count($ids), '?'));
             $stmt = $this->conn->prepare(
-                "SELECT id, id_producto, ruta FROM imagenes WHERE id_producto IN ($in) ORDER BY orden ASC, id ASC"
+                "SELECT id, id_producto FROM imagenes_prod_productores WHERE id_producto IN ($in) AND es_principal = 0 ORDER BY orden ASC, id ASC"
             );
             $this->bindInts($stmt, $ids);
             $stmt->execute();
@@ -159,7 +166,7 @@ class AdminUsuarioService
             while ($g = $imgs->fetch_assoc()) {
                 $galeria[(int)$g['id_producto']][] = [
                     'id' => (int)$g['id'],
-                    'ruta' => urlImagen($g['ruta'])
+                    'ruta' => urlImagenProductor((int)$g['id'])
                 ];
             }
             $stmt->close();
@@ -248,6 +255,25 @@ class AdminUsuarioService
 
         $result = $this->conn->query("SELECT COUNT(*) AS total FROM productos");
         $stats['total_productos'] = (int)$result->fetch_assoc()['total'];
+
+        // Ofertas visibles en la tienda del consumidor (mismos filtros que el catalogo).
+        $stats['ofertas_activas'] = [];
+        $result = $this->conn->query(
+            "SELECT p.id, p.nombre, p.nom_productor, p.id_usuario, p.precio, p.descuento, p.cantidad,
+                    ROUND(p.precio * (1 - p.descuento / 100), 2) AS precio_final
+             FROM productos p
+             LEFT JOIN categorias c ON c.id = p.id_categoria
+             WHERE p.descuento > 0 AND p.estado = 1 AND p.estado_aprobacion = 'aprobado'
+               AND (c.id IS NULL OR c.estado = 'activo')
+             ORDER BY p.descuento DESC, p.nombre ASC"
+        );
+        while ($result && ($fila = $result->fetch_assoc())) {
+            $stats['ofertas_activas'][] = $fila;
+        }
+        $stats['total_ofertas'] = count($stats['ofertas_activas']);
+        $stats['descuento_promedio'] = $stats['total_ofertas']
+            ? round(array_sum(array_column($stats['ofertas_activas'], 'descuento')) / $stats['total_ofertas'], 1)
+            : 0;
 
         $result = $this->conn->query("SELECT COUNT(*) AS total FROM usuarios");
         $stats['total_usuarios'] = (int)$result->fetch_assoc()['total'];

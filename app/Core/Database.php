@@ -18,13 +18,25 @@ class Database
 
     private function __construct()
     {
-        $this->connection = new mysqli('127.0.0.1', 'root', '', 'dachitos', 3306);
+        $this->connection = self::nuevaConexion();
+    }
 
-        if ($this->connection->connect_error) {
-            throw new RuntimeException('Error de conexion: ' . $this->connection->connect_error);
+    /**
+     * Conexion nueva e independiente del Singleton. Sirve para lecturas
+     * sueltas cuando la conexion compartida ya se cerro (algunas vistas
+     * llaman $conn->close() antes de terminar de pintar la pagina).
+     * Quien la pide debe cerrarla.
+     */
+    public static function nuevaConexion(): mysqli
+    {
+        $conexion = new mysqli('127.0.0.1', 'root', '', 'dachitos', 3306);
+
+        if ($conexion->connect_error) {
+            throw new RuntimeException('Error de conexion: ' . $conexion->connect_error);
         }
 
-        $this->connection->set_charset('utf8mb4');
+        $conexion->set_charset('utf8mb4');
+        return $conexion;
     }
 
     public static function getInstance(): self

@@ -180,9 +180,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
 
     // BLOQUE PERFIL
     if ($_POST['accion'] === 'guardar_perfil') {
-        $nombre = trim($_POST['nombre'] ?? '');
-        $apellido = trim($_POST['apellido'] ?? '');
-        $telefono = trim($_POST['telefono'] ?? '');
+        $perfil = Validador::perfil($_POST);
+        if (!$perfil['ok']) {
+            http_response_code(422);
+            echo $perfil['error'];
+            exit;
+        }
+        ['nombre' => $nombre, 'apellido' => $apellido, 'telefono' => $telefono] = $perfil['datos'];
         $stmt = $conn->prepare("UPDATE usuarios SET nombre=?, apellido=?, telefono=? WHERE id=?");
         $stmt->bind_param('sssi', $nombre, $apellido, $telefono, $usuarioActual['id']);
         $stmt->execute();

@@ -69,15 +69,72 @@ class AdminCategoriaController implements AdminControllerInterface
     private function ajaxCrearCategoria(array $post): void
     {
         header('Content-Type: application/json');
+        $error = $this->validarImagenSubida();
+        if ($error !== null) {
+            echo json_encode(['status' => 'error', 'message' => $error]);
+            return;
+        }
         $resultado = $this->service->crearCategoria($post);
+        if (($resultado['status'] ?? '') === 'success') {
+            $resultado = $this->guardarImagenSubida((int) $resultado['id'], $resultado);
+        }
         echo json_encode($resultado);
     }
 
     private function ajaxEditarCategoria(array $post): void
     {
         header('Content-Type: application/json');
+        $error = $this->validarImagenSubida();
+        if ($error !== null) {
+            echo json_encode(['status' => 'error', 'message' => $error]);
+            return;
+        }
         $resultado = $this->service->actualizarCategoria($post);
+        if (($resultado['status'] ?? '') === 'success') {
+            $resultado = $this->guardarImagenSubida((int) ($post['id'] ?? 0), $resultado);
+        }
         echo json_encode($resultado);
+    }
+
+    /**
+     * Imagen de categoria: solo JPG, PNG o WebP de hasta 2 MB, comprobando
+     * el contenido real (finfo) y no solo la extension. No se aceptan SVG
+     * subidos para evitar scripts incrustados.
+     */
+    private function validarImagenSubida(): ?string
+    {
+        $archivo = $_FILES['imagen_archivo'] ?? null;
+        if (!$archivo || ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        if ($archivo['error'] !== UPLOAD_ERR_OK) {
+            return 'No se pudo recibir la imagen';
+        }
+        if ($archivo['size'] > 2 * 1024 * 1024) {
+            return 'La imagen no puede superar los 2 MB';
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($archivo['tmp_name']);
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return 'Formato no válido. Usa JPG, PNG o WebP';
+        }
+        return null;
+    }
+
+    private function guardarImagenSubida(int $id, array $resultado): array
+    {
+        $archivo = $_FILES['imagen_archivo'] ?? null;
+        if ($id <= 0 || !$archivo || ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return $resultado;
+        }
+        $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][(new finfo(FILEINFO_MIME_TYPE))->file($archivo['tmp_name'])] ?? 'jpg';
+        $nombre = 'cat_' . $id . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $destino = __DIR__ . '/../../../img/categorias/' . $nombre;
+        if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
+            return ['status' => 'error', 'message' => 'Se guardaron los datos, pero no la imagen'];
+        }
+        $this->service->actualizarImagenCategoria($id, 'img/categorias/' . $nombre);
+        $resultado['imagen'] = 'img/categorias/' . $nombre;
+        return $resultado;
     }
 
     private function ajaxCambiarEstadoCategoria(array $post): void

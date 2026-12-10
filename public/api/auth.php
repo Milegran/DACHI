@@ -93,15 +93,14 @@ $respuesta = null;
 $previo = null;
 
 // Subida opcional de fotos de los productos del productor (hasta 3).
+// Se leen los bytes y se guardan temporalmente en la $_SESSION para
+// insertarlos como BLOB despues de crear el usuario.
 if ($accion === 'registro_productor') {
-    $dir = __DIR__ . '/../../img/productos';
-    if (!is_dir($dir)) {
-        @mkdir($dir, 0775, true);
-    }
     $productos = $_POST['productos'] ?? [];
     if (!is_array($productos)) {
         $productos = [];
     }
+    $fotosTemporales = [];
     foreach ($productos as $i => $producto) {
         $archivo = $_FILES['producto_imagen_' . $i] ?? null;
         if (is_array($archivo) && ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
@@ -116,9 +115,16 @@ if ($accion === 'registro_productor') {
         $extension = strtolower(pathinfo((string) ($archivo['name'] ?? ''), PATHINFO_EXTENSION));
         $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
         if (in_array($extension, $permitidas, true) && ($archivo['size'] ?? 0) <= 2 * 1024 * 1024) {
-            $nombre = 'prod_' . time() . '_' . $i . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
-            if (move_uploaded_file($archivo['tmp_name'], $dir . '/' . $nombre)) {
-                $productos[$i]['imagen'] = 'img/productos/' . $nombre;
+            $bytes = @file_get_contents($archivo['tmp_name']);
+            if ($bytes !== false) {
+                $mime = mime_content_type($archivo['tmp_name']) ?: 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension);
+                $fotosTemporales[$i] = [
+                    'bytes'  => $bytes,
+                    'mime'   => $mime,
+                    'nombre' => (string) ($archivo['name'] ?? ''),
+                    'tamano' => strlen($bytes),
+                ];
+                $productos[$i]['imagen'] = '__blob_' . $i;
                 $ok = true;
             }
         }
@@ -128,7 +134,44 @@ if ($accion === 'registro_productor') {
             exit();
         }
     }
+    if (!empty($fotosTemporales)) {
+        $_SESSION['registro_fotos_temp'] = $fotosTemporales;
+    }
     $_POST['productos'] = $productos;
+}
+
+require_once __DIR__ . '/../../app/Security/MfaService.php';
+
+// ---------------------------------------------------------------
+// MFA - Segundo paso del login: valida el codigo TOTP/respaldo del
+// login que quedo pendiente y solo entonces crea la sesion.
+// ---------------------------------------------------------------
+if ($accion === 'mfa_verificar') {
+    $resultadoMfa = (new MfaService($conn))->completarPendiente((string) ($_POST['codigo'] ?? ''));
+    if ($resultadoMfa['status'] !== 'success') {
+        http_response_code($resultadoMfa['reiniciar'] ? 401 : 422);
+        echo json_encode($resultadoMfa);
+        $conn->close();
+        exit();
+    }
+
+    $respuesta = $controller->startSession(
+        ['status' => 'success', 'usuario' => $resultadoMfa['usuario']],
+        $_SESSION
+    );
+    $_SESSION['usuario']['mfa'] = true;
+    if ($resultadoMfa['recordar'] && !empty($_SESSION['usuario']['id'])) {
+        (new RememberMe())->emitir((int) $_SESSION['usuario']['id']);
+    }
+    if (!empty($_SESSION['usuario']['id'])) {
+        SecuritySession::registrarLoginNuevoDispositivo(
+            (int) $_SESSION['usuario']['id'],
+            (string) $_SESSION['usuario']['correo']
+        );
+    }
+    echo json_encode($respuesta);
+    $conn->close();
+    exit();
 }
 
 if ($accion === 'login') {
@@ -156,6 +199,20 @@ if ($accion === 'login') {
     if (!empty($previo['captcha'])) {
         $respuesta['captcha'] = true;
     }
+
+    // MFA: con la contrasena correcta, si el usuario tiene el segundo
+    // factor activo NO se crea la sesion todavia.
+    $idLogin = (int) ($respuesta['usuario']['id'] ?? 0);
+    if (($respuesta['status'] ?? '') === 'success' && $idLogin > 0
+        && (new MfaService($conn))->estaHabilitado($idLogin)) {
+        MfaService::iniciarPendiente($respuesta['usuario'], !empty($_POST['recordar']), 'password');
+        echo json_encode([
+            'status' => 'mfa',
+            'message' => 'Ingresa el codigo de 6 digitos de tu app autenticadora.',
+        ]);
+        $conn->close();
+        exit();
+    }
 } else {
     if ($errorCaptcha !== null) {
         $conn->close();
@@ -167,6 +224,13 @@ if ($accion === 'login') {
 
 if (in_array($accion, ['login', 'registro', 'registro_productor'], true)) {
     $respuesta = $controller->startSession($respuesta, $_SESSION);
+    if (($respuesta['status'] ?? '') === 'success' && !empty($_SESSION['usuario'])) {
+        $_SESSION['usuario']['mfa'] = false;
+        // Roles con MFA obligatorio van primero a activarlo.
+        if (MfaService::rolObligatorio((string) ($_SESSION['usuario']['nom_rol'] ?? ''))) {
+            $respuesta['redirect'] = 'public/seguridad.php?obligatorio=1';
+        }
+    }
 
     // Fase 3 - "Recordarme": tras autenticación exitosa con la casilla marcada.
     if (($respuesta['status'] ?? '') === 'success'

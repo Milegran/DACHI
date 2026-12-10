@@ -81,6 +81,7 @@
         html.dark .bg-outline-variant\/50 { background-color: rgba(148,158,143,0.15) !important; }
         html.dark .bg-outline-variant { background-color: #4a544c !important; }
     </style>
+    <?= Csrf::head('') ?>
 </head>
 <body class="bg-background text-on-background font-body-md min-h-screen transition-colors duration-300">
     <!-- BLOQUE SIDEBAR OVERLAY -->
@@ -118,7 +119,7 @@
                 <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_right</span>
             </button>
 
-            <img alt="DACHI" class="h-[52px] w-auto object-contain flex-none" src="img/LG.png" />
+            <img alt="DACHI" class="h-[42px] w-auto object-contain flex-none" src="img/LG-recortado.png" />
 
             <div class="hidden flex-col flex-none" style="display:none">
                 <h2 class="text-on-surface-variant text-[11px] font-bold uppercase tracking-[0.2em]" id="navBreadcrumb">Panel de Control</h2>

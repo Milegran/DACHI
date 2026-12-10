@@ -121,6 +121,7 @@ $ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
                                 <?php if ($orden === 'nombre'): ?><span class="material-symbols-outlined text-[14px]"><?= $direccion === 'ASC' ? 'expand_less' : 'expand_more' ?></span><?php endif; ?>
                             </a>
                         </th>
+                        <th class="px-6 py-4 text-left font-label-sm text-label-sm text-outline uppercase tracking-wider">Imagen</th>
                         <th class="px-6 py-4 text-left font-label-sm text-label-sm text-outline uppercase tracking-wider">Descripci&oacute;n</th>
                         <th class="px-6 py-4 text-center font-label-sm text-label-sm text-outline uppercase tracking-wider">Estado</th>
                         <th class="px-6 py-4 text-center font-label-sm text-label-sm text-outline uppercase tracking-wider">Productos</th>
@@ -130,7 +131,7 @@ $ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
                 <tbody>
                     <?php if (count($categorias) === 0): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="7" class="px-6 py-12 text-center">
                                 <span class="material-symbols-outlined text-[40px] text-outline mb-2 inline-block">search_off</span>
                                 <p class="text-on-surface-variant font-medium">No se encontraron categor&iacute;as</p>
                                 <p class="text-outline text-sm mt-1">
@@ -150,6 +151,9 @@ $ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
                             </td>
                             <td class="px-6 py-stack-md">
                                 <span class="font-label-bold text-label-bold text-on-surface group-hover:text-primary transition-colors"><?= htmlspecialchars($cat['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+                            </td>
+                            <td class="px-6 py-stack-md">
+                                <img alt="" class="w-12 h-12 rounded-full object-cover border border-outline-variant bg-surface-container-low" loading="lazy" src="<?= htmlspecialchars($cat['imagen'] ?: 'img/categorias/otros.svg', ENT_QUOTES, 'UTF-8') ?>" />
                             </td>
                             <td class="px-6 py-stack-md text-body-sm text-secondary max-w-[200px] truncate">
                                 <?= htmlspecialchars($cat['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?: '<span class="text-outline">&mdash;</span>' ?>
@@ -274,6 +278,16 @@ $ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
                 <textarea class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="ccDescripcion" rows="3" type="text" placeholder="Breve descripci&oacute;n de la categor&iacute;a"></textarea>
                 <p class="text-xs text-on-surface-variant mt-1 ml-1">Sin l&iacute;mite de caracteres</p>
             </div>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1" for="ccImagen">Imagen de la categor&iacute;a</label>
+                <div class="flex items-center gap-4">
+                    <img alt="" class="w-16 h-16 rounded-full object-cover border border-outline-variant bg-surface-container-low flex-none" id="ccPreview" src="img/categorias/otros.svg" />
+                    <div class="flex-1">
+                        <input accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-on-surface-variant file:mr-3 file:rounded-full file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:font-semibold file:text-primary hover:file:bg-primary/20" id="ccImagen" type="file" onchange="previewCategoriaImagen(this, 'ccPreview')" />
+                        <p class="text-xs text-on-surface-variant mt-1">JPG, PNG o WebP, m&aacute;x. 2 MB. Se muestra en la tienda del consumidor.</p>
+                    </div>
+                </div>
+            </div>
             <div id="ccError" class="hidden flex items-center gap-2 p-3 rounded-xl bg-error-container/20 text-error text-sm">
                 <span class="material-symbols-outlined text-[18px]">error</span>
                 <span id="ccErrorText"></span>
@@ -311,6 +325,16 @@ $ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
                 <textarea class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="ecDescripcion" rows="3" type="text" placeholder="Breve descripci&oacute;n de la categor&iacute;a"></textarea>
                 <p class="text-xs text-on-surface-variant mt-1 ml-1">Sin l&iacute;mite de caracteres</p>
             </div>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1" for="ecImagen">Imagen de la categor&iacute;a</label>
+                <div class="flex items-center gap-4">
+                    <img alt="" class="w-16 h-16 rounded-full object-cover border border-outline-variant bg-surface-container-low flex-none" id="ecPreview" src="img/categorias/otros.svg" />
+                    <div class="flex-1">
+                        <input accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-on-surface-variant file:mr-3 file:rounded-full file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:font-semibold file:text-primary hover:file:bg-primary/20" id="ecImagen" type="file" onchange="previewCategoriaImagen(this, 'ecPreview')" />
+                        <p class="text-xs text-on-surface-variant mt-1">JPG, PNG o WebP, m&aacute;x. 2 MB. Se muestra en la tienda del consumidor.</p>
+                    </div>
+                </div>
+            </div>
             <div id="ecError" class="hidden flex items-center gap-2 p-3 rounded-xl bg-error-container/20 text-error text-sm">
                 <span class="material-symbols-outlined text-[18px]">error</span>
                 <span id="ecErrorText"></span>
@@ -327,9 +351,7 @@ $ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
 <div class="fixed top-0 right-0 h-full w-full max-w-lg bg-white z-[310] shadow-2xl translate-x-full transition-transform duration-300 ease-out overflow-y-auto" id="detailsCategoriaPanel">
     <div class="sticky top-0 bg-white border-b border-outline-variant/50 z-10 px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary flex-none">
-                <span class="material-symbols-outlined text-[24px]">category</span>
-            </div>
+            <img alt="" class="w-12 h-12 rounded-full object-cover border border-outline-variant bg-surface-container-low flex-none" id="dcImagen" src="img/categorias/otros.svg" />
             <div>
                 <h3 class="font-headline-sm text-headline-sm text-primary" id="dcNombre"></h3>
                 <p class="text-body-sm text-secondary mt-0.5" id="dcCodigo"></p>
@@ -366,6 +388,7 @@ $ordenActivo = $orden !== 'id' || $direccion !== 'DESC';
 <script>
 function openCreateCategoriaModal() {
     document.getElementById('createCategoriaForm').reset();
+    document.getElementById('ccPreview').src = 'img/categorias/otros.svg';
     document.getElementById('ccError').classList.add('hidden');
     document.getElementById('createCategoriaModal').classList.remove('hidden');
     document.getElementById('createCategoriaModal').classList.add('flex');
@@ -386,10 +409,12 @@ async function handleCreateCategoria(e) {
     if (nombre.length > 20) { showCcError('El nombre no puede exceder 20 caracteres'); return; }
     btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px] inline-block mr-2 animate-spin">refresh</span> GUARDANDO...';
-    const body = new URLSearchParams();
+    const body = new FormData();
     body.append('accion', 'crear_categoria');
     body.append('nombre', nombre);
     body.append('descripcion', descripcion);
+    const ccFile = document.getElementById('ccImagen').files[0];
+    if (ccFile) body.append('imagen_archivo', ccFile);
     try {
         const res = await fetch('admin.php', { method: 'POST', body });
         const data = await res.json();
@@ -418,6 +443,7 @@ function openEditCategoriaModal(cat) {
     document.getElementById('ecCodigoDisplay').textContent = '#' + cat.id;
     document.getElementById('ecNombre').value = cat.nombre || '';
     document.getElementById('ecDescripcion').value = cat.descripcion || '';
+    document.getElementById('ecPreview').src = cat.imagen || 'img/categorias/otros.svg';
     document.getElementById('ecError').classList.add('hidden');
     document.getElementById('editCategoriaModal').classList.remove('hidden');
     document.getElementById('editCategoriaModal').classList.add('flex');
@@ -439,11 +465,13 @@ async function handleEditCategoria(e) {
     if (nombre.length > 20) { showEcError('El nombre no puede exceder 20 caracteres'); return; }
     btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px] inline-block mr-2 animate-spin">refresh</span> GUARDANDO...';
-    const body = new URLSearchParams();
+    const body = new FormData();
     body.append('accion', 'editar_categoria');
     body.append('id', id);
     body.append('nombre', nombre);
     body.append('descripcion', descripcion);
+    const ecFile = document.getElementById('ecImagen').files[0];
+    if (ecFile) body.append('imagen_archivo', ecFile);
     try {
         const res = await fetch('admin.php', { method: 'POST', body });
         const data = await res.json();
@@ -539,7 +567,18 @@ function closeDetailsCategoria() {
     document.getElementById('detailsCategoriaPanel').classList.add('translate-x-full');
     setTimeout(function () { document.getElementById('detailsCategoriaOverlay').classList.add('hidden'); }, 300);
 }
+function previewCategoriaImagen(input, previewId) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+        alert('La imagen no puede superar los 2 MB');
+        input.value = '';
+        return;
+    }
+    document.getElementById(previewId).src = URL.createObjectURL(file);
+}
 function openDetailsCategoria(cat) {
+    document.getElementById('dcImagen').src = cat.imagen || 'img/categorias/otros.svg';
     document.getElementById('dcNombre').textContent = cat.nombre || '\u2014';
     document.getElementById('dcCodigo').textContent = '#' + cat.id;
     document.getElementById('dcDescripcion').textContent = cat.descripcion || 'Sin descripci\u00f3n';

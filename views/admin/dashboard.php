@@ -30,6 +30,60 @@
         </div>
     </div>
 
+    <!-- Ofertas activas: las mismas que ve el consumidor en "Ofertas para ti" -->
+    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-error/10 text-error flex items-center justify-center">
+                    <span class="material-symbols-outlined">sell</span>
+                </div>
+                <div>
+                    <h3 class="font-headline-sm text-headline-sm font-bold text-primary">Ofertas activas en la tienda</h3>
+                    <p class="text-body-sm text-secondary">Descuentos que los productores publicaron y que ven los consumidores.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="estado-badge estado-pendiente"><?= (int) ($stats['total_ofertas'] ?? 0) ?> oferta<?= (int) ($stats['total_ofertas'] ?? 0) === 1 ? '' : 's' ?></span>
+                <span class="estado-badge"><?= htmlspecialchars((string) ($stats['descuento_promedio'] ?? 0), ENT_QUOTES, 'UTF-8') ?>% promedio</span>
+            </div>
+        </div>
+        <?php if (empty($stats['ofertas_activas'])): ?>
+            <p class="text-body-sm text-secondary">No hay productos en oferta en este momento.</p>
+        <?php else: ?>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-wider text-secondary">
+                            <th class="py-2 pr-4">Producto</th>
+                            <th class="py-2 pr-4">Productor</th>
+                            <th class="py-2 pr-4 text-center">Descuento</th>
+                            <th class="py-2 pr-4 text-right">Precio normal</th>
+                            <th class="py-2 pr-4 text-right">Precio en tienda</th>
+                            <th class="py-2 text-center">Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach (array_slice($stats['ofertas_activas'], 0, 8) as $oferta): ?>
+                            <tr class="border-t border-outline-variant/40 text-body-sm">
+                                <td class="py-3 pr-4 font-semibold text-on-surface"><?= htmlspecialchars($oferta['nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="py-3 pr-4">
+                                    <a class="text-primary hover:underline" href="admin.php?accion=ver_productor&id=<?= (int) $oferta['id_usuario'] ?>"><?= htmlspecialchars($oferta['nom_productor'], ENT_QUOTES, 'UTF-8') ?></a>
+                                </td>
+                                <td class="py-3 pr-4 text-center"><span class="inline-flex rounded-full bg-error px-2 py-0.5 text-xs font-bold text-white">-<?= rtrim(rtrim(number_format((float) $oferta['descuento'], 2, '.', ''), '0'), '.') ?>%</span></td>
+                                <td class="py-3 pr-4 text-right text-secondary"><s>$<?= number_format((float) $oferta['precio'], 2) ?></s></td>
+                                <td class="py-3 pr-4 text-right font-bold text-error">$<?= number_format((float) $oferta['precio_final'], 2) ?></td>
+                                <td class="py-3 text-center <?= (int) $oferta['cantidad'] <= 0 ? 'text-error font-bold' : '' ?>"><?= (int) $oferta['cantidad'] ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if (count($stats['ofertas_activas']) > 8): ?>
+                <p class="mt-3 text-xs text-secondary">Mostrando 8 de <?= count($stats['ofertas_activas']) ?> ofertas. Cada productor puede cambiar o quitar su descuento desde su panel; el administrador, desde el perfil del productor.</p>
+            <?php endif; ?>
+        <?php endif; ?>
+    </div>
+
     <?php if ((int)($stats['total_pendientes_aprobacion'] ?? 0) > 0): ?>
     <div class="bg-surface-lowest rounded-[24px] botanical-shadow overflow-hidden border border-outline-muted">
         <div class="px-gutter py-6 flex items-center justify-between border-b border-outline-muted">

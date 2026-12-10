@@ -30,6 +30,12 @@ $controller = new CatalogoController(new SistemaDachiFacade($conn));
 //BLOQUE PROCESAR PETICIONES AJAX (busqueda y detalle)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
     header('Content-Type: application/json');
+    // RBAC: solo roles autorizados consultan el catalogo por AJAX.
+    if (!in_array($rolActual, ['consumidor', 'admin', 'productor', 'logistico'], true)) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Acceso no autorizado']);
+        exit();
+    }
     $respuesta = $controller->handle($_POST);
 
     echo json_encode($respuesta);
@@ -419,6 +425,8 @@ $conn->close();
         }
     </style>
     <link href="../css/dachi-botanical.css" rel="stylesheet" />
+    <?= Csrf::head('../') ?>
+    <?php require_once __DIR__ . '/../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($usuarioActual['id'] ?? 0), '../'); ?>
 </head>
 
 <body class="dachi-app bg-background text-on-background font-body-md min-h-screen glass-container flex flex-col">
@@ -591,6 +599,7 @@ $conn->close();
                         class="material-symbols-outlined">close</span></button>
             </div>
             <form class="space-y-stack-md" id="profileForm">
+                <?php $fotoInicial = $usuarioActual['nombre'] ?? '?'; require __DIR__ . '/partials/foto_perfil_campo.php'; ?>
                 <div>
                     <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Nombre</label>
                     <input
@@ -814,6 +823,13 @@ $conn->close();
             return (nombre || '?').trim().charAt(0).toUpperCase();
         }
 
+        // Escapa todo dato dinamico antes de insertarlo como HTML (anti-XSS).
+        function esc(valor) {
+            return String(valor ?? '').replace(/[&<>"'`]/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;'
+            }[c]));
+        }
+
         function renderCard(p) {
             const sinStock = !p.disponible;
             const badge = sinStock
@@ -821,17 +837,17 @@ $conn->close();
                 : '';
             return `
                 <div class="bg-white rounded-2xl border border-outline-variant/30 overflow-hidden hover:shadow-lg transition-shadow cursor-pointer relative"
-                     onclick="verDetalle(${p.id})">
+                     onclick="verDetalle(${Number(p.id) || 0})">
                     ${badge}
                     <div class="aspect-square bg-primary-container/10 flex items-center justify-center">
-                        <span class="font-headline-md text-headline-md text-primary/40">${iniciales(p.nombre)}</span>
+                        <span class="font-headline-md text-headline-md text-primary/40">${esc(iniciales(p.nombre))}</span>
                     </div>
                     <div class="p-4">
-                        <p class="font-label-sm text-label-sm text-on-surface-variant mb-1 truncate">${p.productor}</p>
-                        <h3 class="font-label-md text-label-md text-on-surface mb-2 truncate" title="${p.nombre}">${p.nombre}</h3>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mb-1 truncate">${esc(p.productor)}</p>
+                        <h3 class="font-label-md text-label-md text-on-surface mb-2 truncate" title="${esc(p.nombre)}">${esc(p.nombre)}</h3>
                         <div class="flex items-center justify-between">
-                            <span class="font-headline-sm text-[18px] text-secondary">$${p.precio.toFixed(2)}</span>
-                            <span class="text-[12px] text-on-surface-variant">${p.cantidad} disp.</span>
+                            <span class="font-headline-sm text-[18px] text-secondary">$${Number(p.precio).toFixed(2)}</span>
+                            <span class="text-[12px] text-on-surface-variant">${Number(p.cantidad) || 0} disp.</span>
                         </div>
                     </div>
                 </div>

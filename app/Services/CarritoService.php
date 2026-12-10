@@ -95,7 +95,9 @@ class CarritoService
             }
 
             $stock = (int) $producto['cantidad'];
-            $precio = (float) $producto['precio'];
+            $precioBase = (float) $producto['precio'];
+            $descuento = max(0.0, min(100.0, (float) ($producto['descuento'] ?? 0)));
+            $precio = round($precioBase * (1 - $descuento / 100), 2);
             $stockSuficiente = $cantidad <= $stock;
             $subtotal = round($precio * $cantidad, 2);
 
@@ -105,10 +107,16 @@ class CarritoService
                 "nombre" => $producto['nombre'],
                 "productor" => $producto['nom_productor'],
                 "precio" => $precio,
+                "precio_original" => $precioBase,
+                "descuento" => $descuento,
                 "cantidad" => $cantidad,
                 "stock" => $stock,
                 "stock_suficiente" => $stockSuficiente,
-                "subtotal" => $subtotal
+                "subtotal" => $subtotal,
+                // Ruta relativa a la raiz del sitio; la vista antepone su base.
+                "imagen" => (int) ($producto['imagen_id'] ?? 0) > 0
+                    ? 'public/imagen_productor.php?id=' . (int) $producto['imagen_id']
+                    : (string) ($producto['imagen'] ?? '')
             ];
 
             $total += $subtotal;

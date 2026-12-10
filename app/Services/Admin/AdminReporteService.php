@@ -185,7 +185,8 @@ class AdminReporteService
 
     public function obtenerTopAgricultores(int $limite = 10): array
     {
-        $result = $this->conn->query(
+        $limite = max(1, min(100, $limite));
+        $stmt = $this->conn->prepare(
             "SELECT u.id, u.nombre, u.apellido,
                     ROUND(AVG(c.calificacion),1) AS calificacion_promedio,
                     COUNT(DISTINCT c.id) AS total_resenas,
@@ -199,8 +200,11 @@ class AdminReporteService
              GROUP BY u.id, u.nombre, u.apellido
              HAVING total_resenas > 0
              ORDER BY calificacion_promedio DESC, total_ventas DESC
-             LIMIT $limite"
+             LIMIT ?"
         );
+        $stmt->bind_param('i', $limite);
+        $stmt->execute();
+        $result = $stmt->get_result();
         $data = [];
         while ($row = $result->fetch_assoc()) {
             $data[] = $row;

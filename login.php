@@ -187,6 +187,29 @@ if (isset($_SESSION['usuario'])) {
                 </div>
             </div>
 
+            <!-- VERIFICACION EN DOS PASOS (MFA / TOTP) -->
+            <div id="lg-mfa" class="auth-hidden">
+                <div class="auth-recovery-header">
+                    <button type="button" class="auth-back-button" onclick="DACHI_cancelarMfa()"
+                        aria-label="Volver a iniciar sesión">arrow_back</button>
+                    <h2 class="font-headline-lg">Verificación en dos pasos</h2>
+                </div>
+                <p class="auth-recovery-subtitle font-body-md text-on-surface-variant">Abre tu app autenticadora
+                    (Google Authenticator, Microsoft Authenticator, Authy…) y escribe el código de 6 dígitos de DACHI.</p>
+                <div id="lg-mfa-error" class="auth-alert auth-alert--error auth-hidden"></div>
+                <form class="auth-form" id="lg-mfa-form" onsubmit="DACHI_verificarMfa(event)" novalidate>
+                    <div class="auth-field">
+                        <label class="auth-field-label" for="lg-mfa-code" id="lg-mfa-label">Código de verificación</label>
+                        <input class="auth-input" id="lg-mfa-code" type="text" inputmode="numeric"
+                            maxlength="6" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code"
+                            style="letter-spacing:0.4em;font-size:1.3rem;text-align:center;" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary">VERIFICAR</button>
+                    <button type="button" class="auth-link auth-link-row" onclick="DACHI_usarRespaldoMfa()" id="lg-mfa-toggle"
+                        style="background:none;border:none;cursor:pointer;margin-top:0;">¿No tienes tu teléfono? Usa un código de respaldo</button>
+                </form>
+            </div>
+
             <div class="auth-footer">
                 <p>© 2024 DACHI. Cultivando confianza en Panamá.</p>
             </div>
@@ -196,6 +219,11 @@ if (isset($_SESSION['usuario'])) {
     <script>
         window.DACHI_CSRF = <?php echo json_encode(Csrf::token()); ?>;
         window.DACHI_API = "public/api/auth.php";
+        window.DACHI_MFA_PENDIENTE = <?php echo json_encode(
+            isset($_GET['mfa'])
+                && is_array($_SESSION['__dachi_mfa_pendiente'] ?? null)
+                && ($_SESSION['__dachi_mfa_pendiente']['expira'] ?? 0) > time()
+        ); ?>;
         window.DACHI_TURNSTILE_KEY = <?php echo json_encode($__config_dachi['captcha']['site_key'] ?? ''); ?>;
         window.DACHI_GOOGLE_URL = <?php echo json_encode(
             !empty($__config_dachi['google']['client_id'] ?? '')
@@ -204,7 +232,7 @@ if (isset($_SESSION['usuario'])) {
                 : ''
         ); ?>;
     </script>
-    <script src="js/dachi-auth.js"></script>
+    <script src="js/dachi-auth.js?v=20261209"></script>
 </body>
 
 </html>

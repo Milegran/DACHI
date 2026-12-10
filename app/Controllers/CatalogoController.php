@@ -16,11 +16,25 @@ class CatalogoController
 
     public function handle(array $request): array
     {
-        return match ($request['accion'] ?? '') {
-            'buscar' => $this->system->listarProductos(trim($request['busqueda'] ?? '')),
-            'detalle' => $this->system->obtenerProducto((int) ($request['id'] ?? 0)),
-            default => ['status' => 'error', 'message' => 'Accion invalida']
-        };
+        $accion = $request['accion'] ?? '';
+
+        if ($accion === 'buscar') {
+            $termino = Validador::busqueda($request['busqueda'] ?? '');
+            if ($termino === null) {
+                return ['status' => 'error', 'message' => 'Busqueda invalida: usa letras, numeros y espacios (maximo 60).'];
+            }
+            return $this->system->listarProductos($termino);
+        }
+
+        if ($accion === 'detalle') {
+            $id = Validador::entero($request['id'] ?? null);
+            if ($id === null) {
+                return ['status' => 'error', 'message' => 'Producto invalido'];
+            }
+            return $this->system->obtenerProducto($id);
+        }
+
+        return ['status' => 'error', 'message' => 'Accion invalida'];
     }
 
     public function initialCatalog(): array

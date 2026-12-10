@@ -87,6 +87,10 @@ function valorDireccion(?array $direccion, string $campo): string
         html.dark .dark-muted { color: #aeb7ad !important; }
     </style>
     <link href="../css/dachi-botanical.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
+    <link href="../css/dachi-topnav.css?v=20261209g" rel="stylesheet" />
+    <?= Csrf::head('../') ?>
+    <?php require_once __DIR__ . '/../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($usuarioActual['id'] ?? 0), '../'); ?>
 </head>
 
 <body class="dachi-app bg-surface text-on-surface min-h-screen flex flex-col font-sans">
@@ -296,6 +300,9 @@ function valorDireccion(?array $direccion, string $campo): string
 
         renderPedidos();
     </script>
+<?php if ($rolActual === 'consumidor'): ?>
+    <?php $baseCarrito = '../'; require __DIR__ . '/partials/carrito_drawer.php'; ?>
+<?php endif; ?>
 </body>
 
 </html>

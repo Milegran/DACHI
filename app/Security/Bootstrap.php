@@ -4,6 +4,8 @@ require_once __DIR__ . '/SecurityHeaders.php';
 require_once __DIR__ . '/SecuritySession.php';
 require_once __DIR__ . '/RememberMe.php';
 require_once __DIR__ . '/Csrf.php';
+require_once __DIR__ . '/Validador.php';
+require_once __DIR__ . '/Cifrado.php';
 
 /**
  * Bootstrap central de seguridad DACHI.
@@ -29,8 +31,10 @@ class SecurityBootstrap
 
         $config = $config ?? self::config();
 
-        // Fuerza HTTPS si esta habilitado (redireccion 301). Nunca en local.
-        if (!empty($config['https']['force']) && !SecurityHeaders::esHttps() && !self::esLocal()) {
+        // Fuerza HTTPS si esta habilitado (redireccion 301). En local solo
+        // si ademas se activa 'force_local' (certificado instalado).
+        $forzarAqui = !self::esLocal() || !empty($config['https']['force_local']);
+        if (!empty($config['https']['force']) && $forzarAqui && !SecurityHeaders::esHttps()) {
             $host = $_SERVER['HTTP_HOST'] ?? '';
             $uri = $_SERVER['REQUEST_URI'] ?? '/';
             header('Location: https://' . $host . $uri, true, 301);
@@ -69,6 +73,70 @@ class SecurityBootstrap
         }
 
         SecuritySession::verificar($config);
+
+        // CSRF global: todo POST de cualquier punto de entrada debe traer
+        // el token (js/dachi-csrf.js lo adjunta automaticamente).
+        $bloqueo = self::protegerPost($config);
+        if ($bloqueo !== null) {
+            http_response_code(!empty($bloqueo['reauth']) ? 401 : 403);
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            echo json_encode($bloqueo, JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        self::exigirMfaSiCorresponde();
+    }
+
+    /**
+     * RBAC + MFA: los roles con MFA obligatorio (security.php > mfa) solo
+     * pueden usar la pagina de seguridad y cerrar sesion hasta activarlo.
+     */
+    private static function exigirMfaSiCorresponde(): void
+    {
+        $usuario = $_SESSION['usuario'] ?? null;
+        if (!is_array($usuario) || empty($usuario['id']) || ($usuario['mfa'] ?? null) === true) {
+            return;
+        }
+
+        require_once __DIR__ . '/MfaService.php';
+        if (!MfaService::rolObligatorio((string) ($usuario['nom_rol'] ?? ''))) {
+            return;
+        }
+        if ((new MfaService())->estaHabilitado((int) $usuario['id'])) {
+            $_SESSION['usuario']['mfa'] = true;
+            return;
+        }
+
+        $script = strtolower(basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+        if (in_array($script, ['seguridad.php', 'auth.php', 'terminos.php', 'privacidad.php'], true) || isset($_GET['logout'])) {
+            return;
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Debes activar la verificacion en dos pasos para continuar.',
+                'mfa_requerido' => true,
+            ]);
+            exit;
+        }
+
+        header('Location: ' . self::urlBase() . '/public/seguridad.php?obligatorio=1');
+        exit;
+    }
+
+    /** Ruta web de la raiz del proyecto (p. ej. "/DACHI"). */
+    public static function urlBase(): string
+    {
+        $raiz = str_replace('\\', '/', (string) realpath(__DIR__ . '/../..'));
+        $documentos = str_replace('\\', '/', (string) realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? '')));
+        if ($documentos !== '' && stripos($raiz, $documentos) === 0) {
+            return rtrim(substr($raiz, strlen($documentos)), '/');
+        }
+        return '';
     }
 
     /**
@@ -92,8 +160,8 @@ class SecurityBootstrap
         $csrf = $config['csrf'] ?? [];
         $accion = (string) ($_POST['accion'] ?? '');
 
+        // Se exige en TODO POST (con o sin campo 'accion').
         if (!empty($csrf['enabled'])
-            && $accion !== ''
             && !in_array($accion, $csrf['excluir_acciones'] ?? [], true)
             && !Csrf::validar()) {
             return [

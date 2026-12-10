@@ -364,7 +364,8 @@ class AdminPedidoService
     {
         $stmt = $this->conn->prepare(
             "SELECT ip.id, ip.cantidad, ip.precio_unitario, ip.subtotal,
-                    pr.nombre AS producto_nombre, pr.imagen AS producto_imagen,
+                    pr.nombre AS producto_nombre, pr.imagen_id AS producto_imagen_id,
+                    pr.imagen AS producto_imagen,
                     COALESCE(c.nombre, 'Sin categoría') AS categoria,
                     CONCAT(COALESCE(u.nombre,''), ' ', COALESCE(u.apellido,'')) AS agricultor_nombre
              FROM info_pedidos ip
@@ -380,7 +381,12 @@ class AdminPedidoService
         $items = $this->fromSqlResult($result);
         $stmt->close();
         foreach ($items as &$item) {
-            $item['producto_imagen'] = urlImagen($item['producto_imagen'] ?? '');
+            $imagenId = $item['producto_imagen_id'] ?? null;
+            if ($imagenId !== null && $imagenId !== '' && (int) $imagenId > 0) {
+                $item['producto_imagen'] = urlImagenProductor((int) $imagenId);
+            } else {
+                $item['producto_imagen'] = urlImagen($item['producto_imagen'] ?? '');
+            }
         }
         unset($item);
         return $items;

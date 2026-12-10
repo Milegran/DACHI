@@ -217,12 +217,17 @@ class AdminProductoController implements AdminControllerInterface
         if ($archivo['size'] > 5 * 1024 * 1024) {
             return ['error' => 'La imagen no puede superar los 5 MB'];
         }
-        $nombreUnico = $prefijo . '_' . $idProducto . '_' . uniqid() . '.' . $ext;
-        $destino = __DIR__ . '/../../../img/productos/' . $nombreUnico;
-        if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
-            return ['error' => 'Error al subir la imagen'];
+        $bytes = @file_get_contents($archivo['tmp_name']);
+        if ($bytes === false) {
+            return ['error' => 'Error al leer la imagen'];
         }
-        return ['ruta' => 'img/productos/' . $nombreUnico];
+        $mime = mime_content_type($archivo['tmp_name']) ?: 'image/' . ($ext === 'jpg' ? 'jpeg' : $ext);
+        return [
+            'bytes'  => $bytes,
+            'mime'   => $mime,
+            'nombre' => $archivo['name'],
+            'tamano' => strlen($bytes),
+        ];
     }
 
     private function ajaxEditarProductoProductor(array $post, array $files): void
@@ -235,7 +240,7 @@ class AdminProductoController implements AdminControllerInterface
         }
 
         // Imagen principal: archivo nuevo > URL > mantener
-        $rutaNueva = '';
+        $imagenNuevaBlob = null;
         $hayArchivo = !empty($files['imagen_archivo']) && $files['imagen_archivo']['error'] === UPLOAD_ERR_OK;
         if ($hayArchivo) {
             $res = $this->subirImagenProducto($files['imagen_archivo'], $idProducto, 'prod');
@@ -243,16 +248,17 @@ class AdminProductoController implements AdminControllerInterface
                 echo json_encode(['status' => 'error', 'message' => $res['error']]);
                 return;
             }
-            $rutaNueva = $res['ruta'];
+            $imagenNuevaBlob = $res;
         } elseif (!empty($post['imagen_url'])) {
-            $rutaNueva = trim($post['imagen_url']);
-            if (!preg_match('#^https?://#i', $rutaNueva)) {
+            $rutaUrl = trim($post['imagen_url']);
+            if (!preg_match('#^https?://#i', $rutaUrl)) {
                 echo json_encode(['status' => 'error', 'message' => 'El enlace debe comenzar con http(s)://']);
                 return;
             }
+            // URL externa: guardar como string en imagen (sin BLOB)
+            $post['imagen_nueva'] = $rutaUrl;
         }
 
-        $post['imagen_nueva'] = $rutaNueva;
         $post['quitar_imagen'] = ($post['quitar_imagen'] ?? '') === '1' ? '1' : '0';
 
         // Galería: eliminar fotos existentes
@@ -262,7 +268,7 @@ class AdminProductoController implements AdminControllerInterface
         }
         $eliminarIds = array_filter(array_map('intval', $eliminar), fn ($i) => $i > 0);
 
-        // Galería: subir fotos nuevas
+        // Galería: subir fotos nuevas como BLOB
         $galeriaNuevas = [];
         if (!empty($files['galeria_nuevas']['name'][0] ?? '')) {
             $galArchivos = $files['galeria_nuevas'];
@@ -289,11 +295,11 @@ class AdminProductoController implements AdminControllerInterface
                     echo json_encode(['status' => 'error', 'message' => $res['error']]);
                     return;
                 }
-                $galeriaNuevas[] = $res['ruta'];
+                $galeriaNuevas[] = $res;
             }
         }
 
-        $resultado = $this->service->actualizarProductoProductor($post);
+        $resultado = $this->service->actualizarProductoProductor($post, $imagenNuevaBlob);
         if ($resultado['status'] === 'error') {
             echo json_encode($resultado);
             return;
@@ -303,7 +309,8 @@ class AdminProductoController implements AdminControllerInterface
             $this->service->eliminarImagenesGaleria($idProducto, $eliminarIds);
         }
         if (count($galeriaNuevas) > 0) {
-            $this->service->guardarGaleria($idProducto, $galeriaNuevas);
+            $idUsuario = (int)($post['id_usuario'] ?? 0);
+            $this->service->guardarGaleria($idProducto, $galeriaNuevas, $idUsuario);
         }
 
         echo json_encode($resultado);

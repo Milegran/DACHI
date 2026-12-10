@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Producto DACHI">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8f3ea"/>
+      <stop offset="1" stop-color="#cfe6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#g)"/>
+  <g fill="none" stroke="#16482b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+    <path d="M200 290 V170"/>
+    <path d="M200 205 C150 205 128 170 128 128 C170 128 200 150 200 205 Z"/>
+    <path d="M200 185 C250 185 272 150 272 108 C230 108 200 130 200 185 Z"/>
+    <path d="M140 290 H260"/>
+  </g>
+</svg>

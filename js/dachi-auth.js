@@ -327,6 +327,11 @@
                 window.location.href = data.redirect;
                 return;
             }
+            if (data.status === "mfa") {
+                $("lg-password").value = "";
+                window.DACHI_mostrarMfa();
+                return;
+            }
             tratarError(data, errorBox, "lg-captcha");
         }).catch(function () {
             showAlert(errorBox, "Error de conexión con el servidor.");
@@ -336,6 +341,76 @@
             }
         });
     };
+
+    /* ============================================================
+       BLOQUE VERIFICACIÓN EN DOS PASOS (MFA / TOTP)
+       ============================================================ */
+    var mfaRespaldo = false;
+
+    window.DACHI_mostrarMfa = function () {
+        hideAlert("lg-mfa-error");
+        $("lg-form").classList.add("auth-hidden");
+        $("lg-recovery").classList.add("auth-hidden");
+        $("lg-mfa").classList.remove("auth-hidden");
+        var input = $("lg-mfa-code");
+        input.value = "";
+        setTimeout(function () { input.focus(); }, 50);
+    };
+
+    window.DACHI_cancelarMfa = function () {
+        $("lg-mfa").classList.add("auth-hidden");
+        $("lg-form").classList.remove("auth-hidden");
+    };
+
+    window.DACHI_usarRespaldoMfa = function () {
+        mfaRespaldo = !mfaRespaldo;
+        var input = $("lg-mfa-code");
+        input.value = "";
+        input.maxLength = mfaRespaldo ? 9 : 6;
+        input.inputMode = mfaRespaldo ? "text" : "numeric";
+        input.placeholder = mfaRespaldo ? "XXXX-XXXX" : "000000";
+        input.removeAttribute("pattern");
+        $("lg-mfa-label").textContent = mfaRespaldo ? "Código de respaldo" : "Código de verificación";
+        $("lg-mfa-toggle").textContent = mfaRespaldo
+            ? "Usar el código de mi app autenticadora"
+            : "¿No tienes tu teléfono? Usa un código de respaldo";
+        input.focus();
+    };
+
+    window.DACHI_verificarMfa = function (e) {
+        e.preventDefault();
+        hideAlert("lg-mfa-error");
+        var codigo = $("lg-mfa-code").value.trim();
+        var valido = mfaRespaldo ? /^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$/.test(codigo) : /^\d{6}$/.test(codigo);
+        if (!valido) {
+            showAlert("lg-mfa-error", mfaRespaldo ? "Escribe el código de respaldo (XXXX-XXXX)." : "El código debe tener 6 dígitos.");
+            return;
+        }
+        var btn = e.submitter || e.target.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+        }
+        enviar({ accion: "mfa_verificar", codigo: codigo }).then(function (data) {
+            if (data.status === "success" && data.redirect) {
+                window.location.href = data.redirect;
+                return;
+            }
+            showAlert("lg-mfa-error", data.message || "Código incorrecto.");
+            if (data.reiniciar) {
+                setTimeout(window.DACHI_cancelarMfa, 1800);
+            }
+        }).catch(function () {
+            showAlert("lg-mfa-error", "Error de conexión con el servidor.");
+        }).finally(function () {
+            if (btn) {
+                btn.disabled = false;
+            }
+        });
+    };
+
+    if (window.DACHI_MFA_PENDIENTE && $("lg-mfa")) {
+        document.addEventListener("DOMContentLoaded", window.DACHI_mostrarMfa);
+    }
 
     /* ============================================================
        BLOQUE RECUPERACIÓN DE CONTRASEÑA (login.php)
