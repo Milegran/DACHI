@@ -58,7 +58,7 @@ class ProductorContextoService
                     COALESCE(p.imagen, '') AS imagen,
                     p.id_categoria,
                     COALESCE(cat.nombre, '') AS categoria_nombre,
-                    p.created_at
+                    p.created_at, p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote
              FROM productos p
              LEFT JOIN productos_estandarizados pe ON pe.id = p.id_producto_estandar
              LEFT JOIN categorias cat ON cat.id = p.id_categoria
@@ -284,7 +284,7 @@ class ProductorContextoService
              FROM pedidos ped
              JOIN info_pedidos ip ON ip.id_pedidos = ped.id
              JOIN productos p ON ip.id_productos = p.id
-             WHERE p.id_usuario = ? AND ped.estado IN (0, 1)"
+             WHERE p.id_usuario = ? AND ped.estado_detallado IN ('pendiente', 'en_preparacion')"
         );
         $stmt->bind_param('i', $idProductor);
         $stmt->execute();
@@ -311,7 +311,7 @@ class ProductorContextoService
             "SELECT COUNT(*) AS total
              FROM calificacion c
              JOIN productos p ON c.id_producto = p.id
-             WHERE p.id_usuario = ? AND c.calificacion <= 2"
+             WHERE p.id_usuario = ? AND c.calificacion <= 2 AND c.tipo <> 'consumidor'"
         );
         $stmt->bind_param('i', $idProductor);
         $stmt->execute();
@@ -327,6 +327,8 @@ class ProductorContextoService
                     ped.estado,
                     ped.estado_detallado,
                     ped.fecha_limite_entrega,
+                    ped.fecha_entrega_logistica,
+                    ped.motivo_rechazo,
                     u.nombre AS comprador_nombre,
                     u.apellido AS comprador_apellido
              FROM pedidos ped
@@ -350,6 +352,8 @@ class ProductorContextoService
                     'estado' => (int) $fila['estado'],
                     'estado_detallado' => (string) ($fila['estado_detallado'] ?? ''),
                     'fecha_limite_entrega' => $fila['fecha_limite_entrega'],
+                    'fecha_entrega_logistica' => $fila['fecha_entrega_logistica'],
+                    'motivo_rechazo' => (string) ($fila['motivo_rechazo'] ?? ''),
                     'comprador_nombre' => $fila['comprador_nombre'],
                     'comprador_apellido' => $fila['comprador_apellido'],
                     'productos' => [],
@@ -411,7 +415,7 @@ class ProductorContextoService
             "SELECT ROUND(AVG(c.calificacion), 1) AS promedio
              FROM calificacion c
              JOIN productos p ON c.id_producto = p.id
-             WHERE p.id_usuario = ?"
+             WHERE p.id_usuario = ? AND c.tipo <> 'consumidor'"
         );
         $stmt->bind_param('i', $idProductor);
         $stmt->execute();
@@ -424,7 +428,7 @@ class ProductorContextoService
             "SELECT COUNT(*) AS total
              FROM calificacion c
              JOIN productos p ON c.id_producto = p.id
-             WHERE p.id_usuario = ?"
+             WHERE p.id_usuario = ? AND c.tipo <> 'consumidor'"
         );
         $stmt->bind_param('i', $idProductor);
         $stmt->execute();
@@ -437,7 +441,7 @@ class ProductorContextoService
             "SELECT COUNT(*) AS total
              FROM calificacion c
              JOIN productos p ON c.id_producto = p.id
-             WHERE p.id_usuario = ? AND c.calificacion <= 2"
+             WHERE p.id_usuario = ? AND c.tipo <> 'consumidor' AND c.calificacion <= 2"
         );
         $stmt->bind_param('i', $idProductor);
         $stmt->execute();
@@ -447,14 +451,14 @@ class ProductorContextoService
 
         $reclamos = [];
         $stmt = $conn->prepare(
-            "SELECT c.id, c.calificacion, c.comentario, c.tipo, c.created_at,
+            "SELECT c.id, c.calificacion, c.comentario, c.tipo, c.created_at, c.respuesta_productor, c.fecha_respuesta,
                     p.nombre AS producto_nombre,
                     u.nombre AS consumidor_nombre,
                     u.apellido AS consumidor_apellido
              FROM calificacion c
              JOIN productos p ON c.id_producto = p.id
              JOIN usuarios u ON c.id_consumer = u.id
-             WHERE p.id_usuario = ? AND c.calificacion <= 2
+             WHERE p.id_usuario = ? AND c.tipo <> 'consumidor' AND c.calificacion <= 2
              ORDER BY c.created_at DESC"
         );
         $stmt->bind_param('i', $idProductor);
@@ -467,14 +471,14 @@ class ProductorContextoService
 
         $buenasCalificaciones = [];
         $stmt = $conn->prepare(
-            "SELECT c.id, c.calificacion, c.comentario, c.tipo, c.created_at,
+            "SELECT c.id, c.calificacion, c.comentario, c.tipo, c.created_at, c.respuesta_productor, c.fecha_respuesta,
                     p.nombre AS producto_nombre,
                     u.nombre AS consumidor_nombre,
                     u.apellido AS consumidor_apellido
              FROM calificacion c
              JOIN productos p ON c.id_producto = p.id
              JOIN usuarios u ON c.id_consumer = u.id
-             WHERE p.id_usuario = ? AND c.calificacion >= 4
+             WHERE p.id_usuario = ? AND c.tipo <> 'consumidor' AND c.calificacion >= 4
              ORDER BY c.created_at DESC
              LIMIT 5"
         );
@@ -486,7 +490,27 @@ class ProductorContextoService
         }
         $stmt->close();
 
+        $clientesPorCalificar = [];
+        $stmt = $conn->prepare(
+            "SELECT DISTINCT ped.id, ped.fecha, u.nombre, u.apellido
+             FROM pedidos ped
+             JOIN info_pedidos ip ON ip.id_pedidos = ped.id
+             JOIN productos p ON p.id = ip.id_productos
+             JOIN usuarios u ON u.id = ped.id_consumer
+             WHERE p.id_usuario = ? AND ped.estado_detallado = 'entregado'
+               AND NOT EXISTS (SELECT 1 FROM calificacion c WHERE c.id_pedido = ped.id AND c.id_consumer = ? AND c.tipo = 'consumidor')
+             ORDER BY ped.id DESC LIMIT 20"
+        );
+        $stmt->bind_param('ii', $idProductor, $idProductor);
+        $stmt->execute();
+        $resultado = $stmt->get_result();
+        while ($fila = $resultado->fetch_assoc()) {
+            $clientesPorCalificar[] = $fila;
+        }
+        $stmt->close();
+
         return [
+            'clientesPorCalificar' => $clientesPorCalificar,
             'promedioGeneral' => $promedioGeneral,
             'totalCalificaciones' => $totalCalificaciones,
             'totalReclamos' => $totalReclamos,

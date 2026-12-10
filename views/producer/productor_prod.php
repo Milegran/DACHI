@@ -285,6 +285,29 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                 <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editDescripcion">Descripción</label>
                 <textarea name="descripcion" id="editDescripcion" rows="3" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" required></textarea>
             </div>
+                <div class="rounded-xl border border-outline-variant p-4 space-y-3" style="margin-top:12px;">
+                    <p class="font-label-md text-label-md text-on-surface-variant"><strong>De dónde viene</strong> <span class="font-normal">(opcional, ayuda al cliente a confiar)</span></p>
+                    <div>
+                        <label class="block text-sm mb-1" for="editLugarOrigen">Lugar de origen</label>
+                        <input type="text" name="lugar_origen" id="editLugarOrigen" maxlength="120" placeholder="Ej. Boquete, Chiriquí" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm mb-1" for="editFechaCosecha">Fecha de cosecha</label>
+                            <input type="date" name="fecha_cosecha" id="editFechaCosecha" max="<?= date('Y-m-d') ?>" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                        </div>
+                        <div>
+                            <label class="block text-sm mb-1" for="editLote">Lote</label>
+                            <input type="text" name="lote" id="editLote" maxlength="40" placeholder="Ej. L-2026-14" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1" for="editMetodoCultivo">Cómo se cultiva</label>
+                        <select name="metodo_cultivo" id="editMetodoCultivo" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white">
+                            <option value="">No especificar</option><option>Tradicional</option><option>Orgánico</option><option>Agroecológico</option><option>Hidropónico</option>
+                        </select>
+                    </div>
+                </div>
             <div class="grid grid-cols-2 gap-stack-md">
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editPrecio">Precio (B/.)</label>
@@ -385,6 +408,10 @@ function openEditModal(p) {
     document.getElementById('editIdProducto').value = p.id;
     document.getElementById('editNombre').value = p.nombre || '';
     document.getElementById('editDescripcion').value = p.descripcion || '';
+    document.getElementById('editLugarOrigen').value = p.lugar_origen || '';
+    document.getElementById('editFechaCosecha').value = p.fecha_cosecha || '';
+    document.getElementById('editLote').value = p.lote || '';
+    document.getElementById('editMetodoCultivo').value = p.metodo_cultivo || '';
     document.getElementById('editPrecio').value = p.precio || 0;
     document.getElementById('editCantidad').value = p.cantidad || 0;
     document.getElementById('editUnidad').value = p.unidad_vendida || '';

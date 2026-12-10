@@ -2,18 +2,21 @@
 
 require_once __DIR__ . '/../../Services/Producer/ProductorProductoService.php';
 require_once __DIR__ . '/../../Services/Producer/ProductorPerfilService.php';
+require_once __DIR__ . '/../../Services/Producer/ProductorPedidoService.php';
 require_once __DIR__ . '/../../Repositories/NotificacionRepository.php';
 
 class ProductorController
 {
     private ProductorProductoService $productos;
     private ProductorPerfilService $perfil;
+    private ProductorPedidoService $pedidos;
     private array $usuario;
 
     public function __construct(mysqli $conn, array $usuario)
     {
         $this->productos = new ProductorProductoService($conn);
         $this->perfil = new ProductorPerfilService($conn);
+        $this->pedidos = new ProductorPedidoService($conn);
         $this->usuario = $usuario;
     }
 
@@ -56,6 +59,17 @@ class ProductorController
             exit;
         }
 
+        // CU-25 / CU-26 / CU-27: acciones sobre los pedidos del productor
+        if (in_array($accion, ['confirmar_pedido', 'rechazar_pedido', 'entregar_logistica'], true)) {
+            $idPedido = (int) ($post['id_pedido'] ?? 0);
+            $r = match ($accion) {
+                'confirmar_pedido' => $this->pedidos->confirmar($idPedido, $idProductor),
+                'rechazar_pedido' => $this->pedidos->rechazar($idPedido, $idProductor, (string) ($post['motivo'] ?? '')),
+                default => $this->pedidos->entregarALogistica($idPedido, $idProductor),
+            };
+            return 'productor.php?accion=pedidos&' . ($r['ok'] ? 'ok=' : 'error=') . urlencode($r['msg']);
+        }
+
         if ($accion === 'listar_ubicaciones') {
             $this->responderUbicaciones($post, $conn);
         }
@@ -88,18 +102,72 @@ class ProductorController
 
         if (isset($post['editar_producto'])) {
             $this->productos->editar($post, $idProductor);
+            $this->guardarTrazabilidad($conn, (int) ($post['id_producto'] ?? 0), $idProductor, $post);
             return $this->urlProductos('Producto+actualizado+correctamente');
         }
 
         if (isset($post['crear_producto'])) {
             $resultado = $this->productos->crear($post, $files, $idProductor, $nombreCompleto);
             if ($resultado['status'] === 'success') {
+                $stmtUlt = $conn->prepare('SELECT MAX(id) AS id FROM productos WHERE id_usuario = ?');
+                $stmtUlt->bind_param('i', $idProductor);
+                $stmtUlt->execute();
+                $ultimo = (int) ($stmtUlt->get_result()->fetch_assoc()['id'] ?? 0);
+                $stmtUlt->close();
+                $this->guardarTrazabilidad($conn, $ultimo, $idProductor, $post);
                 return $this->urlProductos('Producto+creado+correctamente', 'creado');
             }
             return 'productor.php?accion=nuevo_producto&error=' . urlencode($resultado['message'] ?? 'Error al crear el producto');
         }
 
         return $this->urlProductos('');
+    }
+
+    /** CU-30: descarga el reporte de ventas en CSV (abre directo en Excel). */
+    /** CU-09 / CU-12: datos de trazabilidad (origen, cosecha, cultivo, lote) del producto. */
+    private function guardarTrazabilidad(mysqli $conn, int $idProducto, int $idProductor, array $post): void
+    {
+        if ($idProducto <= 0) {
+            return;
+        }
+        $lugar = mb_substr(trim((string) ($post['lugar_origen'] ?? '')), 0, 120);
+        $metodo = mb_substr(trim((string) ($post['metodo_cultivo'] ?? '')), 0, 40);
+        $lote = mb_substr(trim((string) ($post['lote'] ?? '')), 0, 40);
+        $fecha = trim((string) ($post['fecha_cosecha'] ?? ''));
+        $d = DateTime::createFromFormat('Y-m-d', $fecha);
+        $fecha = ($d && $d->format('Y-m-d') === $fecha && $fecha <= date('Y-m-d')) ? $fecha : null;
+        $stmt = $conn->prepare('UPDATE productos SET lugar_origen = NULLIF(?, \'\'), metodo_cultivo = NULLIF(?, \'\'), lote = NULLIF(?, \'\'), fecha_cosecha = ? WHERE id = ? AND id_usuario = ?');
+        $stmt->bind_param('ssssii', $lugar, $metodo, $lote, $fecha, $idProducto, $idProductor);
+        $stmt->execute();
+        $stmt->close();
+    }
+
+    public function exportarVentas(array $get): void
+    {
+        $fecha = static fn ($v) => (is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) ? $v : null;
+        $filas = $this->pedidos->ventasParaExportar((int) ($this->usuario['id'] ?? 0), $fecha($get['desde'] ?? null), $fecha($get['hasta'] ?? null));
+        $estados = ['pendiente' => 'Nuevo', 'en_preparacion' => 'Preparando', 'en_transito' => 'En camino', 'entregado' => 'Entregado', 'cancelado' => 'Cancelado'];
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="mis_ventas_dachi_' . date('Y-m-d') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF"); // para que Excel respete las tildes
+        fputcsv($out, ['Pedido', 'Fecha', 'Cliente', 'Producto', 'Cantidad', 'Unidad', 'Precio unitario (B/.)', 'Subtotal (B/.)', 'Comisión DACHI (B/.)', 'Te queda (B/.)', 'Estado del pedido', 'Cómo pagó', 'Estado del pago'], ';');
+        $total = 0.0;
+        foreach ($filas as $f) {
+            $cancelado = $f['estado'] === 'cancelado';
+            $comision = $cancelado ? 0.0 : round((float) $f['subtotal'] * (float) $f['porcentaje'] / 100, 2);
+            $queda = $cancelado ? 0.0 : (float) $f['subtotal'] - $comision;
+            $total += $queda;
+            fputcsv($out, [
+                $f['pedido'], $f['fecha'], $f['cliente'], $f['producto'], $f['cantidad'], $f['unidad'],
+                number_format((float) $f['precio_unitario'], 2, '.', ''), number_format((float) $f['subtotal'], 2, '.', ''),
+                number_format($comision, 2, '.', ''), number_format($queda, 2, '.', ''),
+                $estados[$f['estado']] ?? $f['estado'], $f['metodo'] ?? '', $f['estado_pago'] ?? '',
+            ], ';');
+        }
+        fputcsv($out, ['', '', '', '', '', '', '', '', 'TOTAL', number_format($total, 2, '.', ''), '', '', ''], ';');
+        fclose($out);
     }
 
     private function responderJson(array $resultado, mysqli $conn): void

@@ -26,10 +26,13 @@ $conn->close();
  */
 function pdEtapaPedido(array $pedido): array
 {
-    if (($pedido['estado_detallado'] ?? '') === 'cancelado' || (int) ($pedido['estado'] ?? 0) === 4) {
+    // La fuente de verdad es estado_detallado (lo cambian productor, logística y admin).
+    $det = (string) ($pedido['estado_detallado'] ?? '');
+    if ($det === 'cancelado' || (int) ($pedido['estado'] ?? 0) === 4) {
         return ['cancelado', -1, 'pd-tag-rojo', 'cancel', 'Cancelado'];
     }
-    return match ((int) ($pedido['estado'] ?? 0)) {
+    $n = ['pendiente' => 0, 'en_preparacion' => 1, 'en_transito' => 2, 'entregado' => 3][$det] ?? (int) ($pedido['estado'] ?? 0);
+    return match ($n) {
         1 => ['atender', 1, 'pd-tag-ambar', 'inventory', 'Preparando'],
         2 => ['camino', 2, 'pd-tag-azul', 'local_shipping', 'En camino'],
         3 => ['entregado', 3, 'pd-tag-verde', 'check_circle', 'Entregado'],
@@ -55,6 +58,18 @@ $pageTitle = 'Mis pedidos';
         <p>Cada tarjeta es una compra de un cliente. Revisa qué productos pidió y para cuándo hay que entregarlos.</p>
     </div>
 </header>
+
+<?php if (!empty($_GET['ok'])): ?>
+    <div class="pd-aviso pd-aviso-verde" role="status"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><div class="pd-aviso-txt"><strong><?= pdEsc($_GET['ok']) ?></strong></div></div>
+<?php endif; ?>
+<?php if (!empty($_GET['error'])): ?>
+    <div class="pd-aviso pd-aviso-rojo" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><div class="pd-aviso-txt"><strong><?= pdEsc($_GET['error']) ?></strong></div></div>
+<?php endif; ?>
+
+<div class="pd-acciones-fila" style="margin-bottom:18px;">
+    <a class="pd-btn pd-btn-claro" href="productor.php?accion=exportar_ventas&desde=<?= date('Y-m-01') ?>"><span class="material-symbols-outlined" aria-hidden="true">download</span>Descargar ventas de este mes</a>
+    <a class="pd-btn pd-btn-claro" href="productor.php?accion=exportar_ventas"><span class="material-symbols-outlined" aria-hidden="true">table_view</span>Descargar todas mis ventas</a>
+</div>
 
 <section class="pd-cifras" style="margin-bottom:22px;">
     <div class="pd-cifra" style="--c:#8a5300;">
@@ -164,6 +179,45 @@ $pageTitle = 'Mis pedidos';
                         <div class="pd-pedido-total"><small>Total para ti</small><b><?= pdDinero($pedido['total_compra']) ?></b></div>
                     </div>
                 </div>
+
+                <?php $det = (string) ($pedido['estado_detallado'] ?? ''); ?>
+                <?php if ($det === 'pendiente'): ?>
+                    <div class="pd-pedido-acciones">
+                        <p class="pd-pedido-pregunta"><span class="material-symbols-outlined" aria-hidden="true">help</span>Este pedido espera tu respuesta: ¿puedes entregarlo?</p>
+                        <div class="pd-acciones-fila">
+                            <form method="post" action="productor.php">
+                                <input type="hidden" name="accion" value="confirmar_pedido" />
+                                <input type="hidden" name="id_pedido" value="<?= (int) $pedido['id'] ?>" />
+                                <button type="submit" class="pd-btn pd-btn-primario"><span class="material-symbols-outlined" aria-hidden="true">check</span>Confirmar pedido</button>
+                            </form>
+                            <details class="pd-rechazo">
+                                <summary class="pd-btn pd-btn-peligro"><span class="material-symbols-outlined" aria-hidden="true">close</span>Rechazar</summary>
+                                <form method="post" action="productor.php" class="pd-rechazo-form pd-form js-rechazo" novalidate>
+                                    <input type="hidden" name="accion" value="rechazar_pedido" />
+                                    <input type="hidden" name="id_pedido" value="<?= (int) $pedido['id'] ?>" />
+                                    <label for="motivo<?= (int) $pedido['id'] ?>" style="font-weight:700;">¿Por qué no puedes entregarlo?</label>
+                                    <textarea id="motivo<?= (int) $pedido['id'] ?>" name="motivo" rows="2" maxlength="250" placeholder="Ej. Se me acabó la cosecha de este producto."></textarea>
+                                    <button type="submit" class="pd-btn pd-btn-peligro">Rechazar y avisar al cliente</button>
+                                </form>
+                            </details>
+                        </div>
+                    </div>
+                <?php elseif ($det === 'en_preparacion'): ?>
+                    <div class="pd-pedido-acciones">
+                        <?php if (empty($pedido['fecha_entrega_logistica'])): ?>
+                            <p class="pd-pedido-pregunta"><span class="material-symbols-outlined" aria-hidden="true">inventory</span>Cuando tengas el pedido listo, entrégalo al proveedor logístico y avísanos aquí.</p>
+                            <form method="post" action="productor.php">
+                                <input type="hidden" name="accion" value="entregar_logistica" />
+                                <input type="hidden" name="id_pedido" value="<?= (int) $pedido['id'] ?>" />
+                                <button type="submit" class="pd-btn pd-btn-primario"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>Ya se lo entregué a logística</button>
+                            </form>
+                        <?php else: ?>
+                            <p class="pd-pedido-pregunta"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Entregado a logística el <?= pdFecha($pedido['fecha_entrega_logistica']) ?>. Ellos lo llevan al cliente.</p>
+                        <?php endif; ?>
+                    </div>
+                <?php elseif ($det === 'cancelado' && !empty($pedido['motivo_rechazo'])): ?>
+                    <div class="pd-pedido-acciones"><p class="pd-pedido-pregunta"><span class="material-symbols-outlined" aria-hidden="true">info</span>Motivo del rechazo: <?= pdEsc($pedido['motivo_rechazo']) ?></p></div>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     </section>
@@ -172,6 +226,13 @@ $pageTitle = 'Mis pedidos';
         <strong>No hay pedidos en este grupo</strong>
         <p>Toca "Todos" para ver todos tus pedidos.</p>
     </div>
+    <script>
+    document.querySelectorAll('.js-rechazo').forEach(function (f) {
+        var t = f.querySelector('textarea');
+        DachiValidar.campo(t, { etiqueta: 'el motivo', vacio: 'Escribe por qué rechazas el pedido (mínimo 5 letras).', minLen: 5, maxLen: 250 });
+        DachiValidar.formulario(f);
+    });
+    </script>
     <script>
     (function () {
         var chips = document.querySelectorAll('.pd-chip[data-filtro]');

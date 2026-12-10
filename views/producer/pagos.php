@@ -55,6 +55,11 @@ $pageTitle = 'Mi dinero';
     </div>
 </header>
 
+<div class="pd-acciones-fila" style="margin-bottom:18px;">
+    <a class="pd-btn pd-btn-claro" href="productor.php?accion=exportar_ventas&desde=<?= date('Y-m-01') ?>"><span class="material-symbols-outlined" aria-hidden="true">download</span>Descargar ventas de este mes</a>
+    <a class="pd-btn pd-btn-claro" href="productor.php?accion=exportar_ventas"><span class="material-symbols-outlined" aria-hidden="true">table_view</span>Descargar todas mis ventas</a>
+</div>
+
 <section class="pd-dinero" aria-label="Resumen de dinero">
     <div class="pd-dinero-main">
         <small>Ganancia ya cobrada</small>

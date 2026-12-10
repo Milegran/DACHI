@@ -57,6 +57,8 @@ function valorDireccion(?array $direccion, string $campo): string
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
     <link href="../css/dachi-brand.css" rel="stylesheet" />
     <link href="../css/dachi-shell.css" rel="stylesheet" />
+    <link href="../css/dachi-validar.css?v=20261211a" rel="stylesheet" />
+    <script src="../js/dachi-validar.js?v=20261211a"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -165,6 +167,32 @@ function valorDireccion(?array $direccion, string $campo): string
         </div>
     </main>
 
+    <div class="fixed inset-0 z-[300] hidden items-center justify-center bg-black/50 p-4" id="calificarModal" role="dialog" aria-modal="true" aria-labelledby="calificarTitulo">
+        <form class="w-full max-w-md rounded-2xl bg-white dark-surface p-6 shadow-xl" id="calificarForm" onsubmit="enviarCalificacion(event)" novalidate>
+            <div class="flex items-start justify-between gap-3">
+                <h2 class="font-serif text-xl font-semibold dark-text" id="calificarTitulo">Calificar</h2>
+                <button type="button" class="rounded-full p-2 hover:bg-black/5" aria-label="Cerrar" onclick="cerrarCalificar()"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+            </div>
+            <fieldset class="mt-4">
+                <legend class="text-sm font-bold dark-text">¿Cuántas estrellas le das?</legend>
+                <div class="mt-2 flex gap-2" id="calificarEstrellas">
+                    <?php foreach ([1 => 'Muy malo', 2 => 'Malo', 3 => 'Regular', 4 => 'Bueno', 5 => 'Excelente'] as $n => $txt): ?>
+                        <label class="cursor-pointer text-center">
+                            <input class="peer sr-only" type="radio" name="estrellas" value="<?= $n ?>" aria-label="<?= $n ?> estrellas, <?= $txt ?>" />
+                            <span class="block rounded-xl border-2 border-outline-variant px-3 py-2 text-2xl text-outline peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary peer-focus-visible:ring-4 peer-focus-visible:ring-primary/30"><?= $n ?>★</span>
+                            <span class="mt-1 block text-[11px] text-on-surface-variant"><?= $txt ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <p class="dv-msg hidden" id="calificarErrorEstrellas" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><span>Falta elegir las estrellas: toca un número del 1 al 5.</span></p>
+            </fieldset>
+            <label class="mt-4 block text-sm font-bold dark-text" for="calificarComentario">Cuéntanos más <span class="font-normal text-on-surface-variant">(opcional)</span></label>
+            <textarea class="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2" id="calificarComentario" rows="3" maxlength="250" placeholder="¿Qué te pareció?"></textarea>
+            <button class="mt-5 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white" id="calificarEnviar" type="submit">Enviar calificación</button>
+        </form>
+    </div>
+    <script>DachiValidar.campo('calificarComentario', { etiqueta: 'el comentario', requerido: false, maxLen: 250 });</script>
+
     <footer class="mt-auto border-t border-outline-variant/70 bg-surface-container-highest/50 dark-surface dark-border">
         <div class="max-w-content mx-auto px-4 md:px-12 py-5 text-sm text-on-surface-variant dark-muted">
             <span class="dachi-wordmark">DACHI</span>
@@ -189,6 +217,56 @@ function valorDireccion(?array $direccion, string $campo): string
         function fechaLegible(fecha) {
             if (!fecha) return '';
             return new Intl.DateTimeFormat('es-PA', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${fecha}T00:00:00Z`));
+        }
+
+        function estrellasTxt(n) {
+            return '★'.repeat(n) + '☆'.repeat(5 - n);
+        }
+
+        // CU-18 / CU-19: calificar producto y productor cuando el pedido ya se entregó
+        function renderOpiniones(pedido, item) {
+            const boton = (tipo, calif, texto) => calif
+                ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-primary-fixed" aria-label="${texto}: ${calif} de 5 estrellas">${texto}: <span aria-hidden="true">${estrellasTxt(calif)}</span></span>`
+                : `<button type="button" class="inline-flex items-center gap-1 rounded-full border border-primary/40 px-3 py-1 text-xs font-bold text-primary dark:text-primary-fixed hover:bg-primary/10" onclick="abrirCalificar(${pedido.id}, ${item.id_producto}, '${tipo}', '${escapar(item.nombre).replace(/'/g, '&#39;')}')"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">star</span>${texto}</button>`;
+            return `<div class="mt-2 flex flex-wrap items-center gap-2">${boton('producto', item.calif_producto, 'Calificar producto')}${boton('productor', item.calif_productor, 'Calificar al productor')}</div>`;
+        }
+
+        let calificando = null;
+        function abrirCalificar(idPedido, idProducto, tipo, nombre) {
+            calificando = { idPedido, idProducto, tipo };
+            document.getElementById('calificarTitulo').textContent = tipo === 'producto' ? 'Calificar: ' + nombre : 'Calificar al productor de ' + nombre;
+            document.getElementById('calificarEstrellas').querySelectorAll('input').forEach(i => { i.checked = false; });
+            document.getElementById('calificarComentario').value = '';
+            DachiValidar.limpiar(document.getElementById('calificarModal'));
+            const err = document.getElementById('calificarErrorEstrellas'); err.classList.add('hidden');
+            const m = document.getElementById('calificarModal'); m.classList.remove('hidden'); m.classList.add('flex');
+            document.querySelector('#calificarEstrellas input')?.focus();
+        }
+        function cerrarCalificar() {
+            const m = document.getElementById('calificarModal'); m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        async function enviarCalificacion(e) {
+            e.preventDefault();
+            const sel = document.querySelector('#calificarEstrellas input:checked');
+            const err = document.getElementById('calificarErrorEstrellas');
+            const okTexto = DachiValidar.revisarTodo(document.getElementById('calificarForm'));
+            if (!sel) { err.classList.remove('hidden'); document.querySelector('#calificarEstrellas input').focus(); } else { err.classList.add('hidden'); }
+            if (!sel || !okTexto) return;
+            const boton = document.getElementById('calificarEnviar'); boton.disabled = true;
+            try {
+                const r = await fetch('api/calificaciones.php', { method: 'POST', body: new URLSearchParams({
+                    accion: 'calificar', id_pedido: calificando.idPedido, id_producto: calificando.idProducto, tipo: calificando.tipo,
+                    estrellas: sel.value, comentario: document.getElementById('calificarComentario').value.trim() }) });
+                const data = await r.json().catch(() => null);
+                if (data && data.status === 'success') {
+                    const p = pedidos.find(x => x.id === calificando.idPedido);
+                    const it = p && p.items.find(x => x.id_producto === calificando.idProducto);
+                    if (it) { it[calificando.tipo === 'producto' ? 'calif_producto' : 'calif_productor'] = Number(sel.value); }
+                    renderPedidos(); cerrarCalificar();
+                } else {
+                    DachiValidar.error(document.getElementById('calificarComentario'), (data && data.message) || 'No pudimos guardar tu calificación. Intenta de nuevo.');
+                }
+            } finally { boton.disabled = false; }
         }
 
         function renderEtapas(estado) {
@@ -237,7 +315,7 @@ function valorDireccion(?array $direccion, string $campo): string
                     <div class="p-5 sm:p-6">
                         ${renderEtapas(pedido.estado)}
                         <div class="mt-7 pt-5 border-t border-outline-variant/50 dark-border space-y-3">
-                            ${pedido.items.map(item => `<div class="flex items-start justify-between gap-4 text-sm"><span class="dark-text"><strong>${item.cantidad}x</strong> ${escapar(item.nombre)}</span><span class="font-semibold dark-text">${dinero(item.subtotal)}</span></div>`).join('')}
+                            ${pedido.items.map(item => `<div class="text-sm"><div class="flex items-start justify-between gap-4"><span class="dark-text"><strong>${item.cantidad}x</strong> ${escapar(item.nombre)}</span><span class="font-semibold dark-text">${dinero(item.subtotal)}</span></div>${pedido.entregado ? renderOpiniones(pedido, item) : ''}</div>`).join('')}
                         </div>
                         <div class="order-delivery-meta mt-5 pt-5 border-t grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-on-surface-variant dark-muted">
                             <p><strong class="dark-text">Pago:</strong> ${escapar(pedido.metodo_pago)}</p>

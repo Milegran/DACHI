@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diagrama de Casos de Uso – DACHI</title>
+<style>
+  @page { size: 3000px 2440px; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  svg { display: block; font-family: "Segoe UI", Arial, sans-serif; }
+  .halo { paint-order: stroke; stroke: #fff; stroke-width: 6px; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<svg id="d" xmlns="http://www.w3.org/2000/svg" width="3000" height="2440" viewBox="0 0 3000 2440"></svg>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("d");
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  (parent || svg).appendChild(e);
+  return e;
+}
+
+// ---------- Estilos por alcance ----------
+const ST = {
+  I: { fill: "#dff1e1", stroke: "#2e7d32", label: "Implementado" },
+  P: { fill: "#fff1c9", stroke: "#b7791f", label: "Parcial" },
+  L: { fill: "#e6edf8", stroke: "#4a6fa5", label: "Planificado" }
+};
+
+// ---------- defs: flechas ----------
+const defs = el("defs", {});
+const m1 = el("marker", { id: "open", viewBox: "0 0 12 12", refX: "11", refY: "6", markerWidth: "12", markerHeight: "12", orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" }, defs);
+el("path", { d: "M1,1 L11,6 L1,11", fill: "none", stroke: "#333", "stroke-width": "1.6" }, m1);
+const m2 = el("marker", { id: "tri", viewBox: "0 0 16 16", refX: "15", refY: "8", markerWidth: "16", markerHeight: "16", orient: "auto", markerUnits: "userSpaceOnUse" }, defs);
+el("path", { d: "M1,1 L15,8 L1,15 Z", fill: "#fff", stroke: "#333", "stroke-width": "1.6" }, m2);
+
+// ---------- Título ----------
+el("text", { x: 40, y: 70, "font-size": 40, "font-weight": 700, fill: "#1d2733" }, null, "Diagrama de Casos de Uso — Plataforma DACHI");
+el("text", { x: 40, y: 108, "font-size": 20, fill: "#4b5563" }, null, "Versión corregida: 45 casos de uso, 5 actores (4 primarios + 1 sistema externo). Basado en la sección 10 de la Documentación Técnica.");
+el("text", { x: 40, y: 136, "font-size": 18, fill: "#6b7280" }, null, "Las relaciones «include» y «extend» siguen la tabla 10.5; el color de cada caso indica su alcance actual (sección 10.4).");
+
+// ---------- Límite del sistema ----------
+const SYS = { x: 300, y: 246, w: 2390, h: 1984 };
+el("rect", { x: SYS.x, y: SYS.y, width: SYS.w, height: SYS.h, rx: 18, fill: "#fcfcfd", stroke: "#1d2733", "stroke-width": 2.5 });
+el("text", { x: SYS.x + 20, y: SYS.y + 30, "font-size": 22, "font-weight": 700, fill: "#1d2733" }, null, "«sistema» DACHI");
+
+// ---------- Paquetes (módulos) ----------
+const PKGS = [
+  { n: "1. Cuenta del productor",              x: 340,  y: 300,  w: 710, h: 205, c: "#7a8a3a" },
+  { n: "2. Catálogo y productos",              x: 340,  y: 535,  w: 710, h: 300, c: "#7a8a3a" },
+  { n: "3. Pedidos, cobros y ventas",          x: 340,  y: 1065, w: 710, h: 395, c: "#7a8a3a" },
+  { n: "Acceso y servicios comunes",           x: 1090, y: 300,  w: 820, h: 235, c: "#5b6472" },
+  { n: "4. Evaluación y comunicación",         x: 1090, y: 785,  w: 820, h: 320, c: "#8a5a9b" },
+  { n: "5. Cuenta y catálogo del consumidor",  x: 1950, y: 300,  w: 710, h: 355, c: "#b45a3c" },
+  { n: "6. Compra y pago",                     x: 1950, y: 1060, w: 710, h: 445, c: "#b45a3c" },
+  { n: "7. Logística y entregas",              x: 340,  y: 1545, w: 1240, h: 660, c: "#2f7f86" },
+  { n: "8. Administración",                    x: 1780, y: 1555, w: 880, h: 650, c: "#3d5a99" }
+];
+for (const p of PKGS) {
+  el("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: 10, fill: "#ffffff", stroke: p.c, "stroke-width": 1.6, "stroke-dasharray": "none" });
+  const tw = p.n.length * 9.6 + 26;
+  el("path", { d: `M${p.x} ${p.y + 10} Q${p.x} ${p.y} ${p.x + 10} ${p.y} L${p.x + tw} ${p.y} L${p.x + tw} ${p.y + 28} L${p.x} ${p.y + 28} Z`, fill: p.c, opacity: 0.92 });
+  el("text", { x: p.x + 12, y: p.y + 20, "font-size": 16, "font-weight": 700, fill: "#fff" }, null, p.n);
+}
+
+// ---------- Casos de uso ----------
+const RX = 118, RY = 38, RXC = 108;
+const A = 590, B = 912, Ac = 1300, Bc = 1700, Ar = 2425, Br = 2098;
+const UC = {
+  "01": { n: "Registrarse como\nproductor", x: A, y: 365, s: "P" },
+  "05": { n: "Gestionar perfil", x: A, y: 462, s: "I" },
+  "06": { n: "Publicar producto", x: A, y: 600, s: "I" },
+  "07": { n: "Gestionar inventario", x: B, y: 600, s: "I" },
+  "08": { n: "Actualizar producto", x: A, y: 695, s: "I" },
+  "09": { n: "Registrar información\nde trazabilidad", x: A, y: 790, s: "I" },
+  "24": { n: "Ver pedidos recibidos", x: A, y: 1165, s: "I" },
+  "25": { n: "Confirmar pedido", x: B, y: 1120, s: "I" },
+  "26": { n: "Rechazar pedido", x: B, y: 1220, s: "I" },
+  "28": { n: "Gestionar recepción\nde pagos", x: A, y: 1295, s: "I" },
+  "29": { n: "Consultar estadísticas\nde ventas", x: A, y: 1405, s: "I" },
+  "30": { n: "Exportar reporte\nde ventas", x: B, y: 1405, s: "I" },
+
+  "03": { n: "Iniciar sesión", x: 1215, y: 375, s: "I", c: 1 },
+  "04": { n: "Recuperar contraseña", x: 1785, y: 375, s: "I", c: 1 },
+  "35": { n: "Recibir notificaciones", x: 1378, y: 480, s: "I", c: 1 },
+  "36": { n: "Gestionar soporte\ny consultas", x: 1622, y: 480, s: "I", c: 1 },
+
+  "20": { n: "Calificar consumidor", x: Ac, y: 870, s: "I", c: 1 },
+  "21": { n: "Responder reseña", x: Ac, y: 960, s: "I", c: 1 },
+  "23": { n: "Responder mensaje\nde consumidor", x: Ac, y: 1050, s: "I", c: 1 },
+  "18": { n: "Calificar producto", x: Bc, y: 870, s: "I", c: 1 },
+  "19": { n: "Calificar productor", x: Bc, y: 960, s: "I", c: 1 },
+  "22": { n: "Contactar al productor", x: Bc, y: 1050, s: "I", c: 1 },
+
+  "02": { n: "Registrarse como\nconsumidor", x: Ar, y: 365, s: "I" },
+  "10": { n: "Explorar catálogo", x: Ar, y: 485, s: "I" },
+  "11": { n: "Ver detalle\ndel producto", x: Br, y: 485, s: "I" },
+  "12": { n: "Consultar trazabilidad\ndel producto", x: Ar, y: 595, s: "I" },
+
+  "17": { n: "Realizar seguimiento\nde pedido", x: Ar, y: 1112, s: "I" },
+  "13": { n: "Gestionar carrito", x: Ar, y: 1210, s: "I" },
+  "15": { n: "Realizar compra", x: Ar, y: 1335, s: "I" },
+  "16": { n: "Realizar pago", x: Ar, y: 1455, s: "P" },
+  "14": { n: "Gestionar dirección y\nhorario de entrega", x: Br, y: 1335, s: "I" },
+
+  "27": { n: "Entregar productos al\nproveedor logístico", x: 560, y: 1645, s: "I" },
+  "31": { n: "Gestionar órdenes\nde entrega", x: 780, y: 1820, s: "P" },
+  "32": { n: "Consultar detalles\nde la orden", x: 1240, y: 1820, s: "P" },
+  "33": { n: "Actualizar estado\ndel envío", x: 780, y: 2050, s: "P" },
+  "34": { n: "Registrar recogida\no entrega", x: 1240, y: 2050, s: "P" },
+
+  "37": { n: "Gestionar usuarios", x: Ar, y: 1630, s: "I" },
+  "40": { n: "Aprobar productos\nnuevos", x: Ar, y: 1730, s: "I" },
+  "41": { n: "Administrar productos\nreportados", x: Ar, y: 1830, s: "I" },
+  "42": { n: "Resolver disputas", x: Ar, y: 1930, s: "P" },
+  "43": { n: "Supervisar\ntransacciones", x: Ar, y: 2030, s: "I" },
+  "45": { n: "Administrar configuración\ndel sistema", x: Ar, y: 2130, s: "P" },
+  "39": { n: "Notificar usuarios", x: Br - 20, y: 1630, s: "I" },
+  "38": { n: "Suspender cuenta", x: Br - 20, y: 1760, s: "I" },
+  "44": { n: "Generar reportes\nestadísticos", x: Br - 20, y: 2030, s: "I" }
+};
+for (const k in UC) { UC[k].rx = UC[k].c ? RXC : RX; UC[k].ry = RY; }
+
+// ---------- Actores ----------
+const ACT = {
+  prod: { n: ["Productor"], x: 150, y: 950 },
+  cons: { n: ["Consumidor"], x: 2850, y: 950 },
+  log:  { n: ["Proveedor", "logístico"], x: 150, y: 1960 },
+  adm:  { n: ["Administrador"], x: 2850, y: 1880 },
+  pas:  { n: ["Pasarela de pago"], st: "«sistema externo»", x: 2850, y: 1455, ext: true },
+  usr:  { n: ["Usuario registrado"], st: "(actor abstracto)", x: 1500, y: 160, abs: true }
+};
+
+// geometría
+function ellEdge(u, tx, ty) {
+  const dx = tx - u.x, dy = ty - u.y;
+  const t = 1 / Math.sqrt((dx / u.rx) ** 2 + (dy / u.ry) ** 2);
+  return [u.x + dx * t, u.y + dy * t];
+}
+function actAnchor(a, tx, ty) {
+  const cx = a.x, cy = a.y - 10;
+  const dx = tx - cx, dy = ty - cy, d = Math.hypot(dx, dy), r = 34;
+  return [cx + dx / d * r, cy + dy / d * r];
+}
+
+// ---------- Asociaciones ----------
+const lines = el("g", {});
+const ASSOC = {
+  prod: ["01", "05", "06", "07", "08", "09", "24", "28", "29", "20", "21", "23", "27"],
+  cons: ["02", "10", "12", "18", "19", "22", "17", "13", "15", "16"],
+  log:  ["27", "31", "33"],
+  adm:  ["37", "40", "41", "42", "43", "45"],
+  pas:  ["16"],
+  usr:  ["03", "04", "35", "36"]
+};
+for (const a in ASSOC) {
+  for (const id of ASSOC[a]) {
+    const u = UC[id], ac = ACT[a];
+    if (a === "prod" && id === "27") {
+      const bx = 255, [ex, ey] = ellEdge(u, bx, u.y);
+      const [sx, sy] = actAnchor(ac, bx, ac.y + 80);
+      el("polyline", { points: `${sx},${sy} ${bx},${ac.y + 80} ${bx},${u.y} ${ex},${ey}`, fill: "none", stroke: "#3a4350", "stroke-width": 1.5 }, lines);
+      continue;
+    }
+    if (a === "prod" && id === "27") {
+      const bx = 255, [ex, ey] = ellEdge(u, bx, u.y);
+      const [sx, sy] = actAnchor(ac, bx, ac.y + 80);
+      el("polyline", { points: `${sx},${sy} ${bx},${ac.y + 80} ${bx},${u.y} ${ex},${ey}`, fill: "none", stroke: "#3a4350", "stroke-width": 1.5 }, lines);
+      continue;
+    }
+    const [x1, y1] = actAnchor(ac, u.x, u.y);
+    const [x2, y2] = ellEdge(u, x1, y1);
+    el("line", { x1, y1, x2, y2, stroke: a === "pas" ? "#6b7280" : "#3a4350", "stroke-width": 1.5 }, lines);
+  }
+}
+
+// ---------- include / extend ----------
+const REL = [
+  ["06", "07", "include"],
+  ["15", "13", "include", { dx: 12, dy: 0, anchor: "start" }],
+  ["15", "14", "include"],
+  ["15", "16", "include", { dx: 12, dy: 0, anchor: "start" }],
+  ["31", "32", "include"],
+  ["33", "34", "include"],
+  ["37", "39", "include"],
+  ["11", "10", "extend"],
+  ["25", "24", "extend", { dy: -6 }],
+  ["26", "24", "extend", { dy: 14 }],
+  ["30", "29", "extend"],
+  ["38", "37", "extend", { dx: -8, dy: 4 }],
+  ["44", "43", "extend"]
+];
+const rels = el("g", {});
+for (const [f, t, ty, o = {}] of REL) {
+  const a = UC[f], b = UC[t];
+  const [x1, y1] = ellEdge(a, b.x, b.y);
+  const [x2, y2] = ellEdge(b, a.x, a.y);
+  el("line", { x1, y1, x2, y2, stroke: "#333", "stroke-width": 1.6, "stroke-dasharray": "8 6", "marker-end": "url(#open)" }, rels);
+  const mx = (x1 + x2) / 2 + (o.dx || 0), my = (y1 + y2) / 2 + (o.dy || 0) - 6;
+  el("text", { x: mx, y: my, "font-size": 15, "font-style": "italic", "font-weight": 600, fill: ty === "include" ? "#1f4e8c" : "#8a3b12", "text-anchor": o.anchor || "middle", class: "halo" }, rels, `«${ty}»`);
+}
+
+// ---------- Nota para CU-35 ----------
+(function () {
+  const nx = 1150, ny = 575, nw = 700, nh = 150, f = 22;
+  const u = UC["35"];
+  el("line", { x1: 1300, y1: ny, x2: u.x - 20, y2: u.y + u.ry - 2, stroke: "#6b7280", "stroke-width": 1.4, "stroke-dasharray": "4 4" });
+  el("path", { d: `M${nx} ${ny} L${nx + nw - f} ${ny} L${nx + nw} ${ny + f} L${nx + nw} ${ny + nh} L${nx} ${ny + nh} Z`, fill: "#fffbe6", stroke: "#a68a1f", "stroke-width": 1.4 });
+  el("path", { d: `M${nx + nw - f} ${ny} L${nx + nw - f} ${ny + f} L${nx + nw} ${ny + f}`, fill: "none", stroke: "#a68a1f", "stroke-width": 1.4 });
+  const T = [
+    ["CU-35 Recibir notificaciones es extendido («extend») por:", 700],
+    ["CU-15, CU-17, CU-22, CU-23, CU-24, CU-28 y CU-31", 400],
+    ["cuando ocurre un evento notificable: nuevo pedido, pago,", 400],
+    ["cambio de estado del envío o mensaje nuevo.", 400],
+    ["(Se indica aquí para no cruzar flechas por todo el diagrama.)", 400]
+  ];
+  T.forEach(([s, w], i) => el("text", { x: nx + 16, y: ny + 28 + i * 25, "font-size": i === 4 ? 14 : 16, "font-weight": w, "font-style": i === 4 ? "italic" : "normal", fill: "#4a3f12" }, null, s));
+})();
+
+// ---------- Dibujar casos de uso ----------
+const ucg = el("g", {});
+for (const id in UC) {
+  const u = UC[id], st = ST[u.s];
+  el("ellipse", { cx: u.x, cy: u.y, rx: u.rx, ry: u.ry, fill: st.fill, stroke: st.stroke, "stroke-width": 2 }, ucg);
+  const lines = u.n.split("\n");
+  const total = lines.length + 1, lh = 16.5;
+  let y0 = u.y - (total - 1) * lh / 2 + 5;
+  el("text", { x: u.x, y: y0, "font-size": 12.5, "font-weight": 700, fill: st.stroke, "text-anchor": "middle" }, ucg, "CU-" + id);
+  lines.forEach((s, i) => el("text", { x: u.x, y: y0 + (i + 1) * lh, "font-size": 15, fill: "#1d2733", "text-anchor": "middle" }, ucg, s));
+}
+
+// ---------- Dibujar actores ----------
+function stick(x, y, color, scale = 1, parent) {
+  const g = el("g", { transform: `translate(${x},${y}) scale(${scale})`, stroke: color, "stroke-width": 2.6, fill: "none", "stroke-linecap": "round" }, parent);
+  el("circle", { cx: 0, cy: -46, r: 13, fill: "#fff" }, g);
+  el("line", { x1: 0, y1: -33, x2: 0, y2: 4 }, g);
+  el("line", { x1: -24, y1: -20, x2: 24, y2: -20 }, g);
+  el("line", { x1: 0, y1: 4, x2: -18, y2: 34 }, g);
+  el("line", { x1: 0, y1: 4, x2: 18, y2: 34 }, g);
+  return g;
+}
+for (const k in ACT) {
+  const a = ACT[k];
+  const color = a.ext ? "#6b7280" : "#1d2733";
+  if (a.abs) {
+    stick(a.x - 150, a.y + 10, color, 0.9);
+    a.n.forEach((s, i) => el("text", { x: a.x - 118, y: a.y - 22 + i * 24, "font-size": 20, "font-weight": 700, "font-style": "italic", fill: color }, null, s));
+    el("text", { x: a.x - 118, y: a.y + 2, "font-size": 15, fill: "#6b7280" }, null, a.st);
+    a.x = a.x - 150; a.y = a.y + 10; // ancla de líneas = figura
+    continue;
+  }
+  stick(a.x, a.y, color, 1);
+  let ty = a.y + 60;
+  if (a.st) { el("text", { x: a.x, y: ty, "font-size": 14, fill: "#6b7280", "text-anchor": "middle" }, null, a.st); ty += 22; }
+  a.n.forEach((s, i) => el("text", { x: a.x, y: ty + i * 22, "font-size": 20, "font-weight": 700, fill: color, "text-anchor": "middle" }, null, s));
+}
+
+// ---------- Recuadro: generalización de actores ----------
+(function () {
+  const x = 2180, y = 18, w = 790, h = 232;
+  el("rect", { x, y, width: w, height: h, rx: 10, fill: "#f7f8fa", stroke: "#9aa3ad", "stroke-width": 1.4 });
+  el("text", { x: x + 14, y: y + 26, "font-size": 16, "font-weight": 700, fill: "#374151" }, null, "Generalización de actores");
+  const top = [x + w / 2, y + 62];
+  el("text", { x: top[0], y: top[1], "font-size": 17, "font-weight": 700, "font-style": "italic", fill: "#1d2733", "text-anchor": "middle" }, null, "Usuario registrado");
+  const kids = ["Productor", "Consumidor", "Proveedor logístico", "Administrador"];
+  const join = [top[0], y + 110];
+  el("line", { x1: join[0], y1: join[1], x2: top[0], y2: top[1] + 12, stroke: "#333", "stroke-width": 1.6, "marker-end": "url(#tri)" });
+  kids.forEach((k, i) => {
+    const kx = x + 105 + i * 193, ky = y + 190;
+    el("polyline", { points: `${kx},${ky - 22} ${kx},${join[1]} ${join[0]},${join[1]}`, fill: "none", stroke: "#333", "stroke-width": 1.6 });
+    el("rect", { x: kx - 88, y: ky - 22, width: 176, height: 34, rx: 6, fill: "#fff", stroke: "#9aa3ad" });
+    el("text", { x: kx, y: ky, "font-size": 15.5, "font-weight": 600, fill: "#1d2733", "text-anchor": "middle" }, null, k);
+  });
+  el("text", { x: x + 14, y: y + h - 10, "font-size": 13, fill: "#6b7280" }, null, "Los cuatro actores heredan los casos de uso de «Usuario registrado» (CU-03, CU-04, CU-35, CU-36).");
+})();
+
+// ---------- Leyenda ----------
+(function () {
+  const y = 2290, x = 300;
+  el("rect", { x, y, width: 2390, height: 120, rx: 10, fill: "#f7f8fa", stroke: "#9aa3ad", "stroke-width": 1.4 });
+  el("text", { x: x + 18, y: y + 30, "font-size": 18, "font-weight": 700, fill: "#374151" }, null, "Leyenda");
+  let cx = x + 30; const ly = y + 78;
+  stick(cx + 10, ly + 8, "#1d2733", 0.55);
+  el("text", { x: cx + 32, y: ly + 6, "font-size": 16, fill: "#1d2733" }, null, "Actor"); cx += 120;
+  el("line", { x1: cx, y1: ly, x2: cx + 70, y2: ly, stroke: "#3a4350", "stroke-width": 1.5 });
+  el("text", { x: cx + 80, y: ly + 6, "font-size": 16, fill: "#1d2733" }, null, "Asociación"); cx += 200;
+  el("line", { x1: cx, y1: ly, x2: cx + 80, y2: ly, stroke: "#333", "stroke-width": 1.6, "stroke-dasharray": "8 6", "marker-end": "url(#open)" });
+  el("text", { x: cx + 92, y: ly + 6, "font-size": 16, fill: "#1d2733" }, null, "«include»: base → incluido (siempre)"); cx += 390;
+  el("line", { x1: cx, y1: ly, x2: cx + 80, y2: ly, stroke: "#333", "stroke-width": 1.6, "stroke-dasharray": "8 6", "marker-end": "url(#open)" });
+  el("text", { x: cx + 92, y: ly + 6, "font-size": 16, fill: "#1d2733" }, null, "«extend»: extensión → base (opcional)"); cx += 400;
+  el("line", { x1: cx, y1: ly, x2: cx + 70, y2: ly, stroke: "#333", "stroke-width": 1.6, "marker-end": "url(#tri)" });
+  el("text", { x: cx + 84, y: ly + 6, "font-size": 16, fill: "#1d2733" }, null, "Generalización"); cx += 230;
+  for (const k of ["I", "P", "L"]) {
+    el("ellipse", { cx: cx + 34, cy: ly, rx: 34, ry: 15, fill: ST[k].fill, stroke: ST[k].stroke, "stroke-width": 2 });
+    el("text", { x: cx + 78, y: ly + 6, "font-size": 16, fill: "#1d2733" }, null, ST[k].label);
+    cx += 200;
+  }
+  el("text", { x: x + 18, y: y + 112, "font-size": 13, fill: "#6b7280" }, null, "");
+})();
+</script>
+</body>
+</html>

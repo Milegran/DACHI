@@ -137,6 +137,29 @@ $pageTitle = 'Agregar un producto';
                         <textarea name="descripcion" id="prodDescripcion" rows="4" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="Cuenta qué es el producto, su origen y una característica importante. Mínimo 40 palabras, máximo 120."></textarea>
                         <p class="font-label-sm text-label-sm text-secondary mt-1 ml-1" id="prodDescripcionHelp"></p>
                     </div>
+                <div class="rounded-xl border border-outline-variant p-4 space-y-3" style="margin-top:12px;">
+                    <p class="font-label-md text-label-md text-on-surface-variant"><strong>De dónde viene</strong> <span class="font-normal">(opcional, ayuda al cliente a confiar)</span></p>
+                    <div>
+                        <label class="block text-sm mb-1" for="prodLugarOrigen">Lugar de origen</label>
+                        <input type="text" name="lugar_origen" id="prodLugarOrigen" maxlength="120" placeholder="Ej. Boquete, Chiriquí" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm mb-1" for="prodFechaCosecha">Fecha de cosecha</label>
+                            <input type="date" name="fecha_cosecha" id="prodFechaCosecha" max="<?= date('Y-m-d') ?>" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                        </div>
+                        <div>
+                            <label class="block text-sm mb-1" for="prodLote">Lote</label>
+                            <input type="text" name="lote" id="prodLote" maxlength="40" placeholder="Ej. L-2026-14" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1" for="prodMetodoCultivo">Cómo se cultiva</label>
+                        <select name="metodo_cultivo" id="prodMetodoCultivo" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white">
+                            <option value="">No especificar</option><option>Tradicional</option><option>Orgánico</option><option>Agroecológico</option><option>Hidropónico</option>
+                        </select>
+                    </div>
+                </div>
                 </div>
 
                 <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">

@@ -347,12 +347,17 @@ html.dark .pd-chip.is-on { background: #1f8a52; border-color: #1f8a52; }
 .pd-prod-foto { flex: none; width: 100%; height: auto; aspect-ratio: 4 / 3; overflow: hidden; min-height: 0; }
 .pd-prod-foto img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; object-fit: cover; object-position: center; display: block; }
 
-/* Validación de formularios: campo en rojo + mensaje exacto debajo */
-.dv-invalid, .dv-invalid:focus { border-color: #b42318 !important; box-shadow: 0 0 0 3px rgba(180,35,24,.16) !important; background-color: #fff6f5 !important; }
-.dv-msg { display: flex; align-items: flex-start; gap: 6px; margin: 6px 2px 0; font-size: 14px; line-height: 1.35; font-weight: 600; color: #b42318; }
-.dv-msg .material-symbols-outlined { font-size: 18px; flex: none; margin-top: 1px; }
-.dv-shake { animation: dvShake .28s; }
-@keyframes dvShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-html.dark .dv-invalid, html.dark .dv-invalid:focus { border-color: #ff8a80 !important; background-color: rgba(255,138,128,.08) !important; box-shadow: 0 0 0 3px rgba(255,138,128,.22) !important; }
-html.dark .dv-msg { color: #ffb4ab; }
-@media (prefers-reduced-motion: reduce) { .dv-shake { animation: none; } }
+
+/* Acciones sobre pedidos */
+.pd-pedido-acciones { margin-top: 16px; padding-top: 16px; border-top: 1px dashed color-mix(in srgb, var(--pd-tenue) 35%, transparent); display: grid; gap: 12px; }
+.pd-pedido-pregunta { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--pd-tinta); }
+.pd-pedido-pregunta .material-symbols-outlined { color: var(--pd-ambar); }
+.pd-acciones-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.pd-rechazo summary { list-style: none; cursor: pointer; }
+.pd-rechazo summary::-webkit-details-marker { display: none; }
+.pd-rechazo-form { display: grid; gap: 10px; margin-top: 10px; min-width: min(420px, 80vw); }
+.pd-rechazo-form textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #c9d1cb; border-radius: 12px; font: inherit; font-size: 16px; }
+.pd-respuesta { margin-top: 10px; padding: 10px 14px; border-left: 4px solid var(--pd-verde); background: color-mix(in srgb, var(--pd-verde) 8%, transparent); border-radius: 0 12px 12px 0; }
+.pd-respuesta b { display: flex; align-items: center; gap: 6px; color: var(--pd-verde); }
+.pd-respuesta p { margin: 4px 0 0; color: var(--pd-tinta); }
+.pd-rechazo-form select { width: 100%; padding: 12px 14px; border: 1.5px solid #c9d1cb; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }

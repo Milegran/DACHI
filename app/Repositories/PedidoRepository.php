@@ -131,6 +131,20 @@ class PedidoRepository
     /** Porcentaje de comision de DACHI sobre el monto de productos de cada pedido. */
     public const COMISION_PORCENTAJE = 5.00;
 
+    /** CU-45: comision configurada por el administrador (si no hay, la constante). */
+    public static function comisionVigente(mysqli $conn): float
+    {
+        try {
+            $r = $conn->query("SELECT valor FROM configuracion_sistema WHERE clave = 'comision_porcentaje'");
+            $f = $r ? $r->fetch_assoc() : null;
+            if ($f && is_numeric($f['valor']) && (float) $f['valor'] >= 0 && (float) $f['valor'] <= 30) {
+                return (float) $f['valor'];
+            }
+        } catch (Throwable $e) {
+        }
+        return self::COMISION_PORCENTAJE;
+    }
+
     /** Metodo de pago que se cobra al entregar (el resto se cobra al comprar). */
     private const METODO_EFECTIVO = 2;
 
@@ -143,7 +157,7 @@ class PedidoRepository
      */
     private function registrarPagoYComision(int $idPedido, float $montoProductos, int $idMetodoPago): void
     {
-        $porcentaje = self::COMISION_PORCENTAJE;
+        $porcentaje = self::comisionVigente($this->conn);
         $comision = round($montoProductos * $porcentaje / 100, 2);
         $logistica = 0.0;
         $total = round($montoProductos + $logistica, 2);

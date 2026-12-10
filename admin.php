@@ -62,6 +62,7 @@ $prefixesPedido = ['listar_pedidos', 'cambiar_estado_pedido',
 $prefixesCalificacion = ['listar_calificaciones', 'cambiar_estado_calificacion', 'crear_reporte', 'responder_comentario', 'suspender_usuario', 'resolver_reporte'];
 $prefixesPago = ['pagos_dashboard', 'pagos_reportes', 'pagos_ajax'];
 $prefixesReporte = ['reportes_dashboard'];
+$prefixesCentro = ['centro_control'];
 
 switch (true) {
     case in_array($accion, $prefixesPago):
@@ -84,6 +85,9 @@ switch (true) {
         break;
     case in_array($accion, $prefixesCalificacion):
         $controller = $app->crearAdminCalificacionController();
+        break;
+    case in_array($accion, $prefixesCentro):
+        $controller = $app->crearAdminCentroController();
         break;
     case in_array($accion, $prefixesReporte):
         $controller = $app->crearAdminReporteController();

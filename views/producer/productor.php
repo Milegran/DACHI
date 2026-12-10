@@ -28,6 +28,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $accion = (string) ($_GET['accion'] ?? 'tablero');
+if ($accion === 'exportar_ventas') {
+    $controller->exportarVentas($_GET);
+    $conn->close();
+    exit;
+}
 $producerVista = $accion;
 
 $vistas = [
@@ -37,6 +42,7 @@ $vistas = [
     'pedidos' => 'pedidos.php',
     'pagos' => 'pagos.php',
     'reclamos' => 'reclamos.php',
+    'mensajes' => 'mensajes.php',
 ];
 $vista = $vistas[$accion] ?? 'productor_tablero.php';
 require __DIR__ . '/' . $vista;

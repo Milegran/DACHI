@@ -54,6 +54,9 @@ class SeguimientoService
                     "nombre" => $item['nombre'],
                     "productor" => $item['productor'],
                     "cantidad" => (int) $item['cantidad'],
+                    "id_productor" => (int) $item['id_productor'],
+                    "calif_producto" => $item['calif_producto'] !== null ? (int) $item['calif_producto'] : null,
+                    "calif_productor" => $item['calif_productor'] !== null ? (int) $item['calif_productor'] : null,
                     "precio" => (float) $item['precio_unitario'],
                     "subtotal" => (float) $item['subtotal']
                 ];
@@ -66,6 +69,7 @@ class SeguimientoService
                 "total" => (float) $pedido['total_compra'],
                 "estado" => $estado,
                 "estado_label" => self::ESTADOS[$estado] ?? 'pendiente',
+                "entregado" => ($pedido['estado_detallado'] ?? '') === 'entregado',
                 "metodo_pago" => $pedido['metodo_pago'],
                 "fecha_entrega" => $pedido['fecha_entrega'],
                 "tarifa_envio" => (float) ($pedido['tarifa_envio'] ?? 0),
