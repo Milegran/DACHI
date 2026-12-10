@@ -181,8 +181,9 @@ $pageTitle = 'Mis pedidos';
                 </div>
 
                 <?php $det = (string) ($pedido['estado_detallado'] ?? ''); ?>
+                <div class="pd-pedido-acciones pd-pedido-factura"><button type="button" class="pd-btn pd-btn-claro" onclick="DachiFactura.abrir(<?= (int) $pedido['id'] ?>)"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Ver factura</button></div>
                 <?php if ($det === 'pendiente'): ?>
-                    <div class="pd-pedido-acciones">
+                    <div class="pd-pedido-acciones pd-pedido-respuesta">
                         <p class="pd-pedido-pregunta"><span class="material-symbols-outlined" aria-hidden="true">help</span>Este pedido espera tu respuesta: ¿puedes entregarlo?</p>
                         <div class="pd-acciones-fila">
                             <form method="post" action="productor.php">
@@ -203,7 +204,7 @@ $pageTitle = 'Mis pedidos';
                         </div>
                     </div>
                 <?php elseif ($det === 'en_preparacion'): ?>
-                    <div class="pd-pedido-acciones">
+                    <div class="pd-pedido-acciones pd-pedido-entrega">
                         <?php if (empty($pedido['fecha_entrega_logistica'])): ?>
                             <p class="pd-pedido-pregunta"><span class="material-symbols-outlined" aria-hidden="true">inventory</span>Cuando tengas el pedido listo, entrégalo al proveedor logístico y avísanos aquí.</p>
                             <form method="post" action="productor.php">

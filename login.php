@@ -211,7 +211,7 @@ if (isset($_SESSION['usuario'])) {
             </div>
 
             <div class="auth-footer">
-                <p>© 2024 DACHI. Cultivando confianza en Panamá.</p>
+                <p>© 2026 DACHI. Cultivando confianza en Panamá.</p>
             </div>
         </div>
     </section>

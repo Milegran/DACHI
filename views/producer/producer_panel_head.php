@@ -411,8 +411,11 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
     </style>
     <?= Csrf::head('../../') ?>
     <link href="../../css/dachi-fuente-catalogo.css?v=20261209" rel="stylesheet" />
-    <link href="../../css/dachi-productor.css?v=20261211d" rel="stylesheet" />
+    <link href="../../css/dachi-productor.css?v=20261212c" rel="stylesheet" />
     <link href="../../css/dachi-validar.css?v=20261211a" rel="stylesheet" />
     <script src="../../js/dachi-validar.js?v=20261211a"></script>
+    <link href="../../css/dachi-factura.css?v=1" rel="stylesheet" />
+    <script src="../../js/dachi-factura.js?v=1"></script>
+
     <?php require_once __DIR__ . '/../../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($contexto['usuario']['id'] ?? 0), '../../'); ?>
 </head>

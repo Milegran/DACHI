@@ -361,3 +361,18 @@ html.dark .pd-chip.is-on { background: #1f8a52; border-color: #1f8a52; }
 .pd-respuesta b { display: flex; align-items: center; gap: 6px; color: var(--pd-verde); }
 .pd-respuesta p { margin: 4px 0 0; color: var(--pd-tinta); }
 .pd-rechazo-form select { width: 100%; padding: 12px 14px; border: 1.5px solid #c9d1cb; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
+
+/* Acciones del pedido: alineadas dentro del ancho útil de la tarjeta. */
+.pd-pedido-acciones { padding-right: 22px; padding-left: 22px; }
+.pd-pedido-factura { display: flex; justify-content: flex-end; }
+.pd-pedido-factura .pd-btn { min-width: 180px; }
+.pd-pedido-entrega { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; }
+.pd-pedido-entrega .pd-pedido-pregunta { max-width: 70ch; line-height: 1.5; }
+.pd-pedido-entrega form { margin: 0; }
+.pd-pedido-entrega > .pd-pedido-pregunta:only-child { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .pd-pedido-acciones { padding-right: 16px; padding-left: 16px; }
+  .pd-pedido-factura .pd-btn { width: 100%; }
+  .pd-pedido-entrega { grid-template-columns: 1fr; gap: 12px; }
+  .pd-pedido-entrega form, .pd-pedido-entrega form .pd-btn { width: 100%; }
+}
