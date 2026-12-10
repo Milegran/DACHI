@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../../Validators/AuthValidator.php';
+
 if (!function_exists('urlImagen')) {
     require_once __DIR__ . '/../../Helpers/ImagenHelper.php';
 }
@@ -341,6 +343,9 @@ class AdminUsuarioService
         }
         if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
             return ['status' => 'error', 'message' => 'Correo electrónico inválido'];
+        }
+        if ($idRol === 4 && !(new AuthValidator())->contrasenaValida($password)) {
+            return ['status' => 'error', 'message' => 'La contraseña del administrador debe tener al menos 8 caracteres, mayúscula, minúscula, número y símbolo (!@#$%&*_-).'];
         }
 
         $check = $this->conn->prepare("SELECT id FROM usuarios WHERE correo = ?");

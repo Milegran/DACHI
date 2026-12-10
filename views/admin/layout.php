@@ -1077,9 +1077,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         <option value="2">Productor / Agricultor</option>
                         <option value="3">Logístico / Transportista</option>
                         <option value="1">Consumidor</option>
+                        <option value="4">Administrador</option>
                     </select>
                 </div>
             </div>
+            <p class="hidden rounded-xl bg-primary/5 px-4 py-3 text-sm text-on-surface-variant" id="createUserMfaHint">Esta cuenta deberá configurar el autenticador al iniciar sesión.</p>
             <div>
                 <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">
                     Contraseña <span class="text-error" id="passwordRequired">*</span>
@@ -1111,6 +1113,7 @@ function openCreateUserModal(defaultRol) {
     document.getElementById('createUserError').classList.add('hidden');
     document.getElementById('createUserSubmitBtn').textContent = 'CREAR USUARIO';
     document.getElementById('createUserRol').disabled = false;
+    document.getElementById('createUserMfaHint').classList.toggle('hidden', String(defaultRol || 2) !== '4');
     document.getElementById('createUserModal').classList.remove('hidden');
     document.getElementById('createUserModal').classList.add('flex');
 }
@@ -1132,9 +1135,14 @@ function openEditUserModal(data) {
     document.getElementById('createUserError').classList.add('hidden');
     document.getElementById('createUserSubmitBtn').textContent = 'GUARDAR CAMBIOS';
     document.getElementById('createUserRol').disabled = true;
+    document.getElementById('createUserMfaHint').classList.toggle('hidden', String(data.id_rol || 2) !== '4');
     document.getElementById('createUserModal').classList.remove('hidden');
     document.getElementById('createUserModal').classList.add('flex');
 }
+
+document.getElementById('createUserRol').addEventListener('change', function() {
+    document.getElementById('createUserMfaHint').classList.toggle('hidden', this.value !== '4');
+});
 
 function closeCreateUserModal() {
     document.getElementById('createUserModal').classList.add('hidden');
