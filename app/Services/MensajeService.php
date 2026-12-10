@@ -67,6 +67,62 @@ class MensajeService
         return ['status' => 'success', 'message' => 'Mensaje enviado. El productor te responderá aquí mismo.'];
     }
 
+    /**
+     * El consumidor escribe sobre uno de sus pedidos. El mensaje le llega al productor
+     * (seccion Mensajes) y se avisa a los administradores, que ven la conversacion y pueden
+     * escribirle a cualquiera de los dos. Si ya hay una conversacion de ese pedido se agrega a ella.
+     */
+    public function contactarPorPedido(int $idConsumer, int $idPedido, string $motivo, string $cuerpo): array
+    {
+        if ($e = $this->validarCuerpo($cuerpo)) {
+            return ['status' => 'error', 'message' => $e, 'campo' => 'cuerpo'];
+        }
+        $stmt = $this->conn->prepare(
+            "SELECT ped.id, MIN(p.id_usuario) AS id_productor
+             FROM pedidos ped
+             JOIN info_pedidos ip ON ip.id_pedidos = ped.id
+             JOIN productos p ON p.id = ip.id_productos
+             WHERE ped.id = ? AND ped.id_consumer = ?
+             GROUP BY ped.id"
+        );
+        $stmt->bind_param('ii', $idPedido, $idConsumer);
+        $stmt->execute();
+        $ped = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$ped || (int) $ped['id_productor'] <= 0) {
+            return ['status' => 'error', 'message' => 'No encontramos ese pedido en tu cuenta.'];
+        }
+        $idProductor = (int) $ped['id_productor'];
+        $cuerpo = trim($cuerpo);
+
+        $stmt = $this->conn->prepare("SELECT id FROM mensajes WHERE tipo = 'pedido' AND id_pedido = ? AND id_remitente = ? AND id_padre IS NULL LIMIT 1");
+        $stmt->bind_param('ii', $idPedido, $idConsumer);
+        $stmt->execute();
+        $existente = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($existente) {
+            return $this->responder($idConsumer, (int) $existente['id'], $cuerpo);
+        }
+
+        $motivo = trim($motivo);
+        $asunto = mb_substr('Pedido #' . $idPedido . ($motivo !== '' ? ': ' . $motivo : ''), 0, 120);
+        $stmt = $this->conn->prepare("INSERT INTO mensajes (tipo, id_remitente, id_destinatario, id_pedido, asunto, cuerpo) VALUES ('pedido', ?, ?, ?, ?, ?)");
+        $stmt->bind_param('iiiss', $idConsumer, $idProductor, $idPedido, $asunto, $cuerpo);
+        $stmt->execute();
+        $stmt->close();
+        $this->avisar($idProductor, 'mensaje_nuevo', $asunto, mb_substr($cuerpo, 0, 200), 'productor.php?accion=mensajes');
+        $this->avisarAdmins($asunto, $cuerpo);
+        return ['status' => 'success', 'message' => 'Mensaje enviado al productor. DACHI también lo recibió y te ayudará si hace falta.'];
+    }
+
+    private function avisarAdmins(string $titulo, string $cuerpo): void
+    {
+        try {
+            (new NotificacionRepository($this->conn))->insertarParaAdmins('soporte_nuevo', mb_substr($titulo, 0, 120), mb_substr($cuerpo, 0, 200), 'public/mensajes.php?ver=pedidos');
+        } catch (Throwable $e) {
+        }
+    }
+
     /** CU-36 */
     public function escribirSoporte(int $idUsuario, string $asunto, string $cuerpo): array
     {
@@ -93,7 +149,7 @@ class MensajeService
     }
 
     /** CU-23: responde dentro de un hilo del que el usuario forma parte. */
-    public function responder(int $idUsuario, int $idRaiz, string $cuerpo): array
+    public function responder(int $idUsuario, int $idRaiz, string $cuerpo, string $para = ''): array
     {
         if ($e = $this->validarCuerpo($cuerpo)) {
             return ['status' => 'error', 'message' => $e, 'campo' => 'cuerpo'];
@@ -106,14 +162,23 @@ class MensajeService
         if (!$raiz) {
             return ['status' => 'error', 'message' => 'No encontramos esa conversación.'];
         }
+        $esPedido = $raiz['tipo'] === 'pedido';
         $esSoporte = $raiz['tipo'] === 'soporte';
-        $admin = $esSoporte && $this->esAdmin($idUsuario);
+        $admin = ($esSoporte || $esPedido) && $this->esAdmin($idUsuario);
         $participa = (int) $raiz['id_remitente'] === $idUsuario || (int) ($raiz['id_destinatario'] ?? 0) === $idUsuario || $admin;
         if (!$participa) {
             return ['status' => 'error', 'message' => 'No puedes responder en esta conversación.'];
         }
         // Destinatario: la otra parte del hilo (en soporte, el equipo = NULL cuando escribe el usuario).
-        if ($esSoporte) {
+        if ($esPedido) {
+            $consumidor = (int) $raiz['id_remitente'];
+            $productor = (int) $raiz['id_destinatario'];
+            if ($admin) {
+                $dest = $para === 'productor' ? $productor : $consumidor;
+            } else {
+                $dest = $idUsuario === $consumidor ? $productor : $consumidor;
+            }
+        } elseif ($esSoporte) {
             $dest = $admin ? (int) $raiz['id_remitente'] : null;
         } else {
             $dest = (int) $raiz['id_remitente'] === $idUsuario ? (int) $raiz['id_destinatario'] : (int) $raiz['id_remitente'];
@@ -126,8 +191,11 @@ class MensajeService
         $stmt->bind_param('siiiiss', $tipo, $idUsuario, $dest, $idProducto, $idRaiz, $asunto, $cuerpo);
         $stmt->execute();
         $stmt->close();
+        if ($esPedido && !$admin) {
+            $this->avisarAdmins('Pedido: ' . mb_substr($asunto, 0, 100), $cuerpo);
+        }
         if ($dest !== null) {
-            $this->avisar($dest, 'mensaje_respuesta', 'Nueva respuesta: ' . mb_substr($asunto, 0, 80), mb_substr($cuerpo, 0, 200), $esSoporte ? 'public/mensajes.php' : ($this->esProductor($dest) ? 'productor.php?accion=mensajes' : 'public/mensajes.php'));
+            $this->avisar($dest, 'mensaje_respuesta', 'Nueva respuesta: ' . mb_substr($asunto, 0, 80), mb_substr($cuerpo, 0, 200), ($esSoporte || !$this->esProductor($dest)) ? 'public/mensajes.php' : ($this->esProductor($dest) ? 'productor.php?accion=mensajes' : 'public/mensajes.php'));
         }
         return ['status' => 'success', 'message' => 'Respuesta enviada.'];
     }
@@ -149,14 +217,16 @@ class MensajeService
     public function hilos(int $idUsuario, string $filtro = 'todos'): array
     {
         $admin = $this->esAdmin($idUsuario);
-        $sql = "SELECT m.id, m.tipo, m.asunto, m.cuerpo, m.creado_en, m.id_remitente, m.id_destinatario, m.id_producto,
+        $sql = "SELECT m.id, m.tipo, m.asunto, m.cuerpo, m.creado_en, m.id_remitente, m.id_destinatario, m.id_producto, m.id_pedido, r.id_rol AS rol_remitente,
                        CONCAT(r.nombre, ' ', r.apellido) AS remitente, pr.nombre AS producto
                 FROM mensajes m
                 JOIN usuarios r ON r.id = m.id_remitente
                 LEFT JOIN productos pr ON pr.id = m.id_producto
-                WHERE m.id_padre IS NULL AND (m.id_remitente = ? OR m.id_destinatario = ?" . ($admin ? " OR m.tipo = 'soporte'" : '') . ")";
+                WHERE m.id_padre IS NULL AND (m.id_remitente = ? OR m.id_destinatario = ?" . ($admin ? " OR m.tipo IN ('soporte','pedido')" : '') . ")";
         if ($filtro === 'soporte') {
             $sql .= " AND m.tipo = 'soporte'";
+        } elseif ($filtro === 'pedidos') {
+            $sql .= " AND m.tipo = 'pedido'";
         } elseif ($filtro === 'consultas') {
             $sql .= " AND m.tipo = 'consulta'";
         }
@@ -168,7 +238,7 @@ class MensajeService
         $stmt->close();
 
         $stmtR = $this->conn->prepare(
-            "SELECT m.id, m.cuerpo, m.creado_en, m.id_remitente, m.leido, CONCAT(u.nombre, ' ', u.apellido) AS remitente
+            "SELECT m.id, m.cuerpo, m.creado_en, m.id_remitente, m.leido, u.id_rol AS rol_remitente, CONCAT(u.nombre, ' ', u.apellido) AS remitente
              FROM mensajes m JOIN usuarios u ON u.id = m.id_remitente WHERE m.id_padre = ? ORDER BY m.id ASC"
         );
         foreach ($hilos as &$h) {
@@ -177,6 +247,7 @@ class MensajeService
             $stmtR->execute();
             $h['respuestas'] = $stmtR->get_result()->fetch_all(MYSQLI_ASSOC);
             $h['sin_leer'] = $this->contarSinLeer($h, $idUsuario);
+            $h['es_admin'] = $admin;
         }
         unset($h);
         $stmtR->close();

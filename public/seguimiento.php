@@ -140,6 +140,7 @@ function valorDireccion(?array $direccion, string $campo): string
                         Explorar productos
                     </a>
                 </div>
+                <?php $ayudaRol = 'consumidor'; $ayudaApi = 'api/mensajes.php'; $ayudaMensajes = 'mensajes.php?ver=soporte'; require __DIR__ . '/../views/shared/ayuda_pedidos.php'; ?>
             </section>
 
             <aside class="border border-outline-variant/70 rounded-lg p-6 bg-surface-container-lowest dark-surface dark-border lg:sticky lg:top-24">
@@ -211,6 +212,47 @@ function valorDireccion(?array $direccion, string $campo): string
             <button class="mt-5 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white" id="calificarEnviar" type="submit">Enviar calificación</button>
         </form>
     </div>
+    <div class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayudaTitulo">
+        <form class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark-surface" id="ayudaForm" novalidate>
+            <div class="flex items-start justify-between gap-3">
+                <h2 class="font-serif text-xl font-semibold dark-text" id="ayudaTitulo">Escribir sobre el pedido</h2>
+                <button type="button" class="text-2xl leading-none" id="ayudaCerrar" aria-label="Cerrar">&times;</button>
+            </div>
+            <p class="mt-1 text-sm text-on-surface-variant dark-muted">Tu mensaje le llega al productor y también al equipo de DACHI, que puede ayudarte si hace falta. Verás las respuestas en <a class="font-bold text-primary underline" href="mensajes.php?ver=pedidos">Mensajes</a>.</p>
+            <label class="mt-4 block text-sm font-bold dark-text" for="ayudaMotivo">¿Sobre qué es?</label>
+            <select class="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2" id="ayudaMotivo">
+                <option>Duda sobre mi pedido</option><option>Retraso en la entrega</option><option>Producto en mal estado o distinto</option><option>Cambio de dirección o de fecha</option><option>Otro tema</option>
+            </select>
+            <label class="mt-4 block text-sm font-bold dark-text" for="ayudaCuerpo">Tu mensaje</label>
+            <textarea class="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2" id="ayudaCuerpo" rows="4" maxlength="1000" placeholder="Cuéntanos qué pasó"></textarea>
+            <p class="mt-2 hidden text-sm font-bold text-primary" id="ayudaOk" role="status"></p>
+            <button class="mt-5 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white" id="ayudaEnviar" type="submit">Enviar mensaje</button>
+        </form>
+    </div>
+    <script>
+    (function () {
+        var modal = document.getElementById('ayudaModal'), form = document.getElementById('ayudaForm'), cuerpo = document.getElementById('ayudaCuerpo'), ok = document.getElementById('ayudaOk'), idPedido = 0;
+        DachiValidar.campo(cuerpo, { etiqueta: 'tu mensaje', vacio: 'Escribe tu mensaje (mínimo 3 letras).', minLen: 3, maxLen: 1000 });
+        window.abrirAyudaPedido = function (id) {
+            idPedido = id; cuerpo.value = ''; ok.classList.add('hidden');
+            document.getElementById('ayudaTitulo').textContent = 'Escribir sobre el pedido #' + id;
+            modal.classList.remove('hidden'); modal.classList.add('flex'); cuerpo.focus();
+        };
+        function cerrar() { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        document.getElementById('ayudaCerrar').addEventListener('click', cerrar);
+        modal.addEventListener('click', function (e) { if (e.target === modal) cerrar(); });
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!DachiValidar.revisarTodo(form)) return;
+            fetch('api/mensajes.php', { method: 'POST', body: new URLSearchParams({ accion: 'contactar_pedido', id_pedido: idPedido, motivo: document.getElementById('ayudaMotivo').value, cuerpo: cuerpo.value.trim() }) })
+                .then(function (r) { return r.json().catch(function () { return null; }); })
+                .then(function (d) {
+                    if (d && d.status === 'success') { ok.textContent = d.message; ok.classList.remove('hidden'); cuerpo.value = ''; setTimeout(cerrar, 2200); }
+                    else { DachiValidar.error(cuerpo, (d && d.message) || 'No pudimos enviar. Intenta de nuevo.'); }
+                });
+        });
+    })();
+    </script>
     <script>DachiValidar.campo('calificarComentario', { etiqueta: 'el comentario', requerido: false, maxLen: 250 });</script>
 
     <footer class="mt-auto border-t border-outline-variant/70 bg-surface-container-highest/50 dark-surface dark-border">
@@ -338,6 +380,7 @@ function valorDireccion(?array $direccion, string $campo): string
                             ${pedido.items.map(item => `<div class="text-sm"><div class="flex items-start justify-between gap-4"><span class="dark-text"><strong>${item.cantidad}x</strong> ${escapar(item.nombre)}</span><span class="font-semibold dark-text">${dinero(item.subtotal)}</span></div>${pedido.entregado ? renderOpiniones(pedido, item) : ''}</div>`).join('')}
                         </div>
                         <button type="button" class="mt-5 inline-flex items-center gap-2 rounded-full border border-primary/40 px-4 py-2 text-sm font-bold text-primary dark:text-primary-fixed hover:bg-primary/10" onclick="DachiFactura.abrir(${pedido.id})"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>Ver factura</button>
+                        <button type="button" class="mt-5 ml-2 inline-flex items-center gap-2 rounded-full border border-primary/40 px-4 py-2 text-sm font-bold text-primary dark:text-primary-fixed hover:bg-primary/10" onclick="abrirAyudaPedido(${pedido.id})"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>Escribir al productor</button>
                         <div class="order-delivery-meta mt-5 pt-5 border-t grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-on-surface-variant dark-muted">
                             <p><strong class="dark-text">Pago:</strong> ${escapar(pedido.metodo_pago)}</p>
                             <p><strong class="dark-text">Repartidor:</strong> ${pedido.repartidor ? escapar(pedido.repartidor) : 'Por asignar'}</p>

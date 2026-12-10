@@ -290,7 +290,7 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                         </button>
                         <div class="hidden mt-4 rounded-lg border border-outline-variant p-4" id="reauthDireccion">
                             <label class="block text-sm font-semibold dark-text" for="dirContrasena">Por tu seguridad, confirma tu contraseña</label>
-                            <input autocomplete="current-password" class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirContrasena" type="password" />
+                            <input autocomplete="new-password" class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirContrasena" type="password" />
                             <button class="w-full h-11 mt-3 bg-primary text-white rounded-lg font-bold" id="verificarContrasenaDireccion" type="button">Verificar y guardar dirección</button>
                         </div>
                     </form>

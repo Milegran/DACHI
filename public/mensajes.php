@@ -11,7 +11,7 @@ if (!isset($_SESSION['usuario'])) {
 $idUsuarioMsg = (int) $_SESSION['usuario']['id'];
 $rol = strtolower(trim($_SESSION['usuario']['nom_rol'] ?? ''));
 $volver = $rol === 'administrador' || $rol === 'admin' ? '../admin.php' : ($rol === 'productor' ? '../views/producer/productor.php' : '../panel.php');
-$filtro = in_array($_GET['ver'] ?? '', ['soporte', 'consultas'], true) ? $_GET['ver'] : 'todos';
+$filtro = in_array($_GET['ver'] ?? '', ['soporte', 'consultas', 'pedidos'], true) ? $_GET['ver'] : 'todos';
 $hilos = (new MensajeService($conn))->hilos($idUsuarioMsg, $filtro);
 $conn->close();
 $apiMensajes = 'api/mensajes.php';
@@ -49,6 +49,7 @@ $ajustes = isset($_COOKIE['dachi_ajustes']) ? json_decode($_COOKIE['dachi_ajuste
     <nav class="filtros" aria-label="Filtrar">
         <a href="mensajes.php" class="<?= $filtro === 'todos' ? 'on' : '' ?>">Todos</a>
         <a href="mensajes.php?ver=consultas" class="<?= $filtro === 'consultas' ? 'on' : '' ?>">Productores</a>
+        <a href="mensajes.php?ver=pedidos" class="<?= $filtro === 'pedidos' ? 'on' : '' ?>">Pedidos</a>
         <a href="mensajes.php?ver=soporte" class="<?= $filtro === 'soporte' ? 'on' : '' ?>">Soporte</a>
     </nav>
     <?php require __DIR__ . '/../views/shared/mensajes_hilos.php'; ?>

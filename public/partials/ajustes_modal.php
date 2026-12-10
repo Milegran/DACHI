@@ -186,7 +186,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                             <p><?= $passCambiada ? 'La cambiaste por &uacute;ltima vez el ' . $e($passCambiada) . '.' : 'Usa una contrase&ntilde;a que no utilices en otros sitios.' ?></p>
                         </div>
                         <label class="cfg-field"><span>Contrase&ntilde;a actual</span>
-                            <span class="cfg-pass"><input autocomplete="current-password" id="cfgPassActual" required type="password" /><button aria-label="Mostrar contrase&ntilde;a" class="cfg-eye" type="button"><span class="material-symbols-outlined">visibility</span></button></span>
+                            <span class="cfg-pass"><input autocomplete="new-password" id="cfgPassActual" required type="password" /><button aria-label="Mostrar contrase&ntilde;a" class="cfg-eye" type="button"><span class="material-symbols-outlined">visibility</span></button></span>
                         </label>
                         <div class="cfg-grid-2">
                             <label class="cfg-field"><span>Nueva contrase&ntilde;a</span>
@@ -284,7 +284,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <div class="cfg-panel" data-panel="pagos" hidden role="tabpanel">
                         <div class="cfg-card" id="cdReauth" hidden>
                             <div class="cfg-card-head"><h3>Confirma tu contrase&ntilde;a</h3><p>Por tu seguridad, ingr&eacute;sala de nuevo para continuar.</p></div>
-                            <label class="cfg-field"><span>Contrase&ntilde;a</span><input autocomplete="current-password" id="cdReauthPass" type="password" /></label>
+                            <label class="cfg-field"><span>Contrase&ntilde;a</span><input autocomplete="new-password" id="cdReauthPass" type="password" /></label>
                             <div class="cfg-actions"><p class="cfg-msg" id="cdReauthMsg" role="status"></p><button class="cfg-btn" id="cdReauthOk" type="button">Confirmar</button></div>
                         </div>
 

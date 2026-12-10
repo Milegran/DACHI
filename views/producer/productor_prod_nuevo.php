@@ -101,7 +101,7 @@ $pageTitle = 'Agregar un producto';
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
             <div class="lg:col-span-8 flex flex-col gap-gutter">
-                <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
+                <div data-paso="1" class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
                     <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">1. ¿Qué vendes?</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-stack-md">
                         <div class="space-y-stack-md">
@@ -162,7 +162,7 @@ $pageTitle = 'Agregar un producto';
                 </div>
                 </div>
 
-                <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
+                <div data-paso="2" class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
                     <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">2. Precio y cantidad</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-stack-md">
                         <div class="space-y-stack-md">
@@ -228,7 +228,7 @@ $pageTitle = 'Agregar un producto';
                     </div>
                 </div>
 
-                <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6 lg:hidden">
+                <div data-paso="3" class="bg-surface-lowest border border-outline-variant rounded-xl p-6 lg:hidden">
                     <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">3. Fotos del producto</h3>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Fotos del producto</label>
                     <label for="imagenesFotos" class="fotos-drop-label w-full border-2 border-dashed border-outline-muted rounded-xl p-stack-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-primary-container/5 transition-colors group">
@@ -244,7 +244,7 @@ $pageTitle = 'Agregar un producto';
                     <p class="font-label-sm text-label-sm text-secondary mt-1 ml-1 fotos-help"></p>
                 </div>
 
-                <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
+                <div data-paso="3" class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
                     <label class="flex items-start gap-3 text-body-sm text-on-surface cursor-pointer">
                         <input type="checkbox" name="compromiso" value="1" id="compromiso" class="mt-1 h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary" required />
                         <span>Declaro que el producto que publico es de mi propia producción y cumple con las normas sanitarias.</span>
@@ -253,7 +253,9 @@ $pageTitle = 'Agregar un producto';
 
                 <div class="flex flex-col sm:flex-row items-center justify-end gap-3">
                     <a href="productor.php?accion=productos" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-outline-variant text-on-surface font-semibold text-center hover:bg-surface-container-low transition-all">Cancelar</a>
-                    <button type="submit" name="crear_producto" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-dark active:scale-[0.98]">
+                    <button type="button" id="btnAtras" onclick="irAPaso(pasoActual - 1)" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant px-6 py-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-all"><span class="material-symbols-outlined text-[20px]">arrow_back</span>Atrás</button>
+                    <button type="button" id="btnSiguiente" onclick="siguientePaso()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-dark active:scale-[0.98]">Siguiente<span class="material-symbols-outlined text-[20px]">arrow_forward</span></button>
+                    <button type="submit" id="btnGuardar" name="crear_producto" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-dark active:scale-[0.98]">
                         <span class="material-symbols-outlined text-[20px]">add</span>
                         Guardar producto
                     </button>
@@ -262,7 +264,7 @@ $pageTitle = 'Agregar un producto';
 
             <div class="lg:col-span-4 hidden lg:block">
                 <div class="sticky top-24 flex flex-col gap-gutter">
-                    <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
+                    <div data-paso="3" class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
                         <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">3. Fotos del producto</h3>
                         <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Fotos del producto</label>
                         <label for="imagenesFotos" class="fotos-drop-label w-full border-2 border-dashed border-outline-muted rounded-xl p-stack-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-primary-container/5 transition-colors group">
@@ -403,6 +405,15 @@ function setStepState(i, state) {
 }
 
 function updateStepper() {
+    for (let i = 0; i < 3; i++) {
+        setStepState(i, i < pasoActual - 1 ? 'done' : (i === pasoActual - 1 ? 'active' : 'upcoming'));
+    }
+    const f1 = document.getElementById('connector1Fill'), f2 = document.getElementById('connector2Fill');
+    if (f1) f1.style.width = pasoActual > 1 ? '100%' : '0%';
+    if (f2) f2.style.width = pasoActual > 2 ? '100%' : '0%';
+    return;
+}
+function updateStepperAnterior() {
     const nombre = (document.getElementById('prodNombre').value || '').trim();
     const descripcion = (document.getElementById('prodDescripcion').value || '').trim();
     const precio = parseFloat(document.getElementById('prodPrecio').value || '0');
@@ -916,7 +927,29 @@ function validarDescripcion() {
     return true;
 }
 
+let pasoActual = 1;
+function irAPaso(n) {
+    pasoActual = Math.max(1, Math.min(3, n));
+    document.querySelectorAll('[data-paso]').forEach(function (el) {
+        el.style.display = Number(el.dataset.paso) === pasoActual ? '' : 'none';
+    });
+    document.getElementById('btnAtras').classList.toggle('hidden', pasoActual === 1);
+    document.getElementById('btnSiguiente').classList.toggle('hidden', pasoActual === 3);
+    document.getElementById('btnGuardar').classList.toggle('hidden', pasoActual !== 3);
+    updateStepper();
+    const st = document.querySelector('.stepper');
+    if (st) { st.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+}
+function siguientePaso() {
+    if (pasoActual === 1) { validarNombre(); validarDescripcion(); }
+    let ok = true;
+    document.querySelectorAll('[data-paso="' + pasoActual + '"]').forEach(function (c) {
+        if (c.getClientRects().length && !DachiValidar.revisarTodo(c)) { ok = false; }
+    });
+    if (ok) { irAPaso(pasoActual + 1); }
+}
 function validarFormulario() {
+    if (pasoActual < 3) { siguientePaso(); return false; }
     validarNombre();
     validarDescripcion();
     const okCampos = DachiValidar.revisarTodo(document.querySelector('form.pd-form'));
@@ -937,6 +970,7 @@ function mostrarErrorFotos(msg) {
 }
 document.addEventListener('DOMContentLoaded', function () {
     const V = DachiValidar;
+    irAPaso(1);
     V.campo('prodCategoria', { requerido: false });
     V.campo('prodNombre', { tipo: 'letras', etiqueta: 'el nombre del producto', vacio: 'Escribe el nombre del producto. Ejemplo: Mango verde.', minLen: 3, maxLen: 20 });
     V.campo('prodDescripcion', { etiqueta: 'la descripción', vacio: 'Escribe la descripción: qué es el producto, su origen y una característica importante (mínimo 40 palabras).', palabras: [40, 120] });

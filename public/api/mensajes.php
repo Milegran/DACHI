@@ -1,6 +1,7 @@
 <?php
 // API de mensajes (JSON).
 //   POST accion=contactar_productor id_producto, asunto?, cuerpo          (consumidor)  CU-22
+//   POST accion=contactar_pedido    id_pedido, motivo?, cuerpo            (consumidor)  mensaje sobre un pedido
 //   POST accion=responder           id_hilo, cuerpo                       (participante) CU-23
 //   POST accion=soporte             asunto, cuerpo                        (cualquier usuario) CU-36
 //   POST accion=marcar_leido        id_hilo
@@ -25,8 +26,13 @@ switch ((string) ($_POST['accion'] ?? '')) {
             ? $svc->contactarProductor($id, (int) ($_POST['id_producto'] ?? 0), (string) ($_POST['asunto'] ?? ''), (string) ($_POST['cuerpo'] ?? ''))
             : ['status' => 'error', 'message' => 'Solo los consumidores pueden escribirle a un productor.'];
         break;
+    case 'contactar_pedido':
+        $r = $rol === 'consumidor'
+            ? $svc->contactarPorPedido($id, (int) ($_POST['id_pedido'] ?? 0), (string) ($_POST['motivo'] ?? ''), (string) ($_POST['cuerpo'] ?? ''))
+            : ['status' => 'error', 'message' => 'Solo el consumidor del pedido puede escribir desde aquí.'];
+        break;
     case 'responder':
-        $r = $svc->responder($id, (int) ($_POST['id_hilo'] ?? 0), (string) ($_POST['cuerpo'] ?? ''));
+        $r = $svc->responder($id, (int) ($_POST['id_hilo'] ?? 0), (string) ($_POST['cuerpo'] ?? ''), (string) ($_POST['para'] ?? ''));
         break;
     case 'soporte':
         $r = $svc->escribirSoporte($id, (string) ($_POST['asunto'] ?? ''), (string) ($_POST['cuerpo'] ?? ''));

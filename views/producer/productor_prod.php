@@ -261,7 +261,7 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                     <?php endif; ?>
                     <?php if ($desc > 0): ?>
                         <button type="button" class="pd-btn pd-btn-claro" onclick='openEditDiscountModal(<?= $pj ?>)'><span class="material-symbols-outlined">sell</span>Oferta</button>
-                        <button type="button" class="pd-btn pd-btn-claro" onclick='openQuitarOfertaConfirm(<?= $pj ?>)'><span class="material-symbols-outlined">sell_off</span>Quitar oferta</button>
+                        <button type="button" class="pd-btn pd-btn-claro" onclick='openQuitarOfertaConfirm(<?= $pj ?>)'><span class="material-symbols-outlined">money_off</span>Quitar oferta</button>
                     <?php else: ?>
                         <button type="button" class="pd-btn pd-btn-claro" onclick='openDiscountModal(<?= $pj ?>)'><span class="material-symbols-outlined">sell</span>Poner oferta</button>
                     <?php endif; ?>

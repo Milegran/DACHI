@@ -25,17 +25,21 @@ $mhEsc = static fn ($t) => htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8');
         <div class="mh-top">
             <h3><?= $mhEsc($h['asunto']) ?></h3>
             <span>
-                <span class="mh-tag"><?= $h['tipo'] === 'soporte' ? 'Soporte' : 'Consulta' ?></span>
+                <span class="mh-tag"><?= $h['tipo'] === 'soporte' ? 'Soporte' : ($h['tipo'] === 'pedido' ? 'Pedido #' . (int) $h['id_pedido'] : 'Consulta') ?></span>
                 <?php if ((int) $h['sin_leer'] > 0): ?><span class="mh-tag nuevo"><?= (int) $h['sin_leer'] ?> nuevo<?= $h['sin_leer'] > 1 ? 's' : '' ?></span><?php endif; ?>
             </span>
         </div>
         <?php if (!empty($h['producto'])): ?><p style="margin:4px 0 0;color:#5b655e;">Sobre: <?= $mhEsc($h['producto']) ?></p><?php endif; ?>
-        <div class="mh-msg <?= (int) $h['id_remitente'] === $idUsuarioMsg ? 'mio' : '' ?>"><small><?= (int) $h['id_remitente'] === $idUsuarioMsg ? 'Tú' : $mhEsc($h['remitente']) ?> · <?= $mhEsc($h['creado_en']) ?></small><p><?= $mhEsc($h['cuerpo']) ?></p></div>
+        <div class="mh-msg <?= (int) $h['id_remitente'] === $idUsuarioMsg ? 'mio' : '' ?>"><small><?= (int) $h['id_remitente'] === $idUsuarioMsg ? 'Tú' : ((int) ($h['rol_remitente'] ?? 0) === 4 ? 'Soporte DACHI' : $mhEsc($h['remitente']) . (($h['tipo'] ?? '') === 'pedido' ? ' (' . ((int) ($h['rol_remitente'] ?? 0) === 2 ? 'productor' : 'consumidor') . ')' : '')) ?> · <?= $mhEsc($h['creado_en']) ?></small><p><?= $mhEsc($h['cuerpo']) ?></p></div>
         <?php foreach ($h['respuestas'] as $r): ?>
-            <div class="mh-msg <?= (int) $r['id_remitente'] === $idUsuarioMsg ? 'mio' : '' ?>"><small><?= (int) $r['id_remitente'] === $idUsuarioMsg ? 'Tú' : $mhEsc($r['remitente']) ?> · <?= $mhEsc($r['creado_en']) ?></small><p><?= $mhEsc($r['cuerpo']) ?></p></div>
+            <div class="mh-msg <?= (int) $r['id_remitente'] === $idUsuarioMsg ? 'mio' : '' ?>"><small><?= (int) $r['id_remitente'] === $idUsuarioMsg ? 'Tú' : ((int) ($r['rol_remitente'] ?? 0) === 4 ? 'Soporte DACHI' : $mhEsc($r['remitente']) . (($h['tipo'] ?? '') === 'pedido' ? ' (' . ((int) ($r['rol_remitente'] ?? 0) === 2 ? 'productor' : 'consumidor') . ')' : '')) ?> · <?= $mhEsc($r['creado_en']) ?></small><p><?= $mhEsc($r['cuerpo']) ?></p></div>
         <?php endforeach; ?>
         <form class="mh-form js-mh-responder" data-hilo="<?= (int) $h['id'] ?>" novalidate>
             <label for="mhr<?= (int) $h['id'] ?>" style="font-weight:700;">Responder</label>
+            <?php if (!empty($h['es_admin']) && $h['tipo'] === 'pedido'): ?>
+                <label for="mhp<?= (int) $h['id'] ?>">Escribirle a</label>
+                <select id="mhp<?= (int) $h['id'] ?>" class="mh-para" style="padding:10px;border:1.5px solid #c9d1cb;border-radius:12px;font:inherit;"><option value="consumidor">El consumidor</option><option value="productor">El productor</option></select>
+            <?php endif; ?>
             <textarea id="mhr<?= (int) $h['id'] ?>" rows="2" maxlength="1000" placeholder="Escribe tu respuesta"></textarea>
             <button type="submit">Enviar</button>
         </form>
@@ -51,7 +55,7 @@ $mhEsc = static fn ($t) => htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8');
         f.addEventListener('submit', function (e) {
             e.preventDefault();
             if (!DachiValidar.revisarTodo(f)) return;
-            fetch(api, { method: 'POST', body: new URLSearchParams({ accion: 'responder', id_hilo: f.dataset.hilo, cuerpo: ta.value.trim() }) })
+            fetch(api, { method: 'POST', body: new URLSearchParams({ accion: 'responder', id_hilo: f.dataset.hilo, cuerpo: ta.value.trim(), para: (f.querySelector('.mh-para') || {}).value || '' }) })
                 .then(function (r) { return r.json().catch(function () { return null; }); })
                 .then(function (d) { if (d && d.status === 'success') location.reload(); else DachiValidar.error(ta, (d && d.message) || 'No pudimos enviar. Intenta de nuevo.'); });
         });

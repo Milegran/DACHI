@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>DACHI | Diagrama de clases</title>
+<style>
+  body{margin:0;background:#f6f8f6;font-family:Arial,Helvetica,sans-serif;color:#1a2a20}
+  h1{margin:18px 24px 0;font-size:22px;color:#0d4f2e}
+  p.sub{margin:4px 24px 12px;color:#5b655e;font-size:13px}
+  #wrap{overflow:auto;padding:0 12px 24px}
+  svg{background:#fff;border:1px solid #d5dbd6;border-radius:8px;display:block}
+  .cls rect.box{fill:#fff;stroke:#0d4f2e;stroke-width:1.4}
+  .cls rect.head{stroke:#0d4f2e;stroke-width:1.4}
+  .cls text{font-size:11.5px;fill:#1a2a20}
+  .cls text.name{font-size:13.5px;font-weight:700;text-anchor:middle}
+  .cls text.st{font-size:10px;font-style:italic;text-anchor:middle;fill:#46514a}
+  .lbl{font-size:11px;fill:#0d4f2e;font-style:italic}
+  .mul{font-size:11px;fill:#1a2a20;font-weight:700}
+  .leyenda text{font-size:11.5px}
+</style>
+</head>
+<body>
+<h1>DACHI · Diagrama de clases (modelo de dominio)</h1>
+<p class="sub">Clases del negocio con sus atributos y operaciones principales, y cómo se relacionan. Las clases coloreadas por actor: usuarios (verde), catálogo (ocre), compra y entrega (azul), comunicación (gris).</p>
+<div id="wrap"><svg id="dg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<script>
+var W = 270, LH = 16, HEAD = 34;
+var COL = { usr:['#dff1e1','#0d4f2e'], cat:['#f7e8c8','#8a5a10'], cmp:['#e6edf8','#2f4f86'], com:['#eceeed','#46514a'] };
+var C = {
+  Usuario:{g:'usr',x:820,y:20,st:'',a:['-id: int','-nombre: String','-apellido: String','-cedula: String','-correo: String','-contrasena: String','-telefono: String','-fotoPerfil: String','-estado: String'],m:['+iniciarSesion()','+cerrarSesion()','+recuperarContrasena()','+editarPerfil()','+configurarMFA()']},
+  Consumidor:{g:'usr',x:340,y:380,a:[],m:['+buscarProductos()','+agregarAlCarrito()','+realizarPedido()','+rastrearPedido()','+calificar()','+reportarProducto()','+contactarProductor()']},
+  Administrador:{g:'usr',x:1300,y:380,a:[],m:['+aprobarProducto()','+gestionarUsuarios()','+gestionarCategorias()','+moderarResenas()','+responderSoporte()','+configurarComision()']},
+  Productor:{g:'usr',x:1620,y:380,a:['-nombreNegocio: String','-tipoProductor: String','-descripcionNegocio: String','-ubicacionFinca: String','-pedidoMinimo: decimal'],m:['+registrarProducto()','+gestionarInventario()','+aplicarOferta()','+quitarOferta()','+confirmarPedido()','+rechazarPedido()','+entregarALogistica()']},
+  Logistico:{g:'usr',x:660,y:380,a:[],m:['+recogerPedido()','+actualizarEstado()','+confirmarEntrega()']},
+  Direccion:{g:'usr',x:20,y:380,a:['-provincia: String','-distrito: String','-corregimiento: String','-detalle: String','-referencia: String'],m:[]},
+  DatosBancarios:{g:'usr',x:20,y:640,a:['-banco: String','-tipoCuenta: String','-titular: String','-cuentaCifrada: String','-yappy: String','-tarjetaMarca: String','-tarjetaUltimos4: String','-tarjetaVence: String'],m:['+guardar()','+quitar()']},
+  Carrito:{g:'cmp',x:340,y:700,st:'(en sesión)',a:['-items: Map<Producto, cantidad>'],m:['+agregar()','+actualizar()','+eliminar()','+calcularTotal()','+validarMinimoPorDistancia()']},
+  Pedido:{g:'cmp',x:980,y:720,a:['-id: int','-fecha: date','-totalCompra: decimal','-estadoDetallado: Estado','-fechaLimiteEntrega: date','-fechaEstimadaEntrega: date','-motivoRechazo: String'],m:['+confirmar()','+rechazar()','+cambiarEstado()','+calcularFechas()']},
+  DetallePedido:{g:'cmp',x:1300,y:740,a:['-cantidad: int','-precioUnitario: decimal','-subtotal: decimal'],m:[]},
+  Producto:{g:'cat',x:1620,y:740,a:['-codigo: String','-nombre: String','-descripcion: String','-precio: decimal','-descuento: decimal','-cantidad: int','-unidadVendida: String','-estadoAprobacion: String','-lugarOrigen / lote: String'],m:['+aplicarDescuento()','+quitarDescuento()','+actualizarStock()']},
+  Categoria:{g:'cat',x:1940,y:740,a:['-nombre: String','-descripcion: String','-estado: String'],m:[]},
+  ImagenProducto:{g:'cat',x:1300,y:1130,a:['-ruta: String','-orden: int','-esPrincipal: bool'],m:[]},
+  Pago:{g:'cmp',x:980,y:1130,a:['-montoProductos: decimal','-porcentajeComision: decimal','-montoComision: decimal','-totalPagado: decimal','-estado: String'],m:['+registrar()','+reembolsar()']},
+  MetodoPago:{g:'cmp',x:980,y:1400,a:['-nombre: String  (Efectivo, Yappy, Transferencia)'],m:[]},
+  Entrega:{g:'cmp',x:660,y:800,a:['-tarifaEnvio: decimal','-evidencia: String','-estado: String'],m:['+asignar()','+confirmar()']},
+  TransferenciaProductor:{g:'cmp',x:660,y:1130,a:['-idProductor: int','-monto: decimal','-estado: String'],m:['+registrar()','+marcarTransferido()']},
+  Calificacion:{g:'com',x:1620,y:1130,a:['-idPedido: int','-tipo: producto | productor','-calificacion: 1..5','-comentario: String','-respuestaProductor: String'],m:['+responder()','+moderar()']},
+  ReporteProducto:{g:'com',x:1940,y:1130,a:['-motivo: String','-estado: String'],m:['+resolver()']},
+  Mensaje:{g:'com',x:340,y:20,a:['-tipo: consulta | soporte | pedido','-idPedido: int (opcional)','-asunto: String','-cuerpo: String','-leido: bool'],m:['+enviar()','+responder()']},
+  Notificacion:{g:'com',x:1300,y:20,a:['-tipo: String','-titulo: String','-mensaje: String','-leida: bool'],m:['+avisar()','+marcarLeida()']},
+  VentanaDespacho:{g:'cmp',x:980,y:380,a:['-diaSemana: int','-horaCorte: time','-diasPreparacion: int','-activa: bool'],m:['+proximaRecogida()']},
+  DistanciaEntrega:{g:'cmp',x:340,y:1000,st:'«utilidad»',a:['-zonas: provincia → zona'],m:['+nivel(origen, destino)','+minimo(nivel)','+diasTransito(nivel)']}
+};
+// relaciones: [tipo, de, a, etiqueta, mulDe, mulA]
+var R = [
+ ['gen','Consumidor','Usuario'],['gen','Administrador','Usuario'],['gen','Productor','Usuario'],['gen','Logistico','Usuario'],
+ ['comp','Consumidor','Direccion','tiene','1','0..1'],
+ ['comp','Consumidor','DatosBancarios','guarda','1','0..1'],
+ ['aso','Consumidor','Carrito','usa','1','1'],
+ ['aso','Consumidor','Pedido','realiza','1','0..*',0.68],
+ ['aso','Productor','Producto','publica','1','0..*'],
+ ['comp','Pedido','DetallePedido','se compone de','1','1..*'],
+ ['aso','DetallePedido','Producto','de','*','1'],
+ ['aso','Categoria','Producto','clasifica','1','0..*'],
+ ['comp','Producto','ImagenProducto','tiene','1','2..5'],
+ ['comp','Pedido','Pago','se paga con','1','1'],
+ ['aso','Pago','MetodoPago','usa','*','1'],
+ ['aso','Pedido','Entrega','se entrega en','1','0..1'],
+ ['aso','Logistico','Entrega','reparte','1','0..*',0.3],
+ ['aso','Pedido','TransferenciaProductor','genera','1','0..1'],
+ ['aso','Producto','Calificacion','recibe','1','0..*'],
+ ['aso','Producto','ReporteProducto','es reportado en','1','0..*'],
+ ['aso','Usuario','Mensaje','escribe','1','0..*'],
+ ['aso','Usuario','Notificacion','recibe','1','0..*'],
+ ['dep','Pedido','VentanaDespacho','usa'],
+ ['dep','Carrito','DistanciaEntrega','valida con'],
+ ['dep','Administrador','Producto','aprueba']
+];
+var NS='http://www.w3.org/2000/svg', svg=document.getElementById('dg');
+function el(n,at,p){var e=document.createElementNS(NS,n);for(var k in at)e.setAttribute(k,at[k]);(p||svg).appendChild(e);return e;}
+C.Administrador.x = 1940;
+Object.keys(C).forEach(function(k){ C[k].x = Math.round(20 + (C[k].x - 20) * 1.25); });
+// medidas
+Object.keys(C).forEach(function(k){var c=C[k];c.n=k;c.w=W;c.h=HEAD+(c.st?12:0)+(c.a.length?c.a.length*LH+10:6)+(c.m.length?c.m.length*LH+10:0);});
+var maxX=0,maxY=0;Object.keys(C).forEach(function(k){maxX=Math.max(maxX,C[k].x+C[k].w);maxY=Math.max(maxY,C[k].y+C[k].h);});
+svg.setAttribute('width',maxX+40);svg.setAttribute('height',maxY+110);svg.setAttribute('viewBox','0 0 '+(maxX+40)+' '+(maxY+110));
+var estilo=el('style',{});estilo.textContent='text{font-family:Arial,Helvetica,sans-serif}.cls rect.box{fill:#fff;stroke:#0d4f2e;stroke-width:1.4}.cls rect.head{stroke:#0d4f2e;stroke-width:1.4}.cls text{font-size:11.5px;fill:#1a2a20}.cls text.name{font-size:13.5px;font-weight:700;text-anchor:middle}.cls text.st{font-size:10px;font-style:italic;text-anchor:middle;fill:#46514a}.lbl{font-size:11px;fill:#0d4f2e;font-style:italic}.mul{font-size:11px;fill:#1a2a20;font-weight:700}.leyenda text{font-size:11.5px;fill:#1a2a20}';
+el('rect',{x:0,y:0,width:'100%',height:'100%',fill:'#fff'});
+var defs=el('defs',{});
+function marker(id,path,fill,rx){var m=el('marker',{id:id,markerWidth:16,markerHeight:16,refX:(rx===undefined?15:rx),refY:8,orient:'auto',markerUnits:'userSpaceOnUse'},defs);el('path',{d:path,fill:fill,stroke:'#0d4f2e','stroke-width':1.3},m);}
+marker('tri','M1,1 L15,8 L1,15 Z','#fff');
+marker('dia','M1,8 L8,2 L15,8 L8,14 Z','#0d4f2e',1);
+marker('arr','M2,2 L15,8 L2,14','none');
+function center(c){return [c.x+c.w/2,c.y+c.h/2];}
+function edge(c,tx,ty){var cx=c.x+c.w/2,cy=c.y+c.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];var sx=(c.w/2)/Math.abs(dx||1e-9),sy=(c.h/2)/Math.abs(dy||1e-9),s=Math.min(sx,sy);return[cx+dx*s,cy+dy*s];}
+// relaciones (debajo de las cajas)
+var gL=el('g',{});
+var gens=R.filter(function(r){return r[0]==='gen';});
+if(gens.length){
+  var padre=C[gens[0][2]],px=padre.x+padre.w/2,pb=padre.y+padre.h,ytop=Math.min.apply(null,gens.map(function(r){return C[r[1]].y;})),bus=Math.round((pb+ytop)/2)+8;
+  var xs=gens.map(function(r){return C[r[1]].x+C[r[1]].w/2;}).concat([px]);
+  el('line',{x1:px,y1:pb+14,x2:px,y2:bus,stroke:'#0d4f2e','stroke-width':1.3},gL);
+  el('line',{x1:Math.min.apply(null,xs),y1:bus,x2:Math.max.apply(null,xs),y2:bus,stroke:'#0d4f2e','stroke-width':1.3},gL);
+  el('line',{x1:px,y1:pb+14,x2:px,y2:pb,stroke:'#0d4f2e','stroke-width':1.3,'marker-end':'url(#tri)'},gL);
+  gens.forEach(function(r){var c=C[r[1]];el('line',{x1:c.x+c.w/2,y1:bus,x2:c.x+c.w/2,y2:c.y,stroke:'#0d4f2e','stroke-width':1.3},gL);});
+}
+R.forEach(function(r){
+  if(r[0]==='gen')return;
+  var a=C[r[1]],b=C[r[2]],ca=center(a),cb=center(b);
+  var p1=edge(a,cb[0],cb[1]),p2=edge(b,ca[0],ca[1]);
+  var at={x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],stroke:'#0d4f2e','stroke-width':1.3};
+  if(r[0]==='dep'){at['stroke-dasharray']='6 4';at['marker-end']='url(#arr)';}
+  if(r[0]==='gen'){at['marker-end']='url(#tri)';}
+  if(r[0]==='comp'){at['marker-start']='url(#dia)';}
+  el('line',at,gL);
+  if(r[3]){
+    var tt=r[6]||0.5,mx=p1[0]+(p2[0]-p1[0])*tt,my=p1[1]+(p2[1]-p1[1])*tt;
+    var t=el('text',{x:mx+4,y:my-4,class:'lbl','text-anchor':'middle'},gL);t.textContent=r[3];
+    t.setAttribute('paint-order','stroke');t.setAttribute('stroke','#fff');t.setAttribute('stroke-width','4');
+  }
+  function mul(p,q,txt){if(!txt)return;var dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||1;var x=p[0]+dx/d*18+(dy/d)*-9,y=p[1]+dy/d*18+(dx/d)*9;var t=el('text',{x:x,y:y,class:'mul','text-anchor':'middle'},gL);t.textContent=txt;t.setAttribute('paint-order','stroke');t.setAttribute('stroke','#fff');t.setAttribute('stroke-width','3');}
+  mul(p1,p2,r[4]);mul(p2,p1,r[5]);
+});
+// cajas
+Object.keys(C).forEach(function(k){
+  var c=C[k],g=el('g',{class:'cls'});
+  el('rect',{class:'box',x:c.x,y:c.y,width:c.w,height:c.h,rx:4},g);
+  el('rect',{class:'head',x:c.x,y:c.y,width:c.w,height:HEAD+(c.st?12:0)-6,rx:4,fill:COL[c.g][0]},g);
+  var ty=c.y+22; if(c.st){var s=el('text',{class:'st',x:c.x+c.w/2,y:c.y+14},g);s.textContent=c.st;ty=c.y+28;}
+  var n=el('text',{class:'name',x:c.x+c.w/2,y:ty},g);n.textContent=k;
+  var y=c.y+HEAD+(c.st?12:0);
+  if(c.a.length){el('line',{x1:c.x,y1:y-4,x2:c.x+c.w,y2:y-4,stroke:'#0d4f2e'},g);}
+  c.a.forEach(function(t,i){var e=el('text',{x:c.x+8,y:y+10+i*LH},g);e.textContent=t;});
+  y+=c.a.length?c.a.length*LH+6:0;
+  if(c.m.length){el('line',{x1:c.x,y1:y-1,x2:c.x+c.w,y2:y-1,stroke:'#0d4f2e'},g);}
+  c.m.forEach(function(t,i){var e=el('text',{x:c.x+8,y:y+13+i*LH},g);e.textContent=t;});
+});
+// leyenda
+var ly=maxY+30,lx=20,leg=el('g',{class:'leyenda'});
+function lt(x,y,t){var e=el('text',{x:x,y:y},leg);e.textContent=t;}
+el('line',{x1:lx,y1:ly,x2:lx+50,y2:ly,stroke:'#0d4f2e','stroke-width':1.3,'marker-end':'url(#tri)'},leg);lt(lx+60,ly+4,'Herencia (es un)');
+el('line',{x1:lx+230,y1:ly,x2:lx+280,y2:ly,stroke:'#0d4f2e','stroke-width':1.3,'marker-start':'url(#dia)'},leg);lt(lx+290,ly+4,'Composición (parte de)');
+el('line',{x1:lx+500,y1:ly,x2:lx+550,y2:ly,stroke:'#0d4f2e','stroke-width':1.3},leg);lt(lx+560,ly+4,'Asociación');
+el('line',{x1:lx+680,y1:ly,x2:lx+730,y2:ly,stroke:'#0d4f2e','stroke-width':1.3,'stroke-dasharray':'6 4','marker-end':'url(#arr)'},leg);lt(lx+740,ly+4,'Dependencia (usa)');
+lt(lx,ly+30,'Multiplicidades: 1 = exactamente uno · 0..1 = opcional · 0..* = cero o más · 1..* = uno o más');
+</script>
+</body>
+</html>

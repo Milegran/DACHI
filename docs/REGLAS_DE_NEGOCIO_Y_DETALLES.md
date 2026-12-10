@@ -27,7 +27,7 @@ Resumen de decisiones pequeñas pero importantes tomadas durante el desarrollo.
 - Factura "Comprobante de venta" con logo original y QR (no firmas). Logo de DACHI: no cambiarlo.
 - Diagrama de casos de uso: colores por estado (verde implementado, amarillo parcial, azul resto).
 
-## Migraciones a aplicar (028–034)
+## Migraciones a aplicar (028–035)
 Ver `docs/migraciones/`. La 034 agrega `pedidos.fecha_estimada_entrega`.
 
 ## Requisitos funcionales (compra y entrega)
@@ -45,3 +45,14 @@ Ver `docs/migraciones/`. La 034 agrega `pedidos.fecha_estimada_entrega`.
 ### Requisitos no funcionales relacionados
 - **Seguridad:** el mínimo se valida también en el servidor (`PedidoRepository::registrarCompra`), no solo en el carrito, para que no pueda saltarse.
 - **Mantenibilidad:** zonas, montos y días de tránsito están en un solo lugar (`app/Helpers/DistanciaEntrega.php`).
+
+## Mensajes sobre un pedido (soporte)
+**RF-XX – Comunicación por pedido.** Desde Mis pedidos el consumidor puede escribir sobre un pedido suyo ("Escribir al productor"). El mensaje llega al productor (sección Mensajes) y se avisa a los administradores, que ven la conversación en `public/mensajes.php?ver=pedidos` (también desde el Centro de control) y pueden escribirle al consumidor o al productor, como soporte técnico.
+- Tabla `mensajes`: tipo `pedido` (migración 035), con `id_pedido`. Un pedido = una conversación; nuevos mensajes del mismo pedido se agregan a ella.
+- Solo el dueño del pedido puede abrirla. Productor y consumidor se responden entre sí; el administrador elige a quién escribir ("Escribirle a"). Sus mensajes se muestran como "Soporte DACHI".
+- Todos los participantes ven toda la conversación. Cada mensaje del consumidor o productor genera un aviso para los administradores.
+- Código: `MensajeService::contactarPorPedido` y `responder`, API `public/api/mensajes.php` (`contactar_pedido`).
+
+## Preguntas frecuentes y contacto con el administrador en Mis pedidos
+- Parcial compartido `views/shared/ayuda_pedidos.php`, usado en Mis pedidos del consumidor (`public/seguimiento.php`) y del productor (`views/producer/pedidos.php`).
+- Muestra preguntas frecuentes distintas según el rol y un formulario "Escríbele al administrador" que crea una consulta de soporte (`accion=soporte` en `public/api/mensajes.php`); el administrador la responde desde su bandeja y el usuario ve la respuesta en Mensajes.

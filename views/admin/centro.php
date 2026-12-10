@@ -15,6 +15,7 @@
     <h2 id="ccSoporte"><span class="material-symbols-outlined" aria-hidden="true">support_agent</span>Soporte y consultas</h2>
     <p class="sub"><?= $soporteSinResponder > 0 ? "Hay <b>$soporteSinResponder</b> consulta(s) sin responder." : 'No hay consultas pendientes.' ?></p>
     <a class="cc-btn" style="text-decoration:none;display:inline-block" href="public/mensajes.php?ver=soporte">Abrir bandeja de soporte</a>
+    <a class="cc-btn" style="text-decoration:none;display:inline-block" href="public/mensajes.php?ver=pedidos">Conversaciones sobre pedidos</a>
 </section>
 
 <section class="cc-card" aria-labelledby="ccRep">

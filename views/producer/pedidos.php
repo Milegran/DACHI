@@ -282,4 +282,6 @@ $pageTitle = 'Mis pedidos';
     </script>
 <?php endif; ?>
 
+<?php $ayudaRol = 'productor'; $ayudaApi = '../../public/api/mensajes.php'; $ayudaMensajes = 'productor.php?accion=mensajes'; require __DIR__ . '/../shared/ayuda_pedidos.php'; ?>
+
 <?php require_once __DIR__ . '/producer_layout_end.php'; ?>

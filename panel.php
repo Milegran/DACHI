@@ -315,8 +315,11 @@ $productos = [];
             p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote, p.id_usuario AS id_productor,
             (SELECT COUNT(DISTINCT ped.id) FROM pedidos ped JOIN info_pedidos ipx ON ipx.id_pedidos = ped.id JOIN productos prx ON prx.id = ipx.id_productos
               WHERE prx.id_usuario = p.id_usuario AND ped.estado_detallado = 'entregado') AS entregas_productor,
+            u.nombre_negocio AS finca_nombre, u.descripcion_negocio AS finca_descripcion, u.foto_perfil AS finca_foto,
+            CONCAT_WS(', ', NULLIF(u.finca_corregimiento, ''), NULLIF(u.finca_distrito, ''), NULLIF(u.finca_provincia, '')) AS finca_ubicacion,
             COALESCE(c.nombre, 'Otros') AS categoria
         FROM productos p
+        LEFT JOIN usuarios u ON u.id = p.id_usuario
         LEFT JOIN categorias c ON c.id = p.id_categoria";
     if ($rolActual === 'consumidor') {
         // Mismos filtros que el admin controla: producto visible, aprobado y
@@ -335,6 +338,7 @@ $productos = [];
             $ratings[] = $c;
         $stmtCal->close();
 
+        $p['finca_foto'] = FotoPerfilHelper::sanear((string) ($p['finca_foto'] ?? ''));
         $p['ratings'] = $ratings;
         $p['promedio'] = count($ratings) ? round(array_sum(array_column($ratings, 'calificacion')) / count($ratings), 1) : 0;
         $productos[] = $p;
@@ -789,7 +793,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
     <link href="css/dachi-botanical.css" rel="stylesheet" />
     <?php if ($rolActual === 'consumidor'): ?>
         <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
-        <link href="css/dachi-catalogo.css?v=20261212c" rel="stylesheet" />
+        <link href="css/dachi-catalogo.css?v=20261212h" rel="stylesheet" />
         <link href="css/dachi-topnav.css?v=20261209g" rel="stylesheet" />
     <link href="css/dachi-ajustes.css?v=20261212e" rel="stylesheet" />
     <?php endif; ?>
@@ -829,15 +833,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
     <!-- BLOQUE NAVBAR -->
     <nav class="dachi-topbar bg-surface/80 backdrop-blur-md w-full top-0 sticky z-50 border-b border-outline-variant shadow-sm">
         <div class="flex items-center gap-3 px-gutter max-w-container-max mx-auto h-[72px]">
-            <?php if ($rolActual === 'consumidor'): ?>
-                    <a class="dachi-cart-pill" href="public/carrito.php" aria-label="Abrir carrito">
-                        <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
-                        <span class="dachi-cart-pill-label">Carrito</span>
-                        <span class="<?= $totalCarrito > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="panelCartCount"><?= $totalCarrito ?></span>
-                    </a>
-                <?php endif; ?>
-
-        <div class="dachi-mobile-brand flex items-center gap-stack-md flex-none">
+            <div class="dachi-mobile-brand flex items-center gap-stack-md flex-none">
                 <button class="dachi-sidebar-toggle p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors"
                     onclick="toggleSidebar()" title="Abrir men&uacute;" type="button">
                     <span class="material-symbols-outlined text-primary dachi-sidebar-toggle-icon">menu</span>
@@ -848,7 +844,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             <?php if ($rolActual === 'consumidor'): ?>
                 <div class="dachi-global-search has-sort relative flex-1 max-w-2xl mx-auto" role="search">
                     <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                    <input aria-label="Buscar productos o productores" autocomplete="off" id="globalProductSearch" maxlength="60"
+                    <input aria-label="Buscar productos o productores" autocomplete="off" name="buscar_catalogo" data-lpignore="true" data-1p-ignore readonly onfocus="this.removeAttribute('readonly')" id="globalProductSearch" maxlength="60"
                         oninput="filterConsumerProducts(this.value)"
                         placeholder="Buscar productos o productores..." spellcheck="false" type="search" />
                     <label class="dachi-search-sort" title="Ordenar productos">
@@ -870,6 +866,13 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             <?php endif; ?>
 
             <div class="dachi-topbar-actions flex items-center gap-1 sm:gap-2 relative flex-none">
+                <?php if ($rolActual === 'consumidor'): ?>
+                    <a class="dachi-cart-pill" href="public/carrito.php" aria-label="Abrir carrito">
+                        <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                        <span class="dachi-cart-pill-label">Carrito</span>
+                        <span class="<?= $totalCarrito > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="panelCartCount"><?= $totalCarrito ?></span>
+                    </a>
+                <?php endif; ?>
 
                 <div class="relative">
                     <button class="dachi-icon-button relative" id="notificationButton" onclick="toggleNotificationMenu()"
@@ -1519,7 +1522,17 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                                     <button type="submit" style="justify-self:start;padding:9px 16px;border:0;border-radius:12px;background:#11663C;color:#fff;font-weight:700;">Enviar pregunta</button>
                                     <p class="hidden" id="contactoOk" role="status" style="color:#11663C;font-weight:700;"></p>
                                 </form>
-                                <button class="consumer-drawer-producer-link" type="button" onclick="reportarProducto()" style="opacity:.85;"><span class="material-symbols-outlined">flag</span> Reportar este producto</button>
+                                <button class="consumer-drawer-producer-link" type="button" aria-expanded="false" onclick="document.getElementById('formReportar').classList.toggle('hidden'); this.setAttribute('aria-expanded', !document.getElementById('formReportar').classList.contains('hidden'))" style="opacity:.85;"><span class="material-symbols-outlined">flag</span> Reportar este producto</button>
+                                <form class="hidden consumer-report-form" id="formReportar" novalidate>
+                                    <label for="reporteTipo" style="font-weight:700;">¿Qué problema tiene?</label>
+                                    <select id="reporteTipo" style="width:100%;padding:10px 12px;border:1.5px solid #c9d1cb;border-radius:12px;font:inherit;">
+                                        <option>Información falsa</option><option>Foto incorrecta</option><option>Precio engañoso</option><option>Producto no es orgánico o de la finca</option><option>Otro</option>
+                                    </select>
+                                    <label for="reporteDetalle" style="font-weight:700;">Cuéntanos más</label>
+                                    <textarea id="reporteDetalle" rows="3" maxlength="500" placeholder="Describe qué viste mal en este producto" style="width:100%;padding:10px 12px;border:1.5px solid #c9d1cb;border-radius:12px;font:inherit;"></textarea>
+                                    <button type="submit" style="justify-self:start;padding:9px 16px;border:0;border-radius:12px;background:#11663C;color:#fff;font-weight:700;">Enviar reporte</button>
+                                    <p class="hidden" id="reporteOk" role="status" style="color:#11663C;font-weight:700;"></p>
+                                </form>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -1539,6 +1552,19 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                             <div><dt>Proceso</dt><dd id="consumerDrawerCultivationProcess"></dd></div>
                         </dl>
                     </div>
+                </div>
+                <div class="consumer-drawer-section" id="consumerFarm">
+                    <h3><span class="material-symbols-outlined">agriculture</span> Conoce la finca</h3>
+                    <div class="consumer-farm-head">
+                        <div class="consumer-farm-photo" id="consumerFarmPhoto"></div>
+                        <div>
+                            <strong id="consumerFarmName"></strong>
+                            <small id="consumerFarmPlace"></small>
+                            <p id="consumerFarmDesc"></p>
+                        </div>
+                    </div>
+                    <h4 class="consumer-farm-more-title">M&aacute;s de esta finca</h4>
+                    <div class="consumer-farm-more" id="consumerFarmMore"></div>
                 </div>
                 <div class="consumer-drawer-section">
                     <div class="consumer-review-heading">
@@ -2058,11 +2084,11 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             else if (discount) badge = `<span class="shop-badge is-deal">-${discount}%</span>`;
             else if (stock <= 5) badge = `<span class="shop-badge is-low">&Uacute;ltimas unidades</span>`;
             return `
-                <article class="shop-card ${hasStock ? '' : 'is-out'}" style="--i:${index}">
+                <article class="shop-card ${hasStock ? '' : 'is-out'}" style="--i:${index};cursor:pointer" onclick="if(!event.target.closest('button,a')) openConsumerProduct(${id})">
                     <button class="shop-card-media" onclick="openConsumerProduct(${id})" type="button" aria-label="Ver detalle de ${name}">
                         <img alt="" decoding="async" loading="lazy" src="${escapeMarkup(getProductImage(product))}" />
                         ${badge}
-                        <span class="shop-card-quick" aria-hidden="true"><span class="material-symbols-outlined">visibility</span>Vista r&aacute;pida</span>
+                        <span class="shop-organico"><span class="material-symbols-outlined" aria-hidden="true">verified</span>100% Org&aacute;nico</span>
                     </button>
                     <div class="shop-card-body">
                         <p class="shop-card-meta">
@@ -2273,14 +2299,23 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             openConsumerProduct(id);
         }
 
-        function reportarProducto() {
-            const motivo = window.prompt('¿Qué problema tiene este producto? (ej. información falsa, foto incorrecta)');
-            if (motivo === null) return;
-            if (motivo.trim().length < 5) { alert('Cuéntanos el motivo con al menos 5 letras.'); return; }
-            fetch('public/api/reportes.php', { method: 'POST', body: new URLSearchParams({ accion: 'reportar', id_producto: window.consumerProductoActual, motivo: motivo.trim() }) })
-                .then(r => r.json().catch(() => null))
-                .then(d => alert((d && d.message) || 'No pudimos enviar el reporte. Intenta de nuevo.'));
-        }
+        document.addEventListener('DOMContentLoaded', () => {
+            const fr = document.getElementById('formReportar');
+            if (!fr || !window.DachiValidar) return;
+            const det = document.getElementById('reporteDetalle');
+            DachiValidar.campo(det, { etiqueta: 'el detalle', vacio: 'Cuéntanos el problema (mínimo 5 letras).', minLen: 5, maxLen: 500 });
+            fr.addEventListener('submit', e => {
+                e.preventDefault();
+                if (!DachiValidar.revisarTodo(fr)) return;
+                const motivo = document.getElementById('reporteTipo').value + ': ' + det.value.trim();
+                fetch('public/api/reportes.php', { method: 'POST', body: new URLSearchParams({ accion: 'reportar', id_producto: window.consumerProductoActual, motivo }) })
+                    .then(r => r.json().catch(() => null))
+                    .then(d => {
+                        if (d && d.status === 'success') { det.value = ''; const ok = document.getElementById('reporteOk'); ok.textContent = d.message || 'Reporte enviado. Gracias por avisarnos.'; ok.classList.remove('hidden'); }
+                        else DachiValidar.error(det, (d && d.message) || 'No pudimos enviar el reporte. Intenta de nuevo.');
+                    });
+            });
+        });
         document.addEventListener('DOMContentLoaded', () => {
             const f = document.getElementById('formContactarProductor');
             if (!f || !window.DachiValidar) return;
@@ -2327,11 +2362,33 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 <small>${total} reseña${total === 1 ? '' : 's'}</small></div><div class="consumer-rating-bars">${rows}</div>`;
         }
 
+        function renderConsumerFarm(product) {
+            const nombre = product.finca_nombre || product.nom_productor;
+            document.getElementById('consumerFarmName').textContent = nombre;
+            document.getElementById('consumerFarmPlace').textContent = product.finca_ubicacion || 'Panamá';
+            document.getElementById('consumerFarmDesc').textContent = product.finca_descripcion || 'Este productor local aún no ha escrito la descripción de su finca.';
+            const foto = document.getElementById('consumerFarmPhoto');
+            foto.innerHTML = product.finca_foto
+                ? `<img alt="Foto de ${escapeMarkup(nombre)}" src="${escapeMarkup(product.finca_foto)}" />`
+                : `<span>${escapeMarkup(String(nombre).charAt(0).toUpperCase())}</span>`;
+            const otros = availableConsumerProducts()
+                .filter(p => Number(p.id_productor) === Number(product.id_productor) && Number(p.id) !== Number(product.id) && Number(p.cantidad) > 0)
+                .slice(0, 4);
+            const caja = document.getElementById('consumerFarmMore');
+            caja.innerHTML = otros.length ? otros.map(p => `
+                <button type="button" class="consumer-farm-item" onclick="openConsumerProduct(${Number(p.id)})">
+                    <img alt="" loading="lazy" src="${escapeMarkup(getProductImage(p))}" />
+                    <span>${escapeMarkup(p.nombre)}</span>
+                    <b>${formatShopPrice(productFinalPrice(p))}</b>
+                </button>`).join('') : '<p class="consumer-farm-empty">Por ahora no tiene otros productos disponibles.</p>';
+        }
+
         function openConsumerProduct(id) {
             const product = availableConsumerProducts().find(item => Number(item.id) === Number(id));
             if (!product) return;
 
             window.consumerProductoActual = Number(product.id);
+            const rf = document.getElementById('formReportar'); if (rf) { rf.classList.add('hidden'); document.getElementById('reporteOk').classList.add('hidden'); }
             const cf = document.getElementById('formContactarProductor'); if (cf) { cf.classList.add('hidden'); document.getElementById('contactoOk').classList.add('hidden'); }
             const ratings = product.ratings || [];
             const hasStock = Number(product.cantidad) > 0;
@@ -2359,6 +2416,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             document.getElementById('consumerDrawerRatingCount').textContent = ratings.length ? `(${ratings.length})` : '(sin reseñas)';
             document.getElementById('consumerDrawerReviewTotal').textContent = `${ratings.length} reseña${ratings.length === 1 ? '' : 's'}`;
 
+            renderConsumerFarm(product);
             renderConsumerCert(product);
             renderConsumerRatingSummary(ratings);
             const facts = [];
