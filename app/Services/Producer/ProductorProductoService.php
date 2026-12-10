@@ -84,10 +84,12 @@ class ProductorProductoService
             $errorMessage = 'La descripción no puede superar las 120 palabras (tienes ' . $palabrasDesc . '). Recórtala un poco para que sea fácil de leer.';
         } elseif ($precio <= 0) {
             $errorMessage = 'El precio debe ser mayor a 0.';
-        } elseif ($descuento < 0 || $descuento > 100) {
-            $errorMessage = 'El descuento debe estar entre 0 y 100%.';
-        } elseif ($cantidad < 0) {
-            $errorMessage = 'La cantidad no puede ser negativa.';
+        } elseif ($precio > 9999.99) {
+            $errorMessage = 'El precio no puede ser mayor que B/. 9,999.99.';
+        } elseif ($descuento < 0 || $descuento > 90) {
+            $errorMessage = 'El descuento debe estar entre 1 y 90 %.';
+        } elseif ($cantidad < 1 || $cantidad > 99999) {
+            $errorMessage = 'La cantidad debe estar entre 1 y 99,999.';
         } elseif ($unidadVendida === '') {
             $errorMessage = 'Selecciona la unidad de venta del producto.';
         } elseif (empty($post['compromiso'])) {
@@ -269,8 +271,8 @@ class ProductorProductoService
         if ($descuento < 0) {
             $descuento = 0;
         }
-        if ($descuento > 100) {
-            $descuento = 100;
+        if ($descuento > 90) {
+            $descuento = 90;
         }
         if ($idProducto <= 0 || $idUsuario <= 0) {
             return;
@@ -291,8 +293,15 @@ class ProductorProductoService
         $unidadVendida = trim($post['unidad_vendida'] ?? '');
         $estado = isset($post['estado']) && $post['estado'] === '0' ? 0 : 1;
 
-        if ($nombre === '' || $idProducto <= 0 || $idUsuario <= 0 || $unidadVendida === '') {
-            return;
+        $palabras = count(preg_split('/\s+/u', $descripcion, -1, PREG_SPLIT_NO_EMPTY));
+        if ($nombre === '' || $idProducto <= 0 || $idUsuario <= 0 || $unidadVendida === ''
+            || mb_strlen($nombre) < 3 || mb_strlen($nombre) > 20
+            || !preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/u', $nombre)
+            || $palabras < 40 || $palabras > 120
+            || !is_numeric($post['precio'] ?? null) || $precio <= 0 || $precio > 9999.99
+            || !preg_match('/^\d+$/', (string) ($post['cantidad'] ?? '')) || $cantidad > 99999
+            || !in_array($unidadVendida, ['Kg', 'lb', 'Docena', 'Unidad', 'Litro', 'Caja'], true)) {
+            return; // datos fuera de las reglas: no se guarda (el navegador ya avisa cada error)
         }
         $stmt = $this->conn->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, cantidad = ?, unidad_vendida = ?, estado = ? WHERE id = ? AND id_usuario = ?");
         $stmt->bind_param('ssdisiii', $nombre, $descripcion, $precio, $cantidad, $unidadVendida, $estado, $idProducto, $idUsuario);

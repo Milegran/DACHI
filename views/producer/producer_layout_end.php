@@ -1,14 +1,14 @@
         </main>
     </div>
 
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] hidden items-center justify-center p-4 modal-overlay" id="profileModal">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] hidden items-center justify-center p-4 modal-overlay" id="profileModal" role="dialog" aria-modal="true">
         <div class="bg-white rounded-[24px] w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-8">
             <div class="flex justify-between items-center mb-6">
                 <div>
                     <h3 class="font-headline-sm text-headline-sm text-primary">Editar Perfil</h3>
                     <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wide">PRODUCTOR</span>
                 </div>
-                <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeProfileModal()"><span class="material-symbols-outlined">close</span></button>
+                <button type="button" class="p-3 hover:bg-surface-container-low rounded-full" aria-label="Cerrar" title="Cerrar" onclick="closeProfileModal()"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
             </div>
             <form class="space-y-stack-md" id="profileForm">
                 <?php $fotoInicial = $contexto['usuario']['nombre'] ?? '?'; require __DIR__ . '/../../public/partials/foto_perfil_campo.php'; ?>
@@ -27,7 +27,7 @@
                     </div>
                     <div>
                         <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Teléfono</label>
-                        <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileTelefono" placeholder="+507 6000-0000" type="tel" />
+                        <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileTelefono" placeholder="60000000" type="tel" maxlength="9" />
                     </div>
                 </div>
                 <div>
@@ -66,37 +66,10 @@
         </div>
     </div>
 
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] hidden items-center justify-center p-4 modal-overlay" id="settingsModal">
-        <div class="bg-white rounded-[24px] w-full max-w-md p-6 sm:p-8">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="font-headline-sm text-headline-sm text-primary">Configuración</h3>
-                <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeSettingsModal()"><span class="material-symbols-outlined">close</span></button>
-            </div>
-            <form class="space-y-stack-lg" id="settingsForm">
-                <div>
-                    <label class="block font-label-md text-label-md text-on-surface-variant mb-2 ml-1">Tamaño de Fuente</label>
-                    <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary outline-none bg-white" id="settingsFontSize">
-                        <option value="pequeno">Pequeño</option>
-                        <option value="mediano" selected>Mediano</option>
-                        <option value="grande">Grande</option>
-                    </select>
-                </div>
-                <div class="flex justify-between items-center">
-                    <div>
-                        <h4 class="font-label-bold text-label-bold text-on-surface mb-1">Modo Oscuro</h4>
-                        <p class="text-on-surface-variant text-label-sm">Reduce el brillo de la interfaz.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input class="sr-only peer" id="settingsDarkMode" type="checkbox" />
-                        <div class="w-12 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                    </label>
-                </div>
-                <button class="w-full bg-primary text-white py-4 rounded-xl font-label-bold text-label-bold hover:bg-primary-dark transition-all active:scale-[0.98]" type="submit">GUARDAR</button>
-            </form>
-        </div>
-    </div>
+<?php require_once __DIR__ . '/../../app/Helpers/AjustesHelper.php'; ?>
+<?= AjustesHelper::render('../../', '../../panel.php?logout=1') ?>
 
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[400] hidden items-center justify-center p-4 modal-overlay" id="confirmModal">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[400] hidden items-center justify-center p-4 modal-overlay" id="confirmModal" role="dialog" aria-modal="true">
         <div class="bg-white rounded-[24px] w-full max-w-md p-6 sm:p-8">
             <div class="flex items-center gap-4 mb-6">
                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center flex-none" id="confirmIconBox">
@@ -114,7 +87,7 @@
         </div>
     </div>
 
-    <div class="fixed bottom-6 right-6 z-[500] space-y-3" id="toastContainer"></div>
+    <div class="fixed bottom-24 lg:bottom-6 right-6 z-[500] space-y-3" id="toastContainer" role="status" aria-live="polite"></div>
 
     <script>
         const SIDEBAR_STATE_KEY = 'dachiProducerSidebarCollapsed';
@@ -170,6 +143,7 @@
             if (tipo === 'producto_rechazado') return ['cancel', 'text-error', 'bg-error-container'];
             if (tipo === 'producto_autoaprobado') return ['auto_awesome', 'text-primary', 'bg-success-badge-bg'];
             if (tipo === 'producto_pendiente') return ['schedule', 'text-amber-700', 'bg-amber-50'];
+            if (tipo === 'pedido_nuevo') return ['shopping_bag', 'text-primary', 'bg-success-badge-bg'];
             return ['notifications', 'text-secondary', 'bg-surface-container'];
         }
 
@@ -252,8 +226,7 @@
             const icon = document.getElementById('darkModeIcon');
             icon.textContent = isDark ? 'light_mode' : 'dark_mode';
             localStorage.setItem('dachiAdminDarkMode', isDark ? '1' : '0');
-            const cb = document.getElementById('settingsDarkMode');
-            if (cb) cb.checked = isDark;
+            if (window.dachiSetDark) window.dachiSetDark(isDark);
         }
 
         // ===== Ubicación de la finca: catálogo en cascada desde la BD =====
@@ -426,10 +399,27 @@
             };
             actualizarEstadoGps();
             document.getElementById('profilePedidoMinimo').value = SESSION.pedidoMinimo || '0.00';
+            window.DachiValidar.limpiar(document.getElementById('profileModal'));
             document.getElementById('profileModal').classList.remove('hidden');
             document.getElementById('profileModal').classList.add('flex');
             prepararUbicacionPerfil();
         }
+        (function () {
+            var V = window.DachiValidar;
+            V.campo('profileNombre', { tipo: 'letras', etiqueta: 'tu nombre', vacio: 'Escribe tu nombre.', minLen: 2, maxLen: 60 });
+            V.campo('profileApellido', { tipo: 'letras', etiqueta: 'tu apellido', vacio: 'Escribe tu apellido.', minLen: 2, maxLen: 60 });
+            V.campo('profileTelefono', { tipo: 'telefono', etiqueta: 'tu teléfono', vacio: 'Escribe tu teléfono, solo números. Ejemplo: 60000000.', minLen: 8, maxLen: 9 });
+            V.campo('profileFincaProv', { vacio: 'Elige la provincia donde está tu finca.', ancla: function (el) { return el.parentElement; } });
+            V.campo('profileFincaDist', { vacio: 'Elige el distrito de tu finca.', ancla: function (el) { return el.parentElement; } });
+            V.campo('profileFincaCorr', { vacio: 'Elige el corregimiento de tu finca.', ancla: function (el) { return el.parentElement; } });
+            V.campo('profileFincaDireccion', {
+                etiqueta: 'la dirección de la finca', minLen: 5, maxLen: 250,
+                vacio: 'Escribe la dirección o una referencia de tu finca (ej. 500 m después de la iglesia), o usa el botón "Usar mi ubicación GPS".',
+                requerido: function () { return !(_gpsCoords && _gpsCoords.latitud !== null && _gpsCoords.longitud !== null); }
+            });
+            V.campo('profilePedidoMinimo', { tipo: 'decimal', etiqueta: 'el pedido mínimo', vacio: 'Escribe el pedido mínimo semanal. Si no quieres mínimo, escribe 0.', min: 0, max: 9999.99, prefijo: 'B/. ', ancla: function (el) { return el.parentElement; } });
+            V.formulario('profileForm');
+        })();
         function closeProfileModal() {
             document.getElementById('profileModal').classList.add('hidden');
             document.getElementById('profileModal').classList.remove('flex');
@@ -438,12 +428,7 @@
             e.preventDefault();
             const tieneGps = _gpsCoords.latitud !== null && _gpsCoords.longitud !== null;
             const direccion = document.getElementById('profileFincaDireccion').value.trim();
-
-            // Misma regla del backend: coordenadas GPS o dirección escrita.
-            if (!tieneGps && direccion === '') {
-                showToast('Usa el botón de GPS o escribe una dirección para tu finca.', 'warning');
-                return;
-            }
+            // (los errores de cada campo ya los mostró DachiValidar antes de llegar aquí)
 
             const body = new URLSearchParams({
                 accion: 'guardar_perfil',
@@ -476,35 +461,6 @@
                 location.reload();
             } catch { showToast('Error al guardar el perfil.', 'error'); }
         });
-
-        function openSettingsModal() {
-            document.getElementById('userMenu').classList.remove('open');
-            const saved = JSON.parse(localStorage.getItem('dachiProducerSettings') || '{}');
-            document.getElementById('settingsFontSize').value = saved.fontSize || 'mediano';
-            document.getElementById('settingsDarkMode').checked = document.documentElement.classList.contains('dark');
-            document.getElementById('settingsModal').classList.remove('hidden');
-            document.getElementById('settingsModal').classList.add('flex');
-        }
-        function closeSettingsModal() {
-            document.getElementById('settingsModal').classList.add('hidden');
-            document.getElementById('settingsModal').classList.remove('flex');
-        }
-        document.getElementById('settingsForm')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const fs = document.getElementById('settingsFontSize').value;
-            const dm = document.getElementById('settingsDarkMode').checked;
-            const sizes = { pequeno: '14px', mediano: '16px', grande: '18px' };
-            document.documentElement.style.fontSize = sizes[fs] || '16px';
-            if (dm !== document.documentElement.classList.contains('dark')) toggleDarkMode();
-            localStorage.setItem('dachiProducerSettings', JSON.stringify({ fontSize: fs }));
-            closeSettingsModal();
-        });
-
-        (function applySavedSettings() {
-            const saved = JSON.parse(localStorage.getItem('dachiProducerSettings') || '{}');
-            const sizes = { pequeno: '14px', mediano: '16px', grande: '18px' };
-            if (saved.fontSize) document.documentElement.style.fontSize = sizes[saved.fontSize] || '16px';
-        })();
 
         document.addEventListener('click', function(e) {
             const menu = document.getElementById('userMenu');

@@ -430,7 +430,27 @@ class AdminPedidoService
             return ['status' => 'error', 'message' => 'Pedido no encontrado'];
         }
 
+        $this->sincronizarPago($id, $nuevoEstado);
+
         return ['status' => 'success', 'message' => 'Estado actualizado correctamente'];
+    }
+
+    /**
+     * Mantiene el pago al dia con el pedido: al entregarse se da por recibido
+     * (efectivo contra entrega) y al cancelarse un pago ya recibido se reembolsa.
+     */
+    private function sincronizarPago(int $idPedido, string $estadoPedido): void
+    {
+        if ($estadoPedido === 'entregado') {
+            $stmt = $this->conn->prepare("UPDATE pagos SET estado = 'recibido', fecha_pago = NOW() WHERE id_pedido = ? AND estado = 'pendiente'");
+        } elseif ($estadoPedido === 'cancelado') {
+            $stmt = $this->conn->prepare("UPDATE pagos SET estado = 'reembolsado' WHERE id_pedido = ? AND estado = 'recibido'");
+        } else {
+            return;
+        }
+        $stmt->bind_param('i', $idPedido);
+        $stmt->execute();
+        $stmt->close();
     }
 
     public function obtenerRepartidores(): array

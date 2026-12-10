@@ -20,183 +20,163 @@ $contexto = obtenerContextoProductor($conn, $usuarioActual);
 $pagosData = obtenerPagosProductor($conn, $usuarioActual);
 $conn->close();
 
-$totalPagos = count($pagosData['pagos']);
+// Totales calculados sobre los pagos (una fila por pedido), en palabras sencillas.
+$recibido = 0.0;
+$porCobrar = 0.0;
+$vendido = 0.0;
+$comision = 0.0;
+$porcentaje = 0.0;
+foreach ($pagosData['pagos'] as $pg) {
+    $estado = strtolower((string) ($pg['estado'] ?? ''));
+    $neto = (float) $pg['monto_productos'] - (float) $pg['monto_comision'];
+    if ($estado === 'recibido') {
+        $recibido += $neto;
+    } elseif ($estado === 'pendiente') {
+        $porCobrar += $neto;
+    }
+    if ($estado !== 'reembolsado') {
+        $vendido += (float) $pg['monto_productos'];
+        $comision += (float) $pg['monto_comision'];
+        $porcentaje = (float) $pg['porcentaje_comision'];
+    }
+}
+$porcentajeTxt = rtrim(rtrim(number_format($porcentaje > 0 ? $porcentaje : 5, 2), '0'), '.');
 
-$pageTitle = 'Pagos y Comisiones';
+$pageTitle = 'Mi dinero';
 ?>
 
 <?php require_once __DIR__ . '/producer_layout_start.php'; ?>
 
-<div class="flex items-end justify-between mb-stack-lg">
+<header class="pd-head">
     <div>
-        <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Finanzas</p>
-        <h2 class="font-headline-lg text-headline-lg text-primary">Pagos y Comisiones</h2>
-        <p class="text-body-sm text-secondary mt-1">Consulta los pagos de tus pedidos, tus transferencias y las comisiones generadas por <?= htmlspecialchars(($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($contexto['usuario']['apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?>.</p>
+        <p class="pd-head-kicker"><span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>Tus ganancias</p>
+        <h1>Mi dinero</h1>
+        <p>Aquí ves cuánto has ganado con tus ventas y cuánto te falta por cobrar. Los montos ya tienen descontada la comisión de DACHI.</p>
     </div>
-</div>
+</header>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #2e7d32;">
-        <div class="w-10 h-10 rounded-2xl bg-green-50 flex items-center justify-center text-green-700 mb-4">
-            <span class="material-symbols-outlined font-bold">payments</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Transferido</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-green-700 mt-1">$<?= number_format($pagosData['totalTransferido'], 2, ',', '.') ?></h2>
+<section class="pd-dinero" aria-label="Resumen de dinero">
+    <div class="pd-dinero-main">
+        <small>Ganancia ya cobrada</small>
+        <b><?= pdDinero($recibido) ?></b>
+        <p>Es lo que ganaste de los pedidos que los clientes ya pagaron.</p>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #5f2f00;">
-        <div class="w-10 h-10 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-700 mb-4">
-            <span class="material-symbols-outlined font-bold">schedule</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pendiente</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-tertiary mt-1">$<?= number_format($pagosData['totalPendiente'], 2, ',', '.') ?></h2>
+    <div class="pd-cifra" style="--c:#8a5300;align-items:flex-start;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined" aria-hidden="true">schedule</span></span>
+        <div><b><?= pdDinero($porCobrar) ?></b><small>Por cobrar. Son pedidos que el cliente paga en efectivo al recibirlos.</small></div>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #7a8893;">
-        <div class="w-10 h-10 rounded-2xl bg-surface-container flex items-center justify-center text-muted mb-4">
-            <span class="material-symbols-outlined font-bold">percent</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Comisiones</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-muted mt-1">$<?= number_format($pagosData['totalComisiones'], 2, ',', '.') ?></h2>
+    <div class="pd-cifra" style="--c:#1f5f99;align-items:flex-start;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined" aria-hidden="true">percent</span></span>
+        <div><b><?= pdDinero($comision) ?></b><small>Comisión de DACHI (<?= $porcentajeTxt ?>% de cada venta).</small></div>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #11663C;">
-        <div class="w-10 h-10 rounded-2xl bg-success-badge-bg flex items-center justify-center text-primary mb-4">
-            <span class="material-symbols-outlined font-bold">receipt_long</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pagos registrados</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-primary mt-1"><?= $totalPagos ?></h2>
-    </div>
-</div>
+</section>
 
-<div class="space-y-stack-lg">
-    <section class="bg-surface-lowest rounded-[24px] botanical-shadow overflow-hidden border border-outline-muted">
-        <div class="p-6 border-b border-outline-muted flex items-center justify-between">
-            <div>
-                <h3 class="font-headline-sm text-headline-sm text-on-surface">Pagos de tus pedidos</h3>
-                <p class="text-label-sm text-secondary mt-1">Movimientos recibidos en DACHI por ventas que incluyen tus productos.</p>
+<section class="pd-card" style="margin-top:22px;">
+    <div class="pd-card-head"><h2><span class="material-symbols-outlined" aria-hidden="true">help</span>¿Cómo se calcula?</h2></div>
+    <div class="pd-card-body">
+        <div class="pd-explica">
+            <div class="pd-explica-paso">
+                <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                <b><?= pdDinero($vendido) ?></b>
+                <small>Lo que vendiste</small>
+            </div>
+            <div class="pd-explica-paso">
+                <span class="material-symbols-outlined" aria-hidden="true">remove_circle</span>
+                <b><?= pdDinero($comision) ?></b>
+                <small>Menos <?= $porcentajeTxt ?>% para DACHI</small>
+            </div>
+            <div class="pd-explica-paso" style="background:var(--pd-verde-suave);">
+                <span class="material-symbols-outlined" aria-hidden="true">savings</span>
+                <b><?= pdDinero($vendido - $comision) ?></b>
+                <small>Lo que te queda a ti</small>
             </div>
         </div>
-        <?php if (empty($pagosData['pagos'])): ?>
-            <div class="p-12 text-center">
-                <span class="material-symbols-outlined text-[64px] text-outline/40">payments</span>
-                <h2 class="text-lg font-semibold text-muted mt-4">Aún no hay pagos</h2>
-                <p class="text-sm text-muted/60 mt-1">Cuando se generen pagos por tus productos, aparecerán aquí.</p>
-            </div>
-        <?php else: ?>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead class="bg-surface-container-low/50">
+        <p class="pd-ayuda" style="margin-top:14px;">
+            <span class="material-symbols-outlined" aria-hidden="true">info</span>
+            <span>Ejemplo: si vendes B/.10.00, DACHI se queda con B/.<?= number_format(10 * ($porcentaje > 0 ? $porcentaje : 5) / 100, 2) ?> por usar la plataforma y tú recibes B/.<?= number_format(10 - 10 * ($porcentaje > 0 ? $porcentaje : 5) / 100, 2) ?>.</span>
+        </p>
+    </div>
+</section>
+
+<section class="pd-card" style="margin-top:22px;">
+    <div class="pd-card-head">
+        <h2><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Pagos de tus pedidos</h2>
+        <span class="pd-tag pd-tag-gris"><?= count($pagosData['pagos']) ?> pagos</span>
+    </div>
+    <?php if (empty($pagosData['pagos'])): ?>
+        <div class="pd-vacio">
+            <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+            <strong>Aún no hay pagos</strong>
+            <p>Cuando un cliente compre tus productos, el pago aparecerá aquí.</p>
+        </div>
+    <?php else: ?>
+        <div class="overflow-x-auto">
+            <table class="pd-tabla">
+                <caption class="pd-sr">Pagos de tus pedidos con lo vendido, la comisión y lo que te queda</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Pedido</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Cliente</th>
+                        <th scope="col">Cómo pagó</th>
+                        <th scope="col" class="num">Vendido</th>
+                        <th scope="col" class="num">Comisión</th>
+                        <th scope="col" class="num">Te queda</th>
+                        <th scope="col">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($pagosData['pagos'] as $pago): ?>
+                        <?php
+                        $est = strtolower(trim((string) ($pago['estado'] ?? '')));
+                        $tag = match ($est) {
+                            'recibido' => ['pd-tag-verde', 'check_circle', 'Cobrado'],
+                            'reembolsado' => ['pd-tag-rojo', 'undo', 'Devuelto'],
+                            default => ['pd-tag-ambar', 'schedule', 'Por cobrar'],
+                        };
+                        ?>
                         <tr>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Pedido</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Consumidor</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Método</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-right">Productos</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-right">Comisión</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-right">Total</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Estado</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Fecha</th>
+                            <th scope="row" style="text-align:left;"><b>#<?= (int) $pago['id_pedido'] ?></b></th>
+                            <td><?= pdFecha($pago['fecha_pago']) ?></td>
+                            <td><?= pdEsc($pago['consumidor'] ?? '—') ?></td>
+                            <td><?= pdEsc($pago['metodo_pago_nombre'] ?? '—') ?></td>
+                            <td class="num"><?= pdDinero($pago['monto_productos']) ?></td>
+                            <td class="num">− <?= pdDinero($pago['monto_comision']) ?></td>
+                            <td class="num"><b><?= pdDinero((float) $pago['monto_productos'] - (float) $pago['monto_comision']) ?></b></td>
+                            <td><span class="pd-tag <?= $tag[0] ?>"><span class="material-symbols-outlined" aria-hidden="true"><?= $tag[1] ?></span><?= $tag[2] ?></span></td>
                         </tr>
-                    </thead>
-                    <tbody class="divide-y divide-outline-muted">
-                        <?php foreach ($pagosData['pagos'] as $pago): ?>
-                            <?php
-                            $estadoPago = strtolower(trim((string)($pago['estado'] ?? 'recibido')));
-                            $clasePago = $estadoPago === 'reembolsado' ? 'estado-rechazado' : 'estado-aprobado';
-                            ?>
-                            <tr class="hover:bg-surface transition-colors">
-                                <td class="px-6 py-stack-md font-label-bold text-label-bold text-primary">#<?= (int) $pago['id_pedido'] ?></td>
-                                <td class="px-6 py-stack-md text-body-sm text-on-surface"><?= htmlspecialchars($pago['consumidor'] ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                                <td class="px-6 py-stack-md text-body-sm text-secondary"><?= htmlspecialchars($pago['metodo_pago_nombre'] ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                                <td class="px-6 py-stack-md text-right font-label-bold text-label-bold text-on-surface">$<?= number_format((float) $pago['monto_productos'], 2, ',', '.') ?></td>
-                                <td class="px-6 py-stack-md text-right text-body-sm text-secondary">$<?= number_format((float) $pago['monto_comision'], 2, ',', '.') ?><span class="block text-label-sm text-outline">(<?= number_format((float) $pago['porcentaje_comision'], 1, ',', '.') ?>%)</span></td>
-                                <td class="px-6 py-stack-md text-right font-label-bold text-label-bold text-primary">$<?= number_format((float) $pago['total_pagado'], 2, ',', '.') ?></td>
-                                <td class="px-6 py-stack-md">
-                                    <span class="estado-badge <?= $clasePago ?>"><?= $estadoPago === 'reembolsado' ? 'Reembolsado' : 'Recibido' ?></span>
-                                </td>
-                                <td class="px-6 py-stack-md text-body-sm text-secondary"><?= htmlspecialchars(date('d/m/Y', strtotime($pago['fecha_pago'])), ENT_QUOTES, 'UTF-8') ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </section>
-
-    <section class="bg-surface-lowest rounded-[24px] botanical-shadow overflow-hidden border border-outline-muted">
-        <div class="p-6 border-b border-outline-muted">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface">Transferencias a tu cuenta</h3>
-            <p class="text-label-sm text-secondary mt-1">Pagos que DACHI te ha transferido o tiene pendiente por transferir.</p>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
         </div>
-        <?php if (empty($pagosData['transferencias'])): ?>
-            <div class="p-12 text-center">
-                <span class="material-symbols-outlined text-[64px] text-outline/40">account_balance_wallet</span>
-                <h2 class="text-lg font-semibold text-muted mt-4">Sin transferencias</h2>
-                <p class="text-sm text-muted/60 mt-1">Las transferencias a tu cuenta aparecerán aquí.</p>
-            </div>
-        <?php else: ?>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead class="bg-surface-container-low/50">
-                        <tr>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Pedido</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-right">Monto</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Estado</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Fecha</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-outline-muted">
-                        <?php foreach ($pagosData['transferencias'] as $trans): ?>
-                            <?php
-                            $estadoTrans = strtolower(trim((string)($trans['estado'] ?? 'pendiente')));
-                            $claseTrans = $estadoTrans === 'transferido' ? 'estado-aprobado' : 'estado-pendiente';
-                            ?>
-                            <tr class="hover:bg-surface transition-colors">
-                                <td class="px-6 py-stack-md font-label-bold text-label-bold text-primary">#<?= (int) $trans['id_pedido'] ?></td>
-                                <td class="px-6 py-stack-md text-right font-label-bold text-label-bold text-on-surface">$<?= number_format((float) $trans['monto'], 2, ',', '.') ?></td>
-                                <td class="px-6 py-stack-md">
-                                    <span class="estado-badge <?= $claseTrans ?>"><?= $estadoTrans === 'transferido' ? 'Transferido' : 'Pendiente' ?></span>
-                                </td>
-                                <td class="px-6 py-stack-md text-body-sm text-secondary"><?= htmlspecialchars(date('d/m/Y', strtotime($trans['fecha'])), ENT_QUOTES, 'UTF-8') ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </section>
+    <?php endif; ?>
+</section>
 
-    <section class="bg-surface-lowest rounded-[24px] botanical-shadow overflow-hidden border border-outline-muted">
-        <div class="p-6 border-b border-outline-muted">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface">Comisiones</h3>
-            <p class="text-label-sm text-secondary mt-1">Comisiones de la plataforma aplicadas a pedidos con tus productos.</p>
+<section class="pd-card" style="margin-top:22px;">
+    <div class="pd-card-head"><h2><span class="material-symbols-outlined" aria-hidden="true">account_balance</span>Dinero enviado a tu cuenta</h2></div>
+    <?php if (empty($pagosData['transferencias'])): ?>
+        <div class="pd-card-body">
+            <p class="pd-ayuda"><span class="material-symbols-outlined" aria-hidden="true">info</span><span>Todavía no hay transferencias registradas. Cuando DACHI te envíe dinero a tu cuenta, lo verás aquí con la fecha.</span></p>
         </div>
-        <?php if (empty($pagosData['comisiones'])): ?>
-            <div class="p-12 text-center">
-                <span class="material-symbols-outlined text-[64px] text-outline/40">percent</span>
-                <h2 class="text-lg font-semibold text-muted mt-4">Sin comisiones</h2>
-                <p class="text-sm text-muted/60 mt-1">Las comisiones generadas aparecerán aquí.</p>
-            </div>
-        <?php else: ?>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead class="bg-surface-container-low/50">
+    <?php else: ?>
+        <div class="overflow-x-auto">
+            <table class="pd-tabla">
+                <caption class="pd-sr">Transferencias de DACHI a tu cuenta</caption>
+                <thead><tr><th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col" class="num">Monto</th><th scope="col">Estado</th></tr></thead>
+                <tbody>
+                    <?php foreach ($pagosData['transferencias'] as $trans): ?>
+                        <?php $ok = strtolower((string) ($trans['estado'] ?? '')) === 'transferido'; ?>
                         <tr>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Pedido</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-right">Monto</th>
-                            <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Fecha</th>
+                            <th scope="row" style="text-align:left;"><b>#<?= (int) $trans['id_pedido'] ?></b></th>
+                            <td><?= pdFecha($trans['fecha']) ?></td>
+                            <td class="num"><b><?= pdDinero($trans['monto']) ?></b></td>
+                            <td><span class="pd-tag <?= $ok ? 'pd-tag-verde' : 'pd-tag-ambar' ?>"><span class="material-symbols-outlined" aria-hidden="true"><?= $ok ? 'check_circle' : 'schedule' ?></span><?= $ok ? 'Enviado' : 'Por enviar' ?></span></td>
                         </tr>
-                    </thead>
-                    <tbody class="divide-y divide-outline-muted">
-                        <?php foreach ($pagosData['comisiones'] as $com): ?>
-                            <tr class="hover:bg-surface transition-colors">
-                                <td class="px-6 py-stack-md font-label-bold text-label-bold text-primary">#<?= (int) $com['id_pedido'] ?></td>
-                                <td class="px-6 py-stack-md text-right font-label-bold text-label-bold text-on-surface">$<?= number_format((float) $com['monto'], 2, ',', '.') ?></td>
-                                <td class="px-6 py-stack-md text-body-sm text-secondary"><?= htmlspecialchars(date('d/m/Y', strtotime($com['fecha'])), ENT_QUOTES, 'UTF-8') ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </section>
-</div>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
 
 <?php require_once __DIR__ . '/producer_layout_end.php'; ?>

@@ -1,4 +1,28 @@
 <?php
+if (!function_exists('pdDinero')) {
+    /** Monto en balboas con formato fijo: B/.1,234.50 */
+    function pdDinero($monto): string
+    {
+        return 'B/.' . number_format((float) $monto, 2, '.', ',');
+    }
+    function pdEsc($texto): string
+    {
+        return htmlspecialchars((string) $texto, ENT_QUOTES, 'UTF-8');
+    }
+    /** Fecha corta en español: 15 jul 2026 */
+    function pdFecha($fecha): string
+    {
+        if (empty($fecha)) {
+            return '—';
+        }
+        $t = strtotime((string) $fecha);
+        if ($t === false) {
+            return '—';
+        }
+        $meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        return date('j', $t) . ' ' . $meses[(int) date('n', $t) - 1] . ' ' . date('Y', $t);
+    }
+}
 $producerPageTitle = $pageTitle ?? 'Panel del Productor';
 $producerCurrentFile = $producerVista ?? basename($_SERVER['PHP_SELF']);
 $mapaVistasProducer = [
@@ -386,5 +410,7 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
     </style>
     <?= Csrf::head('../../') ?>
     <link href="../../css/dachi-fuente-catalogo.css?v=20261209" rel="stylesheet" />
+    <link href="../../css/dachi-productor.css?v=20261211a" rel="stylesheet" />
+    <script src="../../js/dachi-validar.js?v=20261211a"></script>
     <?php require_once __DIR__ . '/../../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($contexto['usuario']['id'] ?? 0), '../../'); ?>
 </head>

@@ -20,150 +20,120 @@ $contexto = obtenerContextoProductor($conn, $usuarioActual);
 $reclamosData = obtenerReclamosProductor($conn, $usuarioActual);
 $conn->close();
 
-$satisfaccion = $reclamosData['totalCalificaciones'] > 0
-    ? round(($reclamosData['totalCalificaciones'] - $reclamosData['totalReclamos']) / $reclamosData['totalCalificaciones'] * 100)
-    : 0;
+$total = (int) $reclamosData['totalCalificaciones'];
+$malas = (int) $reclamosData['totalReclamos'];
+$promedio = (float) $reclamosData['promedioGeneral'];
+$satisfaccion = $total > 0 ? (int) round(($total - $malas) / $total * 100) : 0;
 
-$pageTitle = 'Calificaciones y Reclamos';
+/** Estrellas con texto alternativo (no depende solo de la imagen). */
+function pdEstrellas(int $n): string
+{
+    $html = '<span class="pd-estrellas" role="img" aria-label="' . $n . ' de 5 estrellas">';
+    for ($i = 1; $i <= 5; $i++) {
+        $html .= '<span class="material-symbols-outlined' . ($i <= $n ? '' : ' is-vacia') . '" aria-hidden="true">star</span>';
+    }
+    return $html . '</span>';
+}
+
+$pageTitle = 'Opiniones de clientes';
 ?>
 
 <?php require_once __DIR__ . '/producer_layout_start.php'; ?>
 
-<div class="flex items-end justify-between mb-stack-lg">
+<header class="pd-head">
     <div>
-        <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Centro de Reclamaciones</p>
-        <h2 class="font-headline-lg text-headline-lg text-primary">Reclamaciones de <?= htmlspecialchars(($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($contexto['usuario']['apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></h2>
+        <p class="pd-head-kicker"><span class="material-symbols-outlined" aria-hidden="true">star</span>Lo que dicen de ti</p>
+        <h1>Opiniones de clientes</h1>
+        <p>Los clientes califican tus productos de 1 a 5 estrellas. Arriba están las quejas que conviene atender primero.</p>
     </div>
+</header>
+
+<div class="pd-grid-21">
+    <section class="pd-card pd-nota-grande" aria-label="Calificación promedio">
+        <b><?= number_format($promedio, 1) ?></b>
+        <div>
+            <?= pdEstrellas((int) round($promedio)) ?>
+            <p style="margin-top:6px;font-size:1.02rem;color:var(--pd-texto);">Tu calificación promedio, de <?= $total ?> opinion<?= $total !== 1 ? 'es' : '' ?>.</p>
+        </div>
+    </section>
+    <section class="pd-cifras" style="grid-template-columns:1fr 1fr;">
+        <div class="pd-cifra" style="--c:#11663C;">
+            <span class="pd-cifra-ico"><span class="material-symbols-outlined" aria-hidden="true">sentiment_satisfied</span></span>
+            <div><b><?= $satisfaccion ?>%</b><small>Clientes contentos</small></div>
+        </div>
+        <div class="pd-cifra" style="--c:<?= $malas > 0 ? '#b42318' : '#11663C' ?>;">
+            <span class="pd-cifra-ico"><span class="material-symbols-outlined" aria-hidden="true"><?= $malas > 0 ? 'sentiment_dissatisfied' : 'thumb_up' ?></span></span>
+            <div><b><?= $malas ?></b><small>Quejas</small></div>
+        </div>
+    </section>
 </div>
 
-<section class="mb-stack-lg grid gap-gutter md:grid-cols-4">
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #11663C;">
-        <div class="w-10 h-10 rounded-2xl bg-success-badge-bg flex items-center justify-center text-primary mb-4">
-            <span class="material-symbols-outlined font-bold">star</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Promedio General</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-primary mt-1"><?= number_format($reclamosData['promedioGeneral'], 1, ',', '.') ?> <span class="text-headline-sm text-secondary">/ 5</span></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #506856;">
-        <div class="w-10 h-10 rounded-2xl bg-surface-container flex items-center justify-center text-muted mb-4">
-            <span class="material-symbols-outlined font-bold">reviews</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Total Reseñas</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-muted mt-1"><?= (int) $reclamosData['totalCalificaciones'] ?></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #ba1a1a;">
-        <div class="w-10 h-10 rounded-2xl bg-error-container flex items-center justify-center text-error mb-4">
-            <span class="material-symbols-outlined font-bold">warning</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Reclamos</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-error mt-1"><?= (int) $reclamosData['totalReclamos'] ?></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #2e7d32;">
-        <div class="w-10 h-10 rounded-2xl bg-green-50 flex items-center justify-center text-green-700 mb-4">
-            <span class="material-symbols-outlined font-bold">thumb_up</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Satisfacción</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-green-700 mt-1"><?= $satisfaccion ?>%</h2>
-    </div>
-</section>
-
-<section class="grid gap-stack-lg xl:grid-cols-[2fr_1fr]">
-    <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted p-6">
-        <div class="mb-4 flex items-center justify-between">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface">Reclamaciones y Quejas</h3>
-            <span class="estado-badge estado-rechazado"><?= (int) $reclamosData['totalReclamos'] ?> críticas</span>
+<div class="pd-grid-21" style="margin-top:22px;align-items:start;">
+    <section class="pd-card">
+        <div class="pd-card-head">
+            <h2><span class="material-symbols-outlined" aria-hidden="true">report</span>Quejas para atender</h2>
+            <?php if ($malas > 0): ?><span class="pd-tag pd-tag-rojo"><span class="material-symbols-outlined" aria-hidden="true">priority_high</span><?= $malas ?></span><?php endif; ?>
         </div>
         <?php if (empty($reclamosData['reclamos'])): ?>
-            <div class="text-center py-12">
-                <span class="material-symbols-outlined text-[64px] text-outline/40">check_circle</span>
-                <p class="mt-4 text-on-surface font-semibold">No hay reclamaciones registradas.</p>
-                <p class="text-body-sm text-secondary mt-1">¡Tus clientes están satisfechos!</p>
+            <div class="pd-vacio">
+                <span class="material-symbols-outlined" aria-hidden="true">sentiment_very_satisfied</span>
+                <strong>¡No tienes quejas!</strong>
+                <p>Tus clientes están contentos. Sigue así.</p>
             </div>
         <?php else: ?>
-            <div class="space-y-stack-md">
-                <?php foreach ($reclamosData['reclamos'] as $reclamo): ?>
-                    <?php
-                    $estrellas = (int) $reclamo['calificacion'];
-                    $esAlta = $estrellas <= 1;
-                    $urgencia = $esAlta
-                        ? 'bg-error-container text-on-error-container border-l-4 border-error'
-                        : 'bg-surface-container text-tertiary border-l-4 border-tertiary';
-                    $urgenciaLabel = $esAlta ? 'URGENCIA ALTA' : 'URGENCIA MEDIA';
-                    $urgenciaBadge = $esAlta ? 'bg-error text-white' : 'bg-tertiary text-white';
-                    ?>
-                    <div class="rounded-xl p-4 <?= $urgencia ?>">
-                        <div class="flex justify-between items-start mb-2">
-                            <div>
-                                <p class="font-semibold text-on-surface"><?= htmlspecialchars($reclamo['consumidor_nombre'] . ' ' . $reclamo['consumidor_apellido'], ENT_QUOTES, 'UTF-8') ?></p>
-                                <p class="text-body-sm text-secondary">Producto: <?= htmlspecialchars($reclamo['producto_nombre'], ENT_QUOTES, 'UTF-8') ?></p>
-                            </div>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full <?= $urgenciaBadge ?>"><?= $urgenciaLabel ?></span>
-                        </div>
-                        <div class="flex items-center gap-1 mb-2">
-                            <?php for ($i = 1; $i <= 5; $i++): ?>
-                                <span class="material-symbols-outlined text-sm <?= $i <= $estrellas ? 'text-tertiary' : 'text-outline-variant' ?>" <?= $i <= $estrellas ? 'style="font-variation-settings: \'FILL\' 1;"' : '' ?>>star</span>
-                            <?php endfor; ?>
-                            <span class="text-xs text-secondary ml-1"><?= $estrellas ?>/5</span>
-                        </div>
-                        <?php if (!empty($reclamo['comentario'])): ?>
-                            <p class="text-body-sm text-on-surface bg-surface-lowest/60 p-3 rounded-lg italic">"<?= htmlspecialchars($reclamo['comentario'], ENT_QUOTES, 'UTF-8') ?>"</p>
-                        <?php else: ?>
-                            <p class="text-body-sm text-secondary italic">Sin comentario adicional.</p>
-                        <?php endif; ?>
-                        <p class="text-label-sm text-secondary mt-2"><?= date('d M Y, H:i', strtotime($reclamo['created_at'])) ?></p>
+            <?php foreach ($reclamosData['reclamos'] as $reclamo): ?>
+                <?php $n = (int) $reclamo['calificacion']; ?>
+                <article class="pd-opinion">
+                    <div class="pd-opinion-top">
+                        <b><?= pdEsc(trim($reclamo['consumidor_nombre'] . ' ' . $reclamo['consumidor_apellido'])) ?></b>
+                        <span class="pd-tag <?= $n <= 1 ? 'pd-tag-rojo' : 'pd-tag-ambar' ?>"><span class="material-symbols-outlined" aria-hidden="true"><?= $n <= 1 ? 'priority_high' : 'info' ?></span><?= $n <= 1 ? 'Atender pronto' : 'Revisar' ?></span>
                     </div>
-                <?php endforeach; ?>
-            </div>
+                    <p style="margin-top:4px;color:var(--pd-texto);">Sobre: <b style="color:var(--pd-tinta);"><?= pdEsc($reclamo['producto_nombre']) ?></b></p>
+                    <div style="margin-top:6px;"><?= pdEstrellas($n) ?></div>
+                    <?php if (!empty($reclamo['comentario'])): ?>
+                        <blockquote>“<?= pdEsc($reclamo['comentario']) ?>”</blockquote>
+                    <?php else: ?>
+                        <p style="margin:8px 0 4px;color:var(--pd-texto);font-style:italic;">El cliente no dejó comentario.</p>
+                    <?php endif; ?>
+                    <small><?= pdFecha($reclamo['created_at']) ?></small>
+                </article>
+            <?php endforeach; ?>
         <?php endif; ?>
-    </div>
+    </section>
 
-    <div class="space-y-stack-lg">
-        <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted p-6">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface mb-4">Reseñas Positivas</h3>
+    <div style="display:grid;gap:18px;">
+        <section class="pd-card">
+            <div class="pd-card-head"><h2><span class="material-symbols-outlined" aria-hidden="true">favorite</span>Buenas opiniones</h2></div>
             <?php if (empty($reclamosData['buenasCalificaciones'])): ?>
-                <p class="text-body-sm text-secondary">No hay reseñas positivas recientes.</p>
+                <div class="pd-vacio" style="padding:28px 20px;">
+                    <span class="material-symbols-outlined" aria-hidden="true">reviews</span>
+                    <p>Aún no hay opiniones buenas recientes.</p>
+                </div>
             <?php else: ?>
-                <ul class="space-y-3">
-                    <?php foreach ($reclamosData['buenasCalificaciones'] as $resena): ?>
-                        <li class="rounded-xl bg-surface-container p-3">
-                            <div class="flex items-center gap-1 mb-1">
-                                <?php for ($i = 1; $i <= 5; $i++): ?>
-                                    <span class="material-symbols-outlined text-xs <?= $i <= (int) $resena['calificacion'] ? 'text-primary' : 'text-outline-variant' ?>" <?= $i <= (int) $resena['calificacion'] ? 'style="font-variation-settings: \'FILL\' 1;"' : '' ?>>star</span>
-                                <?php endfor; ?>
-                            </div>
-                            <p class="font-semibold text-on-surface text-body-sm"><?= htmlspecialchars($resena['consumidor_nombre'] . ' ' . $resena['consumidor_apellido'], ENT_QUOTES, 'UTF-8') ?></p>
-                            <p class="text-label-sm text-secondary">sobre <?= htmlspecialchars($resena['producto_nombre'], ENT_QUOTES, 'UTF-8') ?></p>
-                            <?php if (!empty($resena['comentario'])): ?>
-                                <p class="text-body-sm text-secondary mt-1">"<?= htmlspecialchars(mb_substr($resena['comentario'], 0, 100, 'UTF-8'), ENT_QUOTES, 'UTF-8') ?><?= mb_strlen($resena['comentario'], 'UTF-8') > 100 ? '...' : '' ?>"</p>
-                            <?php endif; ?>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
+                <?php foreach ($reclamosData['buenasCalificaciones'] as $resena): ?>
+                    <article class="pd-opinion">
+                        <div class="pd-opinion-top">
+                            <b><?= pdEsc(trim($resena['consumidor_nombre'] . ' ' . $resena['consumidor_apellido'])) ?></b>
+                            <?= pdEstrellas((int) $resena['calificacion']) ?>
+                        </div>
+                        <p style="margin-top:4px;color:var(--pd-texto);">Sobre: <?= pdEsc($resena['producto_nombre']) ?></p>
+                        <?php if (!empty($resena['comentario'])): ?>
+                            <blockquote>“<?= pdEsc(mb_strimwidth($resena['comentario'], 0, 140, '…', 'UTF-8')) ?>”</blockquote>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
             <?php endif; ?>
-        </div>
+        </section>
 
-        <div class="bg-surface-container rounded-[24px] p-6">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface mb-4">Consejos</h3>
-            <ul class="space-y-3 text-body-sm text-secondary">
-                <li class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
-                    Responde a las reclamaciones dentro de 24 horas.
-                </li>
-                <li class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
-                    Ofrece soluciones claras y justas.
-                </li>
-                <li class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
-                    Mantén la calma y sé profesional.
-                </li>
-                <li class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
-                    Usa las reseñas positivas como testimonios.
-                </li>
+        <section class="pd-card">
+            <div class="pd-card-head"><h2><span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>Consejos</h2></div>
+            <ul class="pd-lista">
+                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">schedule</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Entrega a tiempo</b><small>Es lo que más valoran los clientes.</small></span></li>
+                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">photo_camera</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Usa fotos reales</b><small>Que el cliente reciba lo que vio.</small></span></li>
+                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">eco</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Envía producto fresco</b><small>Revisa la calidad antes de empacar.</small></span></li>
             </ul>
-        </div>
+        </section>
     </div>
-</section>
+</div>
 
 <?php require_once __DIR__ . '/producer_layout_end.php'; ?>

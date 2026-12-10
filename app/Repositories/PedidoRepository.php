@@ -91,6 +91,78 @@ class PedidoRepository
         return array_slice($fechas, 0, max(1, $cuenta));
     }
 
+    /**
+     * Avisa a cada productor que recibio un pedido nuevo (campana del panel
+     * del productor). Es un aviso best-effort: si falla, el pedido ya quedo
+     * registrado y no se revierte.
+     *
+     * @param array<int,array{id_pedido:int,total:float}> $pedidosCreados mismo orden que $porProductor
+     */
+    private function notificarProductores(array $pedidosCreados, array $porProductor): void
+    {
+        try {
+            require_once __DIR__ . '/NotificacionRepository.php';
+            $notificaciones = new NotificacionRepository($this->conn);
+            $idsProductor = array_keys($porProductor);
+            foreach ($pedidosCreados as $indice => $pedido) {
+                $idProductor = (int) ($idsProductor[$indice] ?? 0);
+                if ($idProductor <= 0) {
+                    continue;
+                }
+                $unidades = 0;
+                foreach ($porProductor[$idProductor]['items'] as $item) {
+                    $unidades += (int) $item['cantidad'];
+                }
+                $notificaciones->insertar(
+                    $idProductor,
+                    'pedido_nuevo',
+                    'Nuevo pedido #' . $pedido['id_pedido'],
+                    'Recibiste un pedido de ' . $unidades . ($unidades === 1 ? ' unidad' : ' unidades') . ' por B/.' . number_format((float) $pedido['total'], 2) . '. Revisa los detalles y prepáralo para la entrega.',
+                    'pedidos.php',
+                    null,
+                    $idProductor
+                );
+            }
+        } catch (\Throwable $e) {
+            // El aviso es opcional.
+        }
+    }
+
+    /** Porcentaje de comision de DACHI sobre el monto de productos de cada pedido. */
+    public const COMISION_PORCENTAJE = 5.00;
+
+    /** Metodo de pago que se cobra al entregar (el resto se cobra al comprar). */
+    private const METODO_EFECTIVO = 2;
+
+    /**
+     * Registra el cobro del pedido (tabla pagos) y la comision de DACHI.
+     * Sin estas filas los reportes, "Pagos y Comisiones" del admin y el
+     * panel de pagos del productor quedan en cero.
+     * El efectivo contra entrega queda 'pendiente' hasta que se entrega;
+     * Yappy y transferencia se cobran al comprar ('recibido').
+     */
+    private function registrarPagoYComision(int $idPedido, float $montoProductos, int $idMetodoPago): void
+    {
+        $porcentaje = self::COMISION_PORCENTAJE;
+        $comision = round($montoProductos * $porcentaje / 100, 2);
+        $logistica = 0.0;
+        $total = round($montoProductos + $logistica, 2);
+        $estado = $idMetodoPago === self::METODO_EFECTIVO ? 'pendiente' : 'recibido';
+
+        $stmt = $this->conn->prepare(
+            "INSERT INTO pagos (id_pedido, monto_productos, costo_logistica, porcentaje_comision, monto_comision, total_pagado, metodo_pago, estado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        );
+        $stmt->bind_param('idddddis', $idPedido, $montoProductos, $logistica, $porcentaje, $comision, $total, $idMetodoPago, $estado);
+        $stmt->execute();
+        $stmt->close();
+
+        $stmt = $this->conn->prepare("INSERT INTO comisiones (id_pedido, porcentaje, monto) VALUES (?, ?, ?)");
+        $stmt->bind_param('idd', $idPedido, $porcentaje, $comision);
+        $stmt->execute();
+        $stmt->close();
+    }
+
     public function registrarCompra(int $idUsuario, int $idMetodoPago, array $carrito): array
     {
         $this->conn->begin_transaction();
@@ -179,6 +251,7 @@ class PedidoRepository
                 );
                 $stmtPedido->execute();
                 $idPedido = (int) $this->conn->insert_id;
+                $this->registrarPagoYComision($idPedido, $subtotalProductor, $idMetodoPago);
 
                 foreach ($productor['items'] as $producto) {
                     $stmtDetalle->bind_param(
@@ -207,6 +280,8 @@ class PedidoRepository
             $stmtStock->close();
 
             $this->conn->commit();
+
+            $this->notificarProductores($pedidosCreados, $porProductor);
 
             return [
                 "pedidos" => $pedidosCreados,

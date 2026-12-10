@@ -777,7 +777,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
         <link href="css/dachi-catalogo.css?v=20261209g" rel="stylesheet" />
         <link href="css/dachi-topnav.css?v=20261209g" rel="stylesheet" />
-    <link href="css/dachi-ajustes.css?v=20261209c" rel="stylesheet" />
+    <link href="css/dachi-ajustes.css?v=20261211a" rel="stylesheet" />
     <?php endif; ?>
     <?= Csrf::head('') ?>
     <?= FotoPerfilHelper::head((int) ($usuarioActual['id'] ?? 0), '') ?>
