@@ -312,7 +312,9 @@ $productos = [];
     // aprobados (antes se enviaba el inventario completo al navegador).
     $sqlProductos = "SELECT p.id, p.nombre, p.descripcion, p.precio, p.descuento, p.imagen_id, p.imagen,
             p.nom_productor, p.cantidad, p.unidad_vendida, p.estado, p.created_at,
-            p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote,
+            p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote, p.id_usuario AS id_productor,
+            (SELECT COUNT(DISTINCT ped.id) FROM pedidos ped JOIN info_pedidos ipx ON ipx.id_pedidos = ped.id JOIN productos prx ON prx.id = ipx.id_productos
+              WHERE prx.id_usuario = p.id_usuario AND ped.estado_detallado = 'entregado') AS entregas_productor,
             COALESCE(c.nombre, 'Otros') AS categoria
         FROM productos p
         LEFT JOIN categorias c ON c.id = p.id_categoria";
@@ -323,8 +325,8 @@ $productos = [];
     }
     $resProd = $conn->query($sqlProductos . " ORDER BY p.id ASC");
     while ($p = $resProd->fetch_assoc()) {
-        $stmtCal = $conn->prepare("SELECT calificacion.calificacion, calificacion.comentario, usuarios.nombre AS nombre_consumer
-            FROM calificacion JOIN usuarios ON calificacion.id_consumer = usuarios.id WHERE calificacion.id_producto = ?");
+        $stmtCal = $conn->prepare("SELECT calificacion.calificacion, calificacion.comentario, calificacion.respuesta_productor, calificacion.created_at, usuarios.nombre AS nombre_consumer
+            FROM calificacion JOIN usuarios ON calificacion.id_consumer = usuarios.id WHERE calificacion.id_producto = ? AND calificacion.tipo = 'producto' ORDER BY calificacion.created_at DESC");
         $stmtCal->bind_param('i', $p['id']);
         $stmtCal->execute();
         $calRes = $stmtCal->get_result();
@@ -445,9 +447,9 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             theme: {
                 extend: {
                     "colors": {
-                        "primary": "#003118", "primary-container": "#16482b", "on-primary-container": "#83b691",
+                        "primary": "#11663C", "primary-container": "#0d4f2e", "on-primary-container": "#83b691",
                         "primary-fixed": "#b9efc7", "primary-fixed-dim": "#9ed3ac", "on-primary-fixed": "#00210e",
-                        "on-primary-fixed-variant": "#1f5032", "secondary": "#795900", "secondary-container": "#ffc641",
+                        "on-primary-fixed-variant": "#0b4a2b", "secondary": "#795900", "secondary-container": "#ffc641",
                         "on-secondary-container": "#715300", "secondary-fixed": "#ffdfa0", "secondary-fixed-dim": "#f6be39",
                         "on-secondary-fixed": "#261a00", "tertiary": "#491a21", "tertiary-container": "#642f36",
                         "on-tertiary-container": "#e0979f", "tertiary-fixed": "#ffdadc", "tertiary-fixed-dim": "#ffb2b9",
@@ -457,7 +459,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                         "surface-container-highest": "#e0e3df", "on-surface": "#191c1a", "on-surface-variant": "#414942",
                         "outline": "#717971", "outline-variant": "#c1c9bf", "background": "#f7faf5", "on-background": "#191c1a",
                         "error": "#ba1a1a", "error-container": "#ffdad6", "on-error": "#ffffff", "on-error-container": "#93000a",
-                        "inverse-surface": "#2d312e", "inverse-on-surface": "#eff2ed", "inverse-primary": "#9ed3ac", "surface-tint": "#386848"
+                        "inverse-surface": "#2d312e", "inverse-on-surface": "#eff2ed", "inverse-primary": "#9ed3ac", "surface-tint": "#1b7f4d"
                     },
                     "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
                     "spacing": { "stack-sm": "8px", "stack-md": "16px", "margin-mobile": "16px", "stack-lg": "32px", "stack-xl": "64px", "container-max": "1280px", "gutter": "24px", "base": "8px", "margin-desktop": "48px" },
@@ -473,11 +475,11 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         }
 
         .shadow-forest {
-            box-shadow: 0px 4px 20px rgba(22, 72, 43, 0.04);
+            box-shadow: 0px 4px 20px rgba(13, 79, 46, 0.04);
         }
 
         .shadow-forest-active {
-            box-shadow: 0px 10px 30px rgba(22, 72, 43, 0.08);
+            box-shadow: 0px 10px 30px rgba(13, 79, 46, 0.08);
         }
 
         .table-row-hover:hover {
@@ -738,7 +740,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         }
 
         html.dark .border-primary-container\/20 {
-            border-color: rgba(22, 72, 43, 0.3) !important;
+            border-color: rgba(13, 79, 46, 0.3) !important;
         }
 
         html.dark .border-white\/20 {
@@ -771,7 +773,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         }
 
         html.dark .hover\:bg-primary-container:hover {
-            background-color: #16482b !important;
+            background-color: #0d4f2e !important;
             color: #dfe5dc !important;
         }
 
@@ -787,9 +789,9 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
     <link href="css/dachi-botanical.css" rel="stylesheet" />
     <?php if ($rolActual === 'consumidor'): ?>
         <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
-        <link href="css/dachi-catalogo.css?v=20261209g" rel="stylesheet" />
+        <link href="css/dachi-catalogo.css?v=20261212c" rel="stylesheet" />
         <link href="css/dachi-topnav.css?v=20261209g" rel="stylesheet" />
-    <link href="css/dachi-ajustes.css?v=20261211a" rel="stylesheet" />
+    <link href="css/dachi-ajustes.css?v=20261212e" rel="stylesheet" />
     <?php endif; ?>
     <?= Csrf::head('') ?>
     <?= FotoPerfilHelper::head((int) ($usuarioActual['id'] ?? 0), '') ?>
@@ -827,7 +829,15 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
     <!-- BLOQUE NAVBAR -->
     <nav class="dachi-topbar bg-surface/80 backdrop-blur-md w-full top-0 sticky z-50 border-b border-outline-variant shadow-sm">
         <div class="flex items-center gap-3 px-gutter max-w-container-max mx-auto h-[72px]">
-            <div class="dachi-mobile-brand flex items-center gap-stack-md flex-none">
+            <?php if ($rolActual === 'consumidor'): ?>
+                    <a class="dachi-cart-pill" href="public/carrito.php" aria-label="Abrir carrito">
+                        <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                        <span class="dachi-cart-pill-label">Carrito</span>
+                        <span class="<?= $totalCarrito > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="panelCartCount"><?= $totalCarrito ?></span>
+                    </a>
+                <?php endif; ?>
+
+        <div class="dachi-mobile-brand flex items-center gap-stack-md flex-none">
                 <button class="dachi-sidebar-toggle p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors"
                     onclick="toggleSidebar()" title="Abrir men&uacute;" type="button">
                     <span class="material-symbols-outlined text-primary dachi-sidebar-toggle-icon">menu</span>
@@ -860,13 +870,6 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             <?php endif; ?>
 
             <div class="dachi-topbar-actions flex items-center gap-1 sm:gap-2 relative flex-none">
-                <?php if ($rolActual === 'consumidor'): ?>
-                    <a class="dachi-cart-pill" href="public/carrito.php" aria-label="Abrir carrito">
-                        <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
-                        <span class="dachi-cart-pill-label">Carrito</span>
-                        <span class="<?= $totalCarrito > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="panelCartCount"><?= $totalCarrito ?></span>
-                    </a>
-                <?php endif; ?>
 
                 <div class="relative">
                     <button class="dachi-icon-button relative" id="notificationButton" onclick="toggleNotificationMenu()"
@@ -1504,6 +1507,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                                 </div>
                                 <span class="consumer-drawer-producer-rating"><span class="material-symbols-outlined">star</span><b id="consumerDrawerProducerRating">0.0</b><small id="consumerDrawerProducerRatingCount"></small></span>
                             </div>
+                            <div id="consumerProducerCert" class="consumer-cert"></div>
                             <p id="consumerDrawerProducerInfo"></p>
                             <button class="consumer-drawer-producer-link" onclick="document.getElementById('consumerProducerReviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" type="button">Ver perfil y reseñas <span class="material-symbols-outlined">arrow_forward</span></button>
                             <?php if ($rolActual === 'consumidor'): ?>
@@ -1523,8 +1527,9 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 </div>
                 <div class="consumer-drawer-info-grid">
                     <div class="consumer-drawer-section">
-                        <h3>Descripci&oacute;n del producto</h3>
-                        <p id="consumerDrawerDescription"></p>
+                        <h3><span class="material-symbols-outlined">description</span> Sobre este producto</h3>
+                        <p class="consumer-desc-text" id="consumerDrawerDescription"></p>
+                        <ul class="consumer-desc-facts" id="consumerDrawerFacts"></ul>
                     </div>
                     <div class="consumer-drawer-section consumer-cultivation-section">
                         <h3><span class="material-symbols-outlined">eco</span> Cultivo y procedencia</h3>
@@ -1540,6 +1545,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                         <h3>Rese&ntilde;as del producto</h3>
                         <span id="consumerDrawerReviewTotal"></span>
                     </div>
+                    <div class="consumer-rating-summary" id="consumerRatingSummary"></div>
                     <div class="consumer-review-list" id="consumerDrawerReviews"></div>
                 </div>
                 <div class="consumer-drawer-section" id="consumerProducerReviews">
@@ -2292,6 +2298,35 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             });
         });
 
+        // Certificado: productor con 500+ pedidos entregados (el avance se muestra mientras tanto)
+        const CERT_META = 500;
+        function renderConsumerCert(product) {
+            const n = Number(product.entregas_productor || 0);
+            const box = document.getElementById('consumerProducerCert');
+            if (n >= CERT_META) {
+                box.className = 'consumer-cert is-verified';
+                box.innerHTML = `<span class="consumer-cert-seal"><span class="material-symbols-outlined">workspace_premium</span></span>
+                    <div><strong>Productor certificado DACHI</strong><small>${n.toLocaleString('es-PA')} pedidos entregados completos y sin problemas</small></div>`;
+            } else {
+                box.className = 'hidden';
+                box.innerHTML = '';
+            }
+        }
+
+        function renderConsumerRatingSummary(ratings) {
+            const box = document.getElementById('consumerRatingSummary');
+            const total = ratings.length;
+            if (!total) { box.innerHTML = ''; return; }
+            const avg = ratings.reduce((s, r) => s + Number(r.calificacion), 0) / total;
+            const rows = [5, 4, 3, 2, 1].map(n => {
+                const c = ratings.filter(r => Number(r.calificacion) === n).length;
+                return `<div class="consumer-bar-row"><span>${n} ★</span><span class="consumer-bar"><i style="width:${Math.round(c / total * 100)}%"></i></span><span>${c}</span></div>`;
+            }).join('');
+            box.innerHTML = `<div class="consumer-rating-big"><b>${avg.toFixed(1)}</b>
+                <span class="consumer-rating-stars" aria-label="${avg.toFixed(1)} de 5 estrellas">${'★'.repeat(Math.round(avg))}<i>${'★'.repeat(5 - Math.round(avg))}</i></span>
+                <small>${total} reseña${total === 1 ? '' : 's'}</small></div><div class="consumer-rating-bars">${rows}</div>`;
+        }
+
         function openConsumerProduct(id) {
             const product = availableConsumerProducts().find(item => Number(item.id) === Number(id));
             if (!product) return;
@@ -2324,6 +2359,14 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             document.getElementById('consumerDrawerRatingCount').textContent = ratings.length ? `(${ratings.length})` : '(sin reseñas)';
             document.getElementById('consumerDrawerReviewTotal').textContent = `${ratings.length} reseña${ratings.length === 1 ? '' : 's'}`;
 
+            renderConsumerCert(product);
+            renderConsumerRatingSummary(ratings);
+            const facts = [];
+            if (product.categoria) facts.push(['category', product.categoria]);
+            if (product.unidad_vendida) facts.push(['scale', 'Se vende por ' + product.unidad_vendida]);
+            facts.push([hasStock ? 'check_circle' : 'block', hasStock ? Number(product.cantidad) + ' disponibles' : 'Agotado por ahora']);
+            document.getElementById('consumerDrawerFacts').innerHTML = facts.map(f => `<li><span class="material-symbols-outlined">${f[0]}</span>${escapeMarkup(f[1])}</li>`).join('');
+
             const stock = document.getElementById('consumerDrawerStock');
             stock.textContent = hasStock ? 'Disponible' : 'Agotado';
             stock.classList.toggle('is-empty', !hasStock);
@@ -2331,8 +2374,9 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             document.getElementById('consumerDrawerReviews').innerHTML = ratings.length
                 ? ratings.map(rating => `
                     <article class="consumer-review-card">
-                        <div><strong>${escapeMarkup(rating.nombre_consumer || 'Consumidor')}</strong><span>${Number(rating.calificacion).toFixed(1)} &#9733;</span></div>
+                        <div><strong><span class="consumer-avatar">${escapeMarkup((rating.nombre_consumer || 'C').charAt(0).toUpperCase())}</span>${escapeMarkup(rating.nombre_consumer || 'Consumidor')}<small class="consumer-verified-buy"><span class="material-symbols-outlined">verified</span>Compra verificada</small></strong><span class="consumer-stars-txt" aria-label="${Number(rating.calificacion)} de 5 estrellas">${'★'.repeat(Number(rating.calificacion))}<i>${'★'.repeat(5 - Number(rating.calificacion))}</i></span></div>
                         <p>${escapeMarkup(rating.comentario || 'Sin comentario escrito.')}</p>
+                        ${rating.respuesta_productor ? `<div class="consumer-review-reply"><b><span class="material-symbols-outlined">reply</span>Respuesta del productor</b><p>${escapeMarkup(rating.respuesta_productor)}</p></div>` : ''}
                     </article>`).join('')
                 : '<p class="consumer-review-empty">A&uacute;n no hay rese&ntilde;as para este producto.</p>';
 
@@ -2996,7 +3040,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
     <?php $baseCarrito = ''; require __DIR__ . '/public/partials/carrito_drawer.php'; ?>
 <?php endif; ?>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js" integrity="sha384-o5vdFlIHJf1L/hUFEtj8tgNVtCT+02DKNT3MPA47wJ9Eo5HocC7qCL2YL+sWNsk8" crossorigin="anonymous"></script>
-    <script src="js/dachi-ajustes.js?v=20261209"></script>
+    <script src="js/dachi-ajustes.js?v=20261212e"></script>
 </body>
 
 </html>

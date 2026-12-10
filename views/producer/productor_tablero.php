@@ -23,8 +23,14 @@ $conn->close();
 $pageTitle = 'Inicio';
 $nombreCorto = ucfirst(trim((string) ($contexto['usuario']['nombre'] ?? 'Productor')));
 
-$hora = (int) date('G');
-$saludo = $hora < 12 ? 'Buenos días' : ($hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+// Saludo según la hora. El servidor da un valor inicial en hora de Panamá;
+// el navegador lo corrige con el reloj del dispositivo (ver script al final).
+$ahoraPa = new DateTime('now', new DateTimeZone('America/Panama'));
+$hora = (int) $ahoraPa->format('G');
+[$saludo, $saludoIcono] = $hora < 12 ? ['Buenos días', 'wb_sunny'] : ($hora < 19 ? ['Buenas tardes', 'wb_twilight'] : ['Buenas noches', 'bedtime']);
+$diasEs = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+$mesesEs = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+$fechaHoy = ucfirst($diasEs[(int) $ahoraPa->format('w')]) . ', ' . $ahoraPa->format('j') . ' de ' . $mesesEs[(int) $ahoraPa->format('n') - 1];
 
 $pendientes = (int) ($contexto['pedidosPendientes'] ?? 0);
 $totalProductos = (int) ($contexto['totalProductos'] ?? 0);
@@ -36,13 +42,43 @@ $notifs = $contexto['notificaciones'] ?? [];
 
 <?php require_once __DIR__ . '/producer_layout_start.php'; ?>
 
-<header class="pd-head">
-    <div>
-        <p class="pd-head-kicker"><span class="material-symbols-outlined">wb_sunny</span><?= $saludo ?></p>
-        <h1>Hola, <?= pdEsc($nombreCorto) ?></h1>
-        <p>Aquí ves lo más importante de tu finca. Toca cualquier recuadro para empezar.</p>
+<header class="pd-hero" aria-labelledby="pdSaludo">
+    <div class="pd-hero-txt">
+        <p class="pd-hero-kicker"><span class="material-symbols-outlined" id="pdSaludoIcono" aria-hidden="true"><?= $saludoIcono ?></span><span id="pdSaludoTexto"><?= $saludo ?></span><span class="pd-hero-fecha" id="pdFecha">· <?= $fechaHoy ?></span></p>
+        <h1 id="pdSaludo">Hola, <?= pdEsc($nombreCorto) ?></h1>
+        <p class="pd-hero-sub"><?= $pendientes > 0
+            ? 'Tienes <b>' . $pendientes . ' pedido' . ($pendientes !== 1 ? 's' : '') . '</b> por atender. Empecemos por ahí.'
+            : 'Todo está al día en tu finca. Aquí ves lo más importante.' ?></p>
+        <div class="pd-hero-btns">
+            <?php if ($pendientes > 0): ?>
+                <a class="pd-hero-btn is-main" href="pedidos.php"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>Atender pedidos</a>
+            <?php endif; ?>
+            <a class="pd-hero-btn <?= $pendientes > 0 ? '' : 'is-main' ?>" href="productor.php?accion=nuevo_producto"><span class="material-symbols-outlined" aria-hidden="true">add_circle</span>Agregar producto</a>
+        </div>
     </div>
+    <ul class="pd-hero-stats" aria-label="Resumen de hoy">
+        <li><b><?= $pendientes ?></b><span>Por atender</span></li>
+        <li><b><?= pdDinero($contexto['ventasTotales'] ?? 0) ?></b><span>Vendido</span></li>
+        <li><b><?= number_format((float) ($contexto['promedioResenas'] ?? 0), 1) ?> ★</b><span>Opiniones</span></li>
+    </ul>
 </header>
+<script>
+(function () {
+    // Saludo con el reloj del dispositivo, se actualiza solo cada minuto.
+    var dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+    var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    function poner() {
+        var d = new Date(), h = d.getHours();
+        var s = h < 12 ? ['Buenos días', 'wb_sunny'] : (h < 19 ? ['Buenas tardes', 'wb_twilight'] : ['Buenas noches', 'bedtime']);
+        document.getElementById('pdSaludoTexto').textContent = s[0];
+        document.getElementById('pdSaludoIcono').textContent = s[1];
+        var dia = dias[d.getDay()];
+        document.getElementById('pdFecha').textContent = '· ' + dia.charAt(0).toUpperCase() + dia.slice(1) + ', ' + d.getDate() + ' de ' + meses[d.getMonth()];
+    }
+    poner();
+    setInterval(poner, 60000);
+})();
+</script>
 
 <?php if (empty($contexto['finca_completa'])): ?>
     <div class="pd-aviso pd-aviso-azul">

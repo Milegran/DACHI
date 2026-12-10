@@ -3,8 +3,8 @@
    ========================================================================== */
 
 .cart-drawer {
-    --cd-primary: #003118;
-    --cd-primary-2: #16482b;
+    --cd-primary: #11663C;
+    --cd-primary-2: #0d4f2e;
     --cd-tint: #e8f3ea;
     --cd-ink: #191c1a;
     --cd-ink-2: #414942;
@@ -444,7 +444,7 @@ html.cart-drawer-lock body {
     margin-top: 6px;
     background: var(--cd-primary-2);
     color: #fff;
-    box-shadow: 0 12px 24px -14px rgba(0, 49, 24, 0.7);
+    box-shadow: 0 12px 24px -14px rgba(17, 102, 60, 0.7);
 }
 
 html.dark .cart-drawer-btn.is-primary {
@@ -542,8 +542,8 @@ html.dark .cart-drawer-btn.is-primary {
 
 /* ---------- Pagina del carrito: mismas tarjetas que el panel lateral ---------- */
 .cart-page-list {
-    --cd-primary: #003118;
-    --cd-primary-2: #16482b;
+    --cd-primary: #11663C;
+    --cd-primary-2: #0d4f2e;
     --cd-tint: #e8f3ea;
     --cd-ink: #191c1a;
     --cd-ink-2: #414942;

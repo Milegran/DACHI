@@ -1,0 +1,109 @@
+/* Shell de logística: conserva la escala visual del panel de productor. */
+body.pd-body {
+  --sidebar-width: 260px;
+  font-family: "DM Sans", system-ui, sans-serif !important;
+}
+
+body.pd-body.sidebar-collapsed { --sidebar-width: 80px; }
+
+.pd-body #sidebar {
+  width: var(--sidebar-width) !important;
+  z-index: 70;
+  transition: width .24s cubic-bezier(.4, 0, .2, 1), transform .24s cubic-bezier(.4, 0, .2, 1);
+}
+
+.pd-body #main-content {
+  margin-left: var(--sidebar-width);
+  width: calc(100% - var(--sidebar-width));
+  transition: margin-left .24s cubic-bezier(.4, 0, .2, 1), width .24s cubic-bezier(.4, 0, .2, 1);
+}
+
+.pd-body #sidebarNav { padding: 16px; }
+.pd-body #sidebarNav .nav-item { width: 100%; min-height: 50px; }
+.pd-body #sidebarNav .nav-item .nav-icon { flex: none; }
+.pd-body #sidebarNav .nav-item.active-pill { background: #fff !important; color: #11663c !important; }
+.pd-body #sidebarNav .nav-item.active-pill .nav-icon { color: #11663c !important; }
+.pd-body #sidebarNav .nav-item:not(.active-pill):hover { background: rgba(255,255,255,.12); color: #fff; }
+.pd-body .sidebar-label { transition: opacity .2s ease; white-space: nowrap; }
+.pd-body.sidebar-collapsed .topbar-logo { display: block !important; }
+
+.pd-body .brand-area { min-height: 68px; }
+.pd-body .topbar-logo { display: none; }
+.pd-body .pd-bottomnav .material-symbols-outlined { font-size: 24px; }
+
+.pd-body .glass-card {
+  background: var(--pd-tarjeta) !important;
+  border: 1px solid var(--pd-borde) !important;
+  border-radius: var(--pd-radio) !important;
+  box-shadow: var(--pd-sombra) !important;
+}
+
+.pd-body .logistica-hero {
+  border-radius: 26px !important;
+  padding: 28px 32px !important;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(227,160,8,.3) 0%, transparent 55%),
+    linear-gradient(135deg, #0d4f2e 0%, #11663c 55%, #1b7f4d 100%) !important;
+  box-shadow: 0 24px 40px -26px rgba(13,79,46,.8) !important;
+}
+
+.pd-body .logistica-hero h2,
+.pd-body .logistica-hero h3 { font-family: "Outfit", "DM Sans", sans-serif; }
+.pd-body .logistica-hero-metric { color: #fff; }
+.pd-body .logistica-hero-label { color: rgba(255,255,255,.7); }
+.pd-body .logistica-kpi { border-bottom: 0 !important; }
+.pd-body .logistica-kpi-icon {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 14px !important;
+  margin-bottom: 14px !important;
+}
+.pd-body .logistica-section-title {
+  color: var(--pd-tinta) !important;
+  font-family: "Outfit", "DM Sans", sans-serif !important;
+  font-size: 1.2rem !important;
+  font-weight: 700 !important;
+}
+.pd-body .logistica-table thead { background: var(--pd-fondo); }
+.pd-body .logistica-table th { padding: 14px 18px; }
+.pd-body .logistica-table td { padding: 14px 18px; }
+
+html.dark .pd-body .glass-card { background: var(--pd-tarjeta) !important; }
+html.dark .pd-body .logistica-hero { background: linear-gradient(135deg, #173b29, #1f8a52) !important; }
+html.dark .pd-body .logistica-kpi-icon { background-color: var(--pd-verde-suave) !important; color: var(--pd-verde) !important; }
+.pd-body .logistica-table { width: 100%; border-collapse: collapse; }
+.pd-body .logistica-table th { color: var(--pd-tenue); font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.pd-body h1, .pd-body h2, .pd-body h3, .pd-body h4 { font-family: "Outfit", "DM Sans", sans-serif; }
+.pd-body #contenido {
+  width: 100%;
+  max-width: none !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: clamp(16px, 3vw, 40px) !important;
+  padding-right: clamp(16px, 3vw, 40px) !important;
+}
+
+@media (max-width: 1023px) {
+  .pd-body #sidebar { width: 260px !important; }
+  .pd-body #main-content { margin-left: 0; width: 100%; }
+  .pd-body .topbar-logo,
+  .pd-body.sidebar-collapsed .topbar-logo { display: block !important; }
+  .pd-body main { padding-bottom: 108px !important; }
+}
+
+@media (min-width: 1024px) {
+  .pd-body.sidebar-collapsed #sidebar { width: 80px !important; }
+  .pd-body.sidebar-collapsed .sidebar-label { opacity: 0; width: 0; overflow: hidden; pointer-events: none; }
+  .pd-body.sidebar-collapsed .pd-nav-sec { opacity: 0; height: 0; margin: 8px 0; overflow: hidden; }
+  .pd-body.sidebar-collapsed #sidebar .nav-item { justify-content: center; gap: 0 !important; padding: 12px !important; border-radius: 12px !important; }
+  .pd-body.sidebar-collapsed #sidebar .brand-area { justify-content: center !important; padding: 12px !important; border-bottom: 0 !important; }
+  .pd-body.sidebar-collapsed #sidebar .brand-area .brand-text { display: none; }
+  .pd-body.sidebar-collapsed #sidebar .sidebar-footer { padding: 10px !important; }
+  .pd-body.sidebar-collapsed #sidebar .sidebar-footer a { justify-content: center; gap: 0 !important; padding: 12px !important; }
+}
+
+@media (max-width: 640px) {
+  .pd-body .logistica-hero { padding: 22px 20px !important; border-radius: 22px !important; }
+  .pd-body .logistica-hero-metrics { gap: 14px !important; }
+  .pd-body .logistica-table th,
+  .pd-body .logistica-table td { padding: 12px; }
+}

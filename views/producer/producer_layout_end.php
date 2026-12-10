@@ -2,16 +2,18 @@
     </div>
 
     <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] hidden items-center justify-center p-4 modal-overlay" id="profileModal" role="dialog" aria-modal="true">
-        <div class="bg-white rounded-[24px] w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-8">
-            <div class="flex justify-between items-center mb-6">
+        <div class="bg-white rounded-[24px] w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 sm:p-8 pd-sin-scroll">
+            <div class="flex justify-between items-center mb-4">
                 <div>
                     <h3 class="font-headline-sm text-headline-sm text-primary">Editar Perfil</h3>
                     <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wide">PRODUCTOR</span>
                 </div>
                 <button type="button" class="p-3 hover:bg-surface-container-low rounded-full" aria-label="Cerrar" title="Cerrar" onclick="closeProfileModal()"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
             </div>
-            <form class="space-y-stack-md" id="profileForm">
+            <form class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4" id="profileForm">
+              <div class="space-y-4">
                 <?php $fotoInicial = $contexto['usuario']['nombre'] ?? '?'; require __DIR__ . '/../../public/partials/foto_perfil_campo.php'; ?>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Nombre</label>
                     <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileNombre" required type="text" />
@@ -19,6 +21,7 @@
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Apellido</label>
                     <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileApellido" type="text" />
+                </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-stack-md">
                     <div>
@@ -30,6 +33,8 @@
                         <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileTelefono" placeholder="60000000" type="tel" maxlength="9" />
                     </div>
                 </div>
+              </div>
+              <div class="space-y-4">
                 <div>
                     <p class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Ubicación de la finca</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -61,7 +66,8 @@
                     </div>
                     <p class="font-label-sm text-label-sm text-secondary mt-1 ml-1">Si un cliente no alcanza este monto en la semana, su pedido se entrega en el siguiente recojo logístico (martes o viernes).</p>
                 </div>
-                <button class="w-full bg-primary text-white py-4 rounded-xl font-label-bold text-label-bold hover:bg-primary-dark transition-all active:scale-[0.98] mt-2" type="submit">GUARDAR CAMBIOS</button>
+                </div>
+                <button class="lg:col-span-2 w-full bg-primary text-white py-4 rounded-xl font-label-bold text-label-bold hover:bg-primary-dark transition-all active:scale-[0.98]" type="submit">GUARDAR CAMBIOS</button>
             </form>
         </div>
     </div>

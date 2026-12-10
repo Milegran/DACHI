@@ -22,7 +22,7 @@
     if (ctx.rol === 'admin' || ctx.rol === 'productor') prefs.darkMode = document.documentElement.classList.contains('dark');
     if (typeof window.logout !== 'function' && ctx.logout) window.logout = function () { window.location.href = ctx.logout; };
 
-    var TITLES = { cuenta: 'Mi cuenta', seguridad: 'Seguridad', apariencia: 'Apariencia', compras: 'Compras', privacidad: 'Privacidad y ayuda' };
+    var TITLES = { cuenta: 'Mi cuenta', seguridad: 'Seguridad', apariencia: 'Apariencia', direccion: 'Dirección', pagos: 'Datos bancarios', compras: 'Compras', privacidad: 'Privacidad y ayuda' };
     var SIZES = { pequeno: '14px', mediano: '16px', grande: '18px' };
     var lastFocus = null;
     var devicesLoaded = false;
@@ -104,6 +104,7 @@
         $('cfgTitle').textContent = TITLES[name];
         modal.querySelector('.cfg-body').scrollTop = 0;
         if (name === 'seguridad') { if (!devicesLoaded) loadDevices(); loadMfa(); }
+        if ((name === 'direccion' || name === 'pagos') && window.cdCargar) window.cdCargar();
     }
 
     modal.querySelector('.cfg-tabs').addEventListener('click', function (event) {
@@ -450,4 +451,137 @@
     });
 
     applyPrefs();
+
+
+    // ---------------- Direccion y datos bancarios (consumidor) ----------------
+    (function () {
+        var pDir = modal.querySelector('[data-panel="direccion"]');
+        if (!pDir) return;
+        var API = pDir.dataset.api;
+        var cargado = false, pendiente = null;
+
+        async function cdPost(params) {
+            var res = await fetch(API, { method: 'POST', body: new URLSearchParams(params) });
+            var data = {};
+            try { data = await res.json(); } catch (e) { data = {}; }
+            return { ok: res.ok, data: data };
+        }
+        // Envia; si el servidor pide la contrasena otra vez, la pide y reintenta.
+        async function enviar(params, msgEl) {
+            var r = await cdPost(params);
+            if (!r.ok && r.data && r.data.reauth) {
+                pendiente = { params: params, msgEl: msgEl };
+                $('cdReauth').hidden = false;
+                $('cdReauthPass').value = '';
+                $('cdReauthPass').focus();
+                setMsg(msgEl, 'Confirma tu contraseña para continuar.', 'error');
+                return null;
+            }
+            return r;
+        }
+        $('cdReauthOk').addEventListener('click', async function () {
+            var pass = $('cdReauthPass').value;
+            if (!pass) { setMsg($('cdReauthMsg'), 'Escribe tu contraseña.', 'error'); return; }
+            var res = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams({ accion: 'reauth', contrasena: pass }) });
+            if (!res.ok) { setMsg($('cdReauthMsg'), 'La contraseña no es correcta.', 'error'); return; }
+            setMsg($('cdReauthMsg'), '');
+            $('cdReauth').hidden = true;
+            var p = pendiente; pendiente = null;
+            if (p) { var r = await enviar(p.params, p.msgEl); if (r) tratar(r, p.msgEl); }
+        });
+        function tratar(r, msgEl) {
+            if (r.ok && r.data.status === 'success') { pintar(r.data); setMsg(msgEl, r.data.message || 'Guardado.', 'ok'); }
+            else setMsg(msgEl, (r.data && r.data.message) || 'No pudimos guardar. Intenta de nuevo.', 'error');
+        }
+
+        async function opciones(nivel, extra, sel, vacio, valor) {
+            sel.innerHTML = '<option value="">' + vacio + '</option>';
+            var q = new URLSearchParams(Object.assign({ nivel: nivel }, extra));
+            var res = await fetch(API.replace('consumidor_datos.php', 'ubicaciones.php') + '?' + q);
+            var d = {}; try { d = await res.json(); } catch (e) { d = {}; }
+            (d.items || []).forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+            sel.disabled = !(d.items || []).length;
+            if (valor) sel.value = valor;
+        }
+        var prov = $('cdProv'), dist = $('cdDist'), corr = $('cdCorr');
+        prov.addEventListener('change', function () {
+            corr.innerHTML = '<option value="">Elige el corregimiento</option>'; corr.disabled = true;
+            if (prov.value) opciones('distritos', { provincia: prov.value }, dist, 'Elige el distrito'); else { dist.innerHTML = '<option value="">Elige el distrito</option>'; dist.disabled = true; }
+        });
+        dist.addEventListener('change', function () {
+            if (dist.value) opciones('corregimientos', { provincia: prov.value, distrito: dist.value }, corr, 'Elige el corregimiento'); else { corr.innerHTML = '<option value="">Elige el corregimiento</option>'; corr.disabled = true; }
+        });
+
+        async function pintar(d) {
+            var dir = d.direccion;
+            if (!prov.options.length || prov.options.length < 2) await opciones('provincias', {}, prov, 'Elige la provincia');
+            if (dir) {
+                prov.value = dir.provincia;
+                await opciones('distritos', { provincia: dir.provincia }, dist, 'Elige el distrito', dir.distrito);
+                await opciones('corregimientos', { provincia: dir.provincia, distrito: dir.distrito }, corr, 'Elige el corregimiento', dir.corregimiento);
+                $('cdDetalle').value = dir.detalle || ''; $('cdRef').value = dir.referencia || '';
+            }
+            var bsel = $('cdBanco');
+            if (bsel.options.length < 2) (d.bancos || []).forEach(function (b) { var o = document.createElement('option'); o.value = b; o.textContent = b; bsel.appendChild(o); });
+            var c = d.cuenta;
+            $('cdCuentaActual').hidden = !c;
+            if (c) { $('cdCuentaTitulo').textContent = c.banco + ' · ' + c.tipo; $('cdCuentaSub').textContent = c.titular + ' — cuenta terminada en ' + c.ultimos; }
+            $('cdCuentaGuardar').lastChild.textContent = c ? 'Actualizar cuenta' : 'Guardar cuenta';
+            var t = d.tarjeta;
+            $('cdTarjetaActual').hidden = !t;
+            if (t) { $('cdTarjetaTitulo').textContent = t.marca + ' •••• ' + t.ultimos; $('cdTarjetaSub').textContent = t.titular + ' — vence ' + t.vence; }
+            $('cdTarjetaGuardar').lastChild.textContent = t ? 'Actualizar tarjeta' : 'Guardar tarjeta';
+            $('cdYappyActual').hidden = !d.yappy;
+            if (d.yappy) { $('cdYappyTitulo').textContent = d.yappy.slice(0, 4) + '-' + d.yappy.slice(4); $('cdYappy').value = ''; }
+        }
+
+        window.cdCargar = async function () {
+            if (cargado) return;
+            var r = await cdPost({ accion: 'obtener' });
+            if (r.ok && r.data.status === 'success') { cargado = true; pintar(r.data); }
+        };
+
+        $('cdDirForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var m = $('cdDirMsg');
+            if (!prov.value || !dist.value || !corr.value || !$('cdDetalle').value.trim()) { setMsg(m, 'Completa provincia, distrito, corregimiento y la calle o casa.', 'error'); return; }
+            var r = await enviar({ accion: 'guardar_direccion', provincia: prov.value, distrito: dist.value, corregimiento: corr.value, detalle: $('cdDetalle').value.trim(), referencia: $('cdRef').value.trim() }, m);
+            if (r) tratar(r, m);
+        });
+        $('cdCuentaForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var m = $('cdCuentaMsg');
+            var r = await enviar({ accion: 'datos_pago', op: 'guardar_cuenta', banco: $('cdBanco').value, tipo: $('cdTipo').value, titular: $('cdTitular').value.trim(), cuenta: $('cdNumCuenta').value }, m);
+            if (r) { tratar(r, m); if (r.ok && r.data.status === 'success') { $('cdNumCuenta').value = ''; } }
+        });
+        $('cdCuentaQuitar').addEventListener('click', async function () {
+            if (!window.confirm('¿Quitar tu cuenta bancaria guardada?')) return;
+            var m = $('cdCuentaMsg'); var r = await enviar({ accion: 'datos_pago', op: 'quitar_cuenta' }, m); if (r) tratar(r, m);
+        });
+        $('cdTarNumero').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim(); });
+        $('cdTarVence').addEventListener('input', function () { var d = this.value.replace(/\D/g, '').slice(0, 4); this.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; });
+        $('cdTarjetaForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var m = $('cdTarjetaMsg');
+            var r = await enviar({ accion: 'datos_pago', op: 'guardar_tarjeta', titular: $('cdTarTitular').value, numero: $('cdTarNumero').value, vence: $('cdTarVence').value }, m);
+            if (r) { tratar(r, m); if (r.ok && r.data.status === 'success') { $('cdTarNumero').value = ''; } }
+        });
+        $('cdTarjetaQuitar').addEventListener('click', async function () {
+            if (!window.confirm('¿Quitar tu tarjeta guardada?')) return;
+            var m = $('cdTarjetaMsg'); var r = await enviar({ accion: 'datos_pago', op: 'quitar_tarjeta' }, m); if (r) tratar(r, m);
+        });
+        $('cdYappy').addEventListener('input', function () {
+            var d = this.value.replace(/\D/g, '').slice(0, 8);
+            this.value = d.length > 4 ? d.slice(0, 4) + '-' + d.slice(4) : d;
+        });
+        $('cdYappyForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var m = $('cdYappyMsg'); var r = await enviar({ accion: 'datos_pago', op: 'guardar_yappy', yappy: $('cdYappy').value }, m);
+            if (r) { tratar(r, m); if (r.ok && r.data.status === 'success') $('cdYappy').value = ''; }
+        });
+        $('cdYappyQuitar').addEventListener('click', async function () {
+            if (!window.confirm('¿Quitar tu número Yappy?')) return;
+            var m = $('cdYappyMsg'); var r = await enviar({ accion: 'datos_pago', op: 'quitar_yappy' }, m); if (r) tratar(r, m);
+        });
+    })();
 })();

@@ -19,16 +19,9 @@ class Notificador
      */
     public static function enviar(string $para, string $asunto, string $html): bool
     {
-        $config = SecurityBootstrap::config();
-        $from = (string) ($config['mail']['from'] ?? 'no-reply@dachi.local');
-
-        $headers = "MIME-Version: 1.0\r\n"
-            . "Content-Type: text/html; charset=UTF-8\r\n"
-            . "From: DACHI <{$from}>\r\n"
-            . "X-Mailer: PHP/" . phpversion();
-
+        require_once __DIR__ . '/Mailer.php';
         try {
-            $ok = @mail($para, $asunto, $html, $headers);
+            $ok = Mailer::enviar($para, $asunto, $html, true);
             if (!$ok) {
                 error_log("Notificador: no se pudo enviar correo a {$para} ({$asunto})");
             }

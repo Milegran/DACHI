@@ -73,9 +73,9 @@ $conn->close();
             theme: {
                 extend: {
                     "colors": {
-                        "primary": "#003118", "primary-container": "#16482b", "on-primary-container": "#83b691",
+                        "primary": "#11663C", "primary-container": "#0d4f2e", "on-primary-container": "#83b691",
                         "primary-fixed": "#b9efc7", "primary-fixed-dim": "#9ed3ac", "on-primary-fixed": "#00210e",
-                        "on-primary-fixed-variant": "#1f5032", "secondary": "#795900", "secondary-container": "#ffc641",
+                        "on-primary-fixed-variant": "#0b4a2b", "secondary": "#795900", "secondary-container": "#ffc641",
                         "on-secondary-container": "#715300", "secondary-fixed": "#ffdfa0", "secondary-fixed-dim": "#f6be39",
                         "on-secondary-fixed": "#261a00", "tertiary": "#491a21", "tertiary-container": "#642f36",
                         "on-tertiary-container": "#e0979f", "tertiary-fixed": "#ffdadc", "tertiary-fixed-dim": "#ffb2b9",
@@ -85,7 +85,7 @@ $conn->close();
                         "surface-container-highest": "#e0e3df", "on-surface": "#191c1a", "on-surface-variant": "#414942",
                         "outline": "#717971", "outline-variant": "#c1c9bf", "background": "#f7faf5", "on-background": "#191c1a",
                         "error": "#ba1a1a", "error-container": "#ffdad6", "on-error": "#ffffff", "on-error-container": "#93000a",
-                        "inverse-surface": "#2d312e", "inverse-on-surface": "#eff2ed", "inverse-primary": "#9ed3ac", "surface-tint": "#386848"
+                        "inverse-surface": "#2d312e", "inverse-on-surface": "#eff2ed", "inverse-primary": "#9ed3ac", "surface-tint": "#1b7f4d"
                     },
                     "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
                     "spacing": { "stack-sm": "8px", "stack-md": "16px", "margin-mobile": "16px", "stack-lg": "32px", "stack-xl": "64px", "container-max": "1280px", "gutter": "24px", "base": "8px", "margin-desktop": "48px" },
@@ -411,7 +411,7 @@ $conn->close();
         }
 
         html.dark .hover\:bg-primary-container:hover {
-            background-color: #16482b !important;
+            background-color: #0d4f2e !important;
             color: #dfe5dc !important;
         }
 

@@ -19,7 +19,8 @@ class PedidoService
             return [
                 "id" => (int) $metodo['id'],
                 "nombre" => $metodo['nombre'],
-                "requiere_tarjeta" => $metodo['nombre'] === 'Transferencia'
+                "requiere_tarjeta" => $metodo['nombre'] === 'Transferencia',
+                "requiere_yappy" => $metodo['nombre'] === 'Yappy'
             ];
         }, $this->pedidos->listarMetodosPago());
 
@@ -51,6 +52,13 @@ class PedidoService
             $errorTarjeta = $this->validator->validarDatosTarjeta($datosPago);
             if ($errorTarjeta !== null) {
                 return ["status" => "error", "message" => $errorTarjeta];
+            }
+        }
+
+        if ($metodoPago['nombre'] === 'Yappy') {
+            $tel = preg_replace('/\D/', '', (string) ($datosPago['yappy'] ?? ''));
+            if (!preg_match('/^[67]\d{7}$/', $tel)) {
+                return ["status" => "error", "message" => "Escribe tu numero de Yappy (8 digitos, empieza con 6 o 7)"];
             }
         }
 

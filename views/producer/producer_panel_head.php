@@ -206,11 +206,7 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
             padding: 12px !important;
             border-radius: 12px !important;
         }
-        .topbar-logo { display: none; }
-        @media (max-width: 1023px) {
-            .topbar-logo { display: block !important; }
-        }
-        .sidebar-collapsed .topbar-logo { display: block !important; }
+        .topbar-logo { display: block !important; }
         .sidebar-collapsed #sidebar .nav-item:hover {
             background: rgba(131, 166, 156, 0.12) !important;
             color: #c5eadf !important;
@@ -411,11 +407,11 @@ if (isset($mapaVistasProducer[$producerCurrentFile])) {
     </style>
     <?= Csrf::head('../../') ?>
     <link href="../../css/dachi-fuente-catalogo.css?v=20261209" rel="stylesheet" />
-    <link href="../../css/dachi-productor.css?v=20261212c" rel="stylesheet" />
+    <link href="../../css/dachi-productor.css?v=20261212f" rel="stylesheet" />
     <link href="../../css/dachi-validar.css?v=20261211a" rel="stylesheet" />
     <script src="../../js/dachi-validar.js?v=20261211a"></script>
-    <link href="../../css/dachi-factura.css?v=1" rel="stylesheet" />
-    <script src="../../js/dachi-factura.js?v=1"></script>
+    <link href="../../css/dachi-factura.css?v=3" rel="stylesheet" />
+    <script src="../../js/dachi-factura.js?v=3"></script>
 
     <?php require_once __DIR__ . '/../../app/Helpers/FotoPerfilHelper.php'; echo FotoPerfilHelper::head((int) ($contexto['usuario']['id'] ?? 0), '../../'); ?>
 </head>

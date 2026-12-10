@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../Producto/CodigoProductoUtil.php';
 require_once __DIR__ . '/../NotificacionProductoService.php';
+require_once __DIR__ . '/../../Repositories/PedidoRepository.php';
 
 class ProductorProductoService
 {
@@ -41,12 +42,216 @@ class ProductorProductoService
         return $resultado;
     }
 
+    public function recomendarPrecio(array $datos, int $idUsuario): array
+    {
+        $idProducto = (int) ($datos['id_producto'] ?? 0);
+        $nombre = trim((string) ($datos['nombre'] ?? ''));
+        $unidad = trim((string) ($datos['unidad_vendida'] ?? ''));
+        $idEstandar = (int) ($datos['id_producto_estandar'] ?? 0);
+        $precioActual = 0.0;
+        $descuento = 0.0;
+        $costo = null;
+
+        if (trim((string) ($datos['descuento'] ?? '')) !== '') {
+            if (!is_numeric($datos['descuento']) || (float) $datos['descuento'] < 0 || (float) $datos['descuento'] > 90) {
+                return ['status' => 'error', 'message' => 'El descuento debe estar entre 0 % y 90 %.'];
+            }
+            $descuento = (float) $datos['descuento'];
+        }
+
+        if ($idProducto > 0) {
+            $stmt = $this->conn->prepare(
+                "SELECT nombre, precio, descuento, costo_unitario, unidad_vendida, id_producto_estandar
+                 FROM productos WHERE id = ? AND id_usuario = ?"
+            );
+            $stmt->bind_param('ii', $idProducto, $idUsuario);
+            $stmt->execute();
+            $producto = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if (!$producto) {
+                return ['status' => 'error', 'message' => 'No se encontró ese producto en tu cuenta.'];
+            }
+            $nombre = (string) $producto['nombre'];
+            $unidad = (string) $producto['unidad_vendida'];
+            $idEstandar = (int) ($producto['id_producto_estandar'] ?? 0);
+            $precioActual = (float) $producto['precio'];
+            $descuento = (float) $producto['descuento'];
+            $costo = $producto['costo_unitario'] !== null ? (float) $producto['costo_unitario'] : null;
+        } elseif (isset($datos['costo_unitario']) && trim((string) $datos['costo_unitario']) !== '') {
+            if (!is_numeric($datos['costo_unitario']) || (float) $datos['costo_unitario'] < 0 || (float) $datos['costo_unitario'] > 9999.99) {
+                return ['status' => 'error', 'message' => 'El costo debe estar entre B/. 0.00 y B/. 9,999.99.'];
+            }
+            $costo = (float) $datos['costo_unitario'];
+        }
+
+        if ($idUsuario <= 0 || $nombre === '' || !in_array($unidad, ['Kg', 'lb', 'Docena', 'Unidad', 'Litro', 'Caja'], true)) {
+            return ['status' => 'error', 'message' => 'Selecciona el producto y su presentación para buscar una referencia.'];
+        }
+        if (!$this->unidadPermitidaPorProducto($nombre, $unidad)) {
+            return ['status' => 'error', 'message' => 'El tomate debe venderse por libra o kilo. Cambia la presentación y revisa el precio por peso.'];
+        }
+
+        [$unidadBase, $factor] = $this->unidadBasePrecio($unidad);
+        $referenciaMercado = $this->obtenerReferenciaMercado($nombre, $unidad);
+        if ($idEstandar > 0) {
+            $stmt = $this->conn->prepare(
+                "SELECT id_usuario, precio, descuento, unidad_vendida FROM productos
+                 WHERE id_producto_estandar = ? AND id_usuario <> ? AND estado = 1 AND estado_aprobacion = 'aprobado'"
+            );
+            $stmt->bind_param('ii', $idEstandar, $idUsuario);
+        } else {
+            $stmt = $this->conn->prepare(
+                "SELECT id_usuario, precio, descuento, unidad_vendida FROM productos
+                 WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) AND id_usuario <> ? AND estado = 1 AND estado_aprobacion = 'aprobado'"
+            );
+            $stmt->bind_param('si', $nombre, $idUsuario);
+        }
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $preciosPorProductor = [];
+        while ($fila = $result->fetch_assoc()) {
+            [$unidadComp, $factorComp] = $this->unidadBasePrecio((string) $fila['unidad_vendida']);
+            if ($unidadComp !== $unidadBase) {
+                continue;
+            }
+            $precioFinal = (float) $fila['precio'] * (1 - max(0, min(90, (float) $fila['descuento'])) / 100);
+            $precioBase = $precioFinal * $factorComp;
+            $idOtroProductor = (int) $fila['id_usuario'];
+            $preciosPorProductor[$idOtroProductor][] = $precioBase;
+        }
+        $stmt->close();
+
+        $preciosProductores = [];
+        foreach ($preciosPorProductor as $precios) {
+            sort($precios, SORT_NUMERIC);
+            $preciosProductores[] = $this->mediana($precios);
+        }
+        if ($referenciaMercado === null && count($preciosProductores) < 2) {
+            return [
+                'status' => 'sin_referencia',
+                'message' => 'Aún no hay precios comparables de al menos 2 productores distintos para esta presentación.',
+                'productores_comparables' => count($preciosProductores),
+                'unidad_referencia' => $unidad,
+            ];
+        }
+
+        sort($preciosProductores, SORT_NUMERIC);
+        $mediana = $referenciaMercado !== null
+            ? (((float) $referenciaMercado['precio_minimo'] + (float) $referenciaMercado['precio_maximo']) / 2) * $factor
+            : $this->mediana($preciosProductores);
+        $comision = PedidoRepository::comisionVigente($this->conn) / 100;
+        $factorDescuento = 1 - max(0, min(90, $descuento)) / 100;
+        $precioObjetivoBase = ($mediana * 0.95) / $factorDescuento;
+        $precioMinimoBase = null;
+        $precioSugeridoBase = $precioObjetivoBase;
+        $alerta = $referenciaMercado !== null
+            ? 'Referencia de mercado: ' . $referenciaMercado['fuente'] . '.'
+            : 'Referencia interna de DACHI; no es una comparación con supermercados.';
+        if ($costo !== null) {
+            $costoBase = $costo * $factor;
+            $precioMinimoBase = $costoBase / ((1 - $comision) * (1 - 0.15) * $factorDescuento);
+            $precioSugeridoBase = max($precioObjetivoBase, $precioMinimoBase);
+            $alerta = ($precioMinimoBase * $factorDescuento) > $mediana
+                ? 'Con ese costo, el precio mínimo para cubrir comisión y margen queda por encima de la referencia comparable.'
+                : 'El precio sugerido queda cerca de 5 % por debajo de la referencia comparable y cubre el margen objetivo.';
+        } else {
+            $alerta .= ' Registra tu costo para confirmar que el precio protege tu margen después de la comisión.';
+        }
+        if (in_array($unidadBase, ['unidad', 'caja'], true) && $referenciaMercado === null) {
+            $alerta .= ' En unidad o caja, confirma que el tamaño o contenido también sea comparable.';
+        }
+
+        $precioActualFinal = $precioActual > 0 ? $precioActual * (1 - $descuento / 100) : null;
+        $precioPublicadoSugerido = round($precioSugeridoBase / $factor, 2);
+        $precioMinimoPublicado = $precioMinimoBase !== null
+            ? ceil(($precioMinimoBase / $factor) * 100 - 0.000001) / 100
+            : null;
+        if ($costo !== null) {
+            $precioPublicadoSugerido = max($precioPublicadoSugerido, $precioMinimoPublicado);
+        }
+        $precioSugeridoFinal = $precioPublicadoSugerido * $factor * $factorDescuento;
+        $montoComision = $precioSugeridoFinal * $comision;
+        $netoProductor = $precioSugeridoFinal - $montoComision;
+        return [
+            'status' => 'success',
+            'precio_sugerido' => $precioPublicadoSugerido,
+            'precio_minimo' => $precioMinimoPublicado,
+            'mediana_referencia' => round($mediana / $factor, 2),
+            'precio_actual' => $precioActualFinal !== null ? round($precioActualFinal, 2) : null,
+            'diferencia_actual_porcentaje' => $precioActualFinal !== null && $mediana > 0
+                ? round((($precioActualFinal * $factor - $mediana) / $mediana) * 100, 1)
+                : null,
+            'precio_final_sugerido' => round($precioSugeridoFinal / $factor, 2),
+            'comision_sugerida' => round($montoComision / $factor, 2),
+            'neto_productor_sugerido' => round($netoProductor / $factor, 2),
+            'ganancia_estimada' => $costo !== null ? round(($netoProductor - $costo * $factor) / $factor, 2) : null,
+            'productores_comparables' => count($preciosProductores),
+            'unidad_referencia' => $unidad,
+            'tipo_referencia' => $referenciaMercado !== null ? 'mercado' : 'DACHI',
+            'fuente_referencia' => $referenciaMercado['fuente'] ?? 'Precios vigentes de otros productores DACHI',
+            'rango_referencia' => $referenciaMercado !== null
+                ? [round((float) $referenciaMercado['precio_minimo'], 2), round((float) $referenciaMercado['precio_maximo'], 2)]
+                : null,
+            'comision_porcentaje' => round($comision * 100, 2),
+            'margen_objetivo_porcentaje' => 15,
+            'costo_registrado' => $costo !== null,
+            'alerta' => $alerta,
+        ];
+    }
+
+    private function unidadBasePrecio(string $unidad): array
+    {
+        $unidad = mb_strtolower(trim($unidad));
+        return match ($unidad) {
+            'kg' => ['kg', 1.0],
+            'lb' => ['kg', 2.2046226218],
+            'docena' => ['unidad', 1 / 12],
+            'unidad' => ['unidad', 1.0],
+            'litro' => ['litro', 1.0],
+            'caja' => ['caja', 1.0],
+            default => ['otra:' . $unidad, 1.0],
+        };
+    }
+
+    private function mediana(array $valores): float
+    {
+        $total = count($valores);
+        if ($total === 0) {
+            return 0.0;
+        }
+        $mitad = intdiv($total, 2);
+        return $total % 2 === 0 ? ((float) $valores[$mitad - 1] + (float) $valores[$mitad]) / 2 : (float) $valores[$mitad];
+    }
+
+    private function obtenerReferenciaMercado(string $nombre, string $unidad): ?array
+    {
+        $normalizado = mb_strtolower(@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $nombre) ?: $nombre);
+        $stmt = $this->conn->prepare(
+            "SELECT precio_minimo, precio_maximo, fuente
+             FROM referencias_precio_mercado
+             WHERE activo = 1 AND unidad_vendida = ? AND INSTR(?, LOWER(termino_producto)) > 0
+             ORDER BY fecha_referencia DESC, id DESC LIMIT 1"
+        );
+        $stmt->bind_param('ss', $unidad, $normalizado);
+        $stmt->execute();
+        $referencia = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $referencia ?: null;
+    }
+
+    private function unidadPermitidaPorProducto(string $nombre, string $unidad): bool
+    {
+        $normalizado = mb_strtolower(@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $nombre) ?: $nombre);
+        return !str_contains($normalizado, 'tomat') || in_array($unidad, ['Kg', 'lb'], true);
+    }
+
     public function crear(array $post, array $files, int $idUsuario, string $nombreCompleto): array
     {
         $conn = $this->conn;
         $nombre = trim($post['nombre'] ?? '');
         $descripcion = trim($post['descripcion'] ?? '');
         $precio = (float) ($post['precio'] ?? 0);
+        $costoUnitario = trim((string) ($post['costo_unitario'] ?? '')) === '' ? null : (float) $post['costo_unitario'];
         $descuento = (float) ($post['descuento'] ?? 0);
         $imagen = trim($post['imagen'] ?? '');
         $cantidad = (int) ($post['cantidad'] ?? 0);
@@ -86,12 +291,16 @@ class ProductorProductoService
             $errorMessage = 'El precio debe ser mayor a 0.';
         } elseif ($precio > 9999.99) {
             $errorMessage = 'El precio no puede ser mayor que B/. 9,999.99.';
+        } elseif ($costoUnitario !== null && (!is_numeric($post['costo_unitario']) || $costoUnitario < 0 || $costoUnitario > 9999.99)) {
+            $errorMessage = 'El costo debe estar entre B/. 0.00 y B/. 9,999.99.';
         } elseif ($descuento < 0 || $descuento > 90) {
             $errorMessage = 'El descuento debe estar entre 1 y 90 %.';
         } elseif ($cantidad < 1 || $cantidad > 99999) {
             $errorMessage = 'La cantidad debe estar entre 1 y 99,999.';
         } elseif ($unidadVendida === '') {
             $errorMessage = 'Selecciona la unidad de venta del producto.';
+        } elseif (!$this->unidadPermitidaPorProducto($nombre, $unidadVendida)) {
+            $errorMessage = 'Los tomates deben venderse por libra o kilo.';
         } elseif (empty($post['compromiso'])) {
             $errorMessage = 'Debes confirmar que el producto es de tu propia producción.';
         } elseif ($idUsuario <= 0) {
@@ -173,23 +382,23 @@ class ProductorProductoService
         if ($idCategoria !== null) {
             if ($idProductoEstandar !== null) {
                 $stmt = $conn->prepare(
-                    "INSERT INTO productos (nombre, descripcion, precio, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
-                     VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
+                    "INSERT INTO productos (nombre, descripcion, precio, costo_unitario, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
+                     VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
                 );
-                $stmt->bind_param('ssddssisisiiis', $nombre, $descripcion, $precio, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idProductoEstandar, $idUsuario, $codigo);
+                $stmt->bind_param('ssdddsisisiiis', $nombre, $descripcion, $precio, $costoUnitario, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idProductoEstandar, $idUsuario, $codigo);
             } else {
                 $stmt = $conn->prepare(
-                    "INSERT INTO productos (nombre, descripcion, precio, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
-                     VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, NULL, ?, ?, NOW())"
+                    "INSERT INTO productos (nombre, descripcion, precio, costo_unitario, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
+                     VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, NULL, ?, ?, NOW())"
                 );
-                $stmt->bind_param('ssddssisisiis', $nombre, $descripcion, $precio, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idUsuario, $codigo);
+                $stmt->bind_param('ssdddsisisiis', $nombre, $descripcion, $precio, $costoUnitario, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idUsuario, $codigo);
             }
         } else {
             $stmt = $conn->prepare(
-                "INSERT INTO productos (nombre, descripcion, precio, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
-                 VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NOW())"
+                "INSERT INTO productos (nombre, descripcion, precio, costo_unitario, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
+                 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NOW())"
             );
-            $stmt->bind_param('ssddssisisis', $nombre, $descripcion, $precio, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idUsuario, $codigo);
+            $stmt->bind_param('ssdddsisisis', $nombre, $descripcion, $precio, $costoUnitario, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idUsuario, $codigo);
         }
 
         if ($stmt) {
@@ -289,6 +498,7 @@ class ProductorProductoService
         $nombre = trim($post['nombre'] ?? '');
         $descripcion = trim($post['descripcion'] ?? '');
         $precio = (float) ($post['precio'] ?? 0);
+        $costoUnitario = trim((string) ($post['costo_unitario'] ?? '')) === '' ? null : (float) $post['costo_unitario'];
         $cantidad = (int) ($post['cantidad'] ?? 0);
         $unidadVendida = trim($post['unidad_vendida'] ?? '');
         $estado = isset($post['estado']) && $post['estado'] === '0' ? 0 : 1;
@@ -299,12 +509,16 @@ class ProductorProductoService
             || !preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/u', $nombre)
             || $palabras < 40 || $palabras > 120
             || !is_numeric($post['precio'] ?? null) || $precio <= 0 || $precio > 9999.99
+            || ($costoUnitario !== null && (!is_numeric($post['costo_unitario']) || $costoUnitario < 0 || $costoUnitario > 9999.99))
             || !preg_match('/^\d+$/', (string) ($post['cantidad'] ?? '')) || $cantidad > 99999
             || !in_array($unidadVendida, ['Kg', 'lb', 'Docena', 'Unidad', 'Litro', 'Caja'], true)) {
             return; // datos fuera de las reglas: no se guarda (el navegador ya avisa cada error)
         }
-        $stmt = $this->conn->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, cantidad = ?, unidad_vendida = ?, estado = ? WHERE id = ? AND id_usuario = ?");
-        $stmt->bind_param('ssdisiii', $nombre, $descripcion, $precio, $cantidad, $unidadVendida, $estado, $idProducto, $idUsuario);
+        if (!$this->unidadPermitidaPorProducto($nombre, $unidadVendida)) {
+            return;
+        }
+        $stmt = $this->conn->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, costo_unitario = ?, cantidad = ?, unidad_vendida = ?, estado = ? WHERE id = ? AND id_usuario = ?");
+        $stmt->bind_param('ssddisiii', $nombre, $descripcion, $precio, $costoUnitario, $cantidad, $unidadVendida, $estado, $idProducto, $idUsuario);
         $stmt->execute();
         $stmt->close();
     }

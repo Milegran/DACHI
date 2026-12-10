@@ -13,14 +13,67 @@ if (!isset($_SESSION['usuario'])) {
 $usuarioActual = $_SESSION['usuario'];
 $rolActual = strtolower(trim($usuarioActual['nom_rol'] ?? ''));
 $esConsumidor = $rolActual === 'consumidor';
+$idUsuarioActual = (int) ($usuarioActual['id'] ?? 0);
 $controller = new CarritoController(new SistemaDachiFacade($conn));
 $carritoSesion = is_array($_SESSION['carrito'] ?? null) ? $_SESSION['carrito'] : [];
+$persistenciaCarritoDisponible = true;
+
+$cargarCarritoPersistido = static function () use ($conn, $idUsuarioActual, &$persistenciaCarritoDisponible): array {
+    if (!$persistenciaCarritoDisponible) return [];
+    try {
+        $stmt = $conn->prepare('SELECT productos FROM carrito_usuario WHERE id_usuario = ?');
+        if (!$stmt) throw new RuntimeException($conn->error);
+        $stmt->bind_param('i', $idUsuarioActual);
+        $stmt->execute();
+        $contenido = $stmt->get_result()->fetch_column();
+        $stmt->close();
+        $productos = is_string($contenido) ? json_decode($contenido, true) : [];
+        return is_array($productos) ? $productos : [];
+    } catch (Throwable $error) {
+        $persistenciaCarritoDisponible = false;
+        error_log('DACHI carrito: aplica la migración 032 para activar la persistencia. ' . $error->getMessage());
+        return [];
+    }
+};
+
+$guardarCarritoPersistido = static function (array $carrito) use ($conn, $idUsuarioActual, &$persistenciaCarritoDisponible): void {
+    if (!$persistenciaCarritoDisponible) return;
+    try {
+        $productos = json_encode($carrito, JSON_UNESCAPED_UNICODE);
+        $stmt = $conn->prepare(
+            'INSERT INTO carrito_usuario (id_usuario, productos) VALUES (?, ?) '
+            . 'ON DUPLICATE KEY UPDATE productos = VALUES(productos), actualizado_en = CURRENT_TIMESTAMP'
+        );
+        if (!$stmt) throw new RuntimeException($conn->error);
+        $stmt->bind_param('is', $idUsuarioActual, $productos);
+        $stmt->execute();
+        $stmt->close();
+    } catch (Throwable $error) {
+        $persistenciaCarritoDisponible = false;
+        error_log('DACHI carrito: aplica la migración 032 para activar la persistencia. ' . $error->getMessage());
+    }
+};
+
+if ($esConsumidor) {
+    $idUsuarioCarritoSesion = (int) ($_SESSION['carrito_usuario_id'] ?? 0);
+    if ($idUsuarioCarritoSesion !== $idUsuarioActual) {
+        if ($idUsuarioCarritoSesion === 0 && $carritoSesion !== []) {
+            $guardarCarritoPersistido($carritoSesion);
+        } else {
+            $carritoSesion = $cargarCarritoPersistido();
+        }
+        $_SESSION['carrito_usuario_id'] = $idUsuarioActual;
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
     header('Content-Type: application/json');
     $resultado = $controller->handle($_POST, $usuarioActual, $carritoSesion, $esConsumidor);
     $respuesta = $resultado['response'];
     $_SESSION['carrito'] = $resultado['cart'];
+    if ($esConsumidor) {
+        $guardarCarritoPersistido($resultado['cart']);
+    }
 
     echo json_encode($respuesta);
     $conn->close();
@@ -30,6 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
 $estadoInicial = $controller->initialState($carritoSesion);
 $resumenInicial = $estadoInicial['summary'];
 $_SESSION['carrito'] = $resumenInicial['carrito'];
+if ($esConsumidor) {
+    $guardarCarritoPersistido($resumenInicial['carrito']);
+}
 $metodosIniciales = $estadoInicial['paymentMethods'];
 $conn->close();
 
@@ -51,13 +107,18 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
     <link href="../css/dachi-brand.css" rel="stylesheet" />
     <link href="../css/dachi-shell.css" rel="stylesheet" />
+    <link href="../css/dachi-validar.css?v=20261211a" rel="stylesheet" />
+    <script src="../js/dachi-validar.js?v=20261211a"></script>
+    <link href="../css/dachi-factura.css?v=3" rel="stylesheet" />
+    <script src="../js/dachi-factura.js?v=3"></script>
+
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
-                        primary: '#003118', 'primary-container': '#16482b', 'primary-fixed': '#b9efc7',
+                        primary: '#11663C', 'primary-container': '#0d4f2e', 'primary-fixed': '#b9efc7',
                         secondary: '#795900', 'secondary-container': '#ffc641', surface: '#f7faf5',
                         'surface-container-lowest': '#ffffff', 'surface-container-low': '#f1f4f0',
                         'surface-container': '#ecefea', 'surface-container-highest': '#e0e3df',
@@ -132,6 +193,18 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                     <option value="">Selecciona una opcion</option>
                 </select>
 
+                <div class="hidden mt-6 pt-6 border-t border-outline-variant/70 dark-border" id="datosYappy">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="material-symbols-outlined text-primary dark:text-primary-fixed">smartphone</span>
+                        <div>
+                            <h3 class="font-semibold dark-text">Pagar con Yappy</h3>
+                            <p class="text-xs text-on-surface-variant dark-muted">Escribe el numero de Yappy desde el que pagaras. Puedes guardarlo en Configuracion &gt; Datos bancarios.</p>
+                        </div>
+                    </div>
+                    <label class="block text-sm font-semibold dark-text" for="numeroYappy">Numero de Yappy</label>
+                    <input autocomplete="tel" class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="numeroYappy" inputmode="numeric" maxlength="9" oninput="formatearYappy(this)" placeholder="6000-0000" type="tel" />
+                </div>
+
                 <div class="hidden mt-6 pt-6 border-t border-outline-variant/70 dark-border" id="datosTarjeta">
                     <div class="flex items-center gap-3 mb-5">
                         <span class="material-symbols-outlined text-primary dark:text-primary-fixed">credit_card</span>
@@ -180,19 +253,25 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                     </div>
                     <form id="formDireccionCarrito">
                         <label class="block text-sm font-semibold dark-text" for="dirProvincia">Provincia</label>
-                        <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirProvincia" maxlength="50" required type="text" />
+                        <select class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirProvincia" required>
+                            <option value="">Elige la provincia</option>
+                        </select>
                         <div class="grid grid-cols-2 gap-4 mt-3">
                             <div>
                                 <label class="block text-sm font-semibold dark-text" for="dirDistrito">Distrito</label>
-                                <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirDistrito" maxlength="20" required type="text" />
+                                <select class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" disabled id="dirDistrito" required>
+                                    <option value="">Elige el distrito</option>
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-sm font-semibold dark-text" for="dirCorregimiento">Corregimiento</label>
-                                <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirCorregimiento" maxlength="50" required type="text" />
+                                <select class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" disabled id="dirCorregimiento" required>
+                                    <option value="">Elige el corregimiento</option>
+                                </select>
                             </div>
                         </div>
                         <label class="block mt-3 text-sm font-semibold dark-text" for="dirDetalle">Calle, casa</label>
-                        <textarea class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary resize-none" id="dirDetalle" maxlength="250" required rows="2"></textarea>
+                        <textarea class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary resize-none" id="dirDetalle" maxlength="250" minlength="30" required rows="2"></textarea>
                         <label class="block mt-3 text-sm font-semibold dark-text" for="dirReferencia">Punto de referencia (opcional)</label>
                         <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirReferencia" maxlength="250" type="text" />
                         <div class="flex items-center justify-between gap-3 mt-3">
@@ -208,6 +287,11 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                             <span class="material-symbols-outlined text-xl">save</span>
                             Guardar direccion
                         </button>
+                        <div class="hidden mt-4 rounded-lg border border-outline-variant p-4" id="reauthDireccion">
+                            <label class="block text-sm font-semibold dark-text" for="dirContrasena">Por tu seguridad, confirma tu contraseña</label>
+                            <input autocomplete="current-password" class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="dirContrasena" type="password" />
+                            <button class="w-full h-11 mt-3 bg-primary text-white rounded-lg font-bold" id="verificarContrasenaDireccion" type="button">Verificar y guardar dirección</button>
+                        </div>
                     </form>
                 </div>
 
@@ -270,10 +354,28 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
             const metodo = obtenerMetodoSeleccionado();
             const requiereTarjeta = Boolean(metodo?.requiere_tarjeta);
             document.getElementById('datosTarjeta').classList.toggle('hidden', !requiereTarjeta);
+            const requiereYappy = Boolean(metodo?.requiere_yappy);
+            document.getElementById('datosYappy').classList.toggle('hidden', !requiereYappy);
+            document.getElementById('numeroYappy').required = requiereYappy;
+            if (requiereYappy && !document.getElementById('numeroYappy').value) cargarYappyGuardado();
 
             ['titularTarjeta', 'numeroTarjeta', 'vencimientoTarjeta', 'cvvTarjeta'].forEach(id => {
                 document.getElementById(id).required = requiereTarjeta;
             });
+        }
+
+        function formatearYappy(input) {
+            const d = input.value.replace(/\D/g, '').slice(0, 8);
+            input.value = d.length > 4 ? `${d.slice(0, 4)}-${d.slice(4)}` : d;
+        }
+
+        async function cargarYappyGuardado() {
+            try {
+                const r = await fetch('api/consumidor_datos.php', { method: 'POST', body: new URLSearchParams({ accion: 'obtener' }) });
+                const d = await r.json();
+                const campo = document.getElementById('numeroYappy');
+                if (d && d.yappy && !campo.value) { campo.value = d.yappy; formatearYappy(campo); }
+            } catch (e) { /* sin numero guardado */ }
         }
 
         function formatearNumeroTarjeta(input) {
@@ -395,6 +497,14 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                 }
             }
 
+            if (metodo?.requiere_yappy) {
+                datosPago.yappy = document.getElementById('numeroYappy').value;
+                if (!/^[67]\d{3}-?\d{4}$/.test(datosPago.yappy)) {
+                    mostrarMensaje('Escribe tu numero de Yappy (8 digitos, empieza con 6 o 7).', true);
+                    return;
+                }
+            }
+
             const boton = document.getElementById('confirmarBtn');
             boton.disabled = true;
             const respuesta = await enviar('confirmar', datosPago);
@@ -412,6 +522,7 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                     ? mensajePedido + ' Algunos productos se entregarán en el próximo recojo logístico.'
                     : mensajePedido;
                 mostrarMensaje(mensajeFinal, false);
+                if (window.DachiFactura && pedidos.length) DachiFactura.abrirVarios(pedidos.map(p => p.id_pedido));
                 return;
             }
 
@@ -440,9 +551,60 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
             });
         }
 
-        document.getElementById('formDireccionCarrito')?.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const cuerpo = new URLSearchParams({
+        const ubicacionCarrito = {
+            provincia: document.getElementById('dirProvincia'),
+            distrito: document.getElementById('dirDistrito'),
+            corregimiento: document.getElementById('dirCorregimiento')
+        };
+
+        async function cargarUbicacionesCarrito(params) {
+            const respuesta = await fetch('api/ubicaciones.php', { method: 'POST', body: new URLSearchParams(params) });
+            const data = await respuesta.json();
+            if (!respuesta.ok || data.status !== 'success') throw new Error(data.message || 'No se pudieron cargar las ubicaciones.');
+            return data.items || [];
+        }
+
+        function llenarSelectUbicacion(select, items, etiqueta) {
+            select.replaceChildren(new Option(etiqueta, ''), ...items.map(nombre => new Option(nombre, nombre)));
+            select.disabled = items.length === 0;
+        }
+
+        async function cargarDistritosCarrito() {
+            llenarSelectUbicacion(ubicacionCarrito.distrito, [], 'Elige el distrito');
+            llenarSelectUbicacion(ubicacionCarrito.corregimiento, [], 'Elige el corregimiento');
+            if (!ubicacionCarrito.provincia.value) return;
+            llenarSelectUbicacion(ubicacionCarrito.distrito, await cargarUbicacionesCarrito({ nivel: 'distritos', provincia: ubicacionCarrito.provincia.value }), 'Elige el distrito');
+        }
+
+        async function cargarCorregimientosCarrito() {
+            llenarSelectUbicacion(ubicacionCarrito.corregimiento, [], 'Elige el corregimiento');
+            if (!ubicacionCarrito.distrito.value) return;
+            llenarSelectUbicacion(ubicacionCarrito.corregimiento, await cargarUbicacionesCarrito({ nivel: 'corregimientos', provincia: ubicacionCarrito.provincia.value, distrito: ubicacionCarrito.distrito.value }), 'Elige el corregimiento');
+        }
+
+        ubicacionCarrito.provincia.addEventListener('change', () => cargarDistritosCarrito().catch(error => mostrarMensaje(error.message, true)));
+        ubicacionCarrito.distrito.addEventListener('change', () => cargarCorregimientosCarrito().catch(error => mostrarMensaje(error.message, true)));
+        cargarUbicacionesCarrito({ nivel: 'provincias' }).then(items => {
+            llenarSelectUbicacion(ubicacionCarrito.provincia, items, 'Elige la provincia');
+        }).catch(error => mostrarMensaje(error.message, true));
+
+        const detalleDireccion = document.getElementById('dirDetalle');
+        DachiValidar.campo(ubicacionCarrito.provincia, { etiqueta: 'la provincia', vacio: 'Elige la provincia de la lista.' });
+        DachiValidar.campo(ubicacionCarrito.distrito, { etiqueta: 'el distrito', vacio: 'Elige el distrito de la lista.' });
+        DachiValidar.campo(ubicacionCarrito.corregimiento, { etiqueta: 'el corregimiento', vacio: 'Elige el corregimiento de la lista.' });
+        DachiValidar.campo(detalleDireccion, {
+            etiqueta: 'el detalle de la dirección',
+            vacio: 'Escribe el detalle de la dirección (mínimo 30 caracteres).',
+            minLen: 30,
+            maxLen: 250
+        });
+        DachiValidar.formulario('formDireccionCarrito');
+        detalleDireccion.addEventListener('input', () => {
+            if (detalleDireccion.value.length > 0) DachiValidar.revisar(detalleDireccion);
+        });
+
+        function datosDireccionCarrito() {
+            return new URLSearchParams({
                 accion: 'guardar_direccion',
                 provincia: document.getElementById('dirProvincia').value.trim(),
                 distrito: document.getElementById('dirDistrito').value.trim(),
@@ -452,16 +614,73 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                 latitud: document.getElementById('dirLatitud').value,
                 longitud: document.getElementById('dirLongitud').value
             });
-            const respuesta = await fetch('seguimiento.php', { method: 'POST', body: cuerpo });
+        }
+
+        async function guardarDireccionCarrito() {
+            const respuesta = await fetch('seguimiento.php', { method: 'POST', body: datosDireccionCarrito() });
             const data = await respuesta.json();
-            if (data.status === 'success') {
-                mostrarMensaje('Direccion guardada. Ya puedes confirmar tu pedido.', false);
-                document.getElementById('bloqueDireccion').classList.add('hidden');
-                document.getElementById('confirmarBtn').disabled = false;
-                document.getElementById('confirmarBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (data.reauth) {
+                document.getElementById('reauthDireccion').classList.remove('hidden');
+                document.getElementById('dirContrasena').focus();
+                mostrarMensaje(data.message, true);
+                return false;
+            }
+            if (data.status !== 'success') {
+                mostrarMensaje(data.message || 'No se pudo guardar la dirección.', true);
+                return false;
+            }
+            document.getElementById('reauthDireccion').classList.add('hidden');
+            document.getElementById('dirContrasena').value = '';
+            mostrarMensaje('Dirección guardada. Ya puedes confirmar tu pedido.', false);
+            document.getElementById('bloqueDireccion').classList.add('hidden');
+            document.getElementById('confirmarBtn').disabled = false;
+            document.getElementById('confirmarBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return true;
+        }
+
+        document.getElementById('formDireccionCarrito')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const faltante = [
+                ['provincia', 'la provincia'],
+                ['distrito', 'el distrito'],
+                ['corregimiento', 'el corregimiento']
+            ].find(([campo]) => !ubicacionCarrito[campo].value);
+            if (faltante) {
+                DachiValidar.error(ubicacionCarrito[faltante[0]], 'Elige ' + faltante[1] + ' de la lista.');
+                ubicacionCarrito[faltante[0]].focus();
                 return;
             }
-            mostrarMensaje(data.message, true);
+            try {
+                await guardarDireccionCarrito();
+            } catch (error) {
+                mostrarMensaje('No se pudo guardar la dirección. Revisa tu conexión e intenta de nuevo.', true);
+            }
+        });
+
+        document.getElementById('verificarContrasenaDireccion')?.addEventListener('click', async function() {
+            const boton = this;
+            const contrasena = document.getElementById('dirContrasena').value;
+            if (!contrasena) {
+                document.getElementById('dirContrasena').focus();
+                return;
+            }
+            boton.disabled = true;
+            try {
+                const respuesta = await fetch('api/cuenta.php', {
+                    method: 'POST',
+                    body: new URLSearchParams({ accion: 'reauth', contrasena })
+                });
+                const data = await respuesta.json();
+                if (data.status !== 'success') {
+                    mostrarMensaje(data.message || 'No se pudo verificar la contraseña.', true);
+                    return;
+                }
+                await guardarDireccionCarrito();
+            } catch (error) {
+                mostrarMensaje('No se pudo verificar la contraseña. Revisa tu conexión e intenta de nuevo.', true);
+            } finally {
+                boton.disabled = false;
+            }
         });
 
         function mostrarMensaje(mensaje, esError) {

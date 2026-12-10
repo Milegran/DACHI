@@ -4,8 +4,8 @@
    ========================================================================== */
 
 body.dachi-topnav {
-    --topnav-primary: #003118;
-    --topnav-primary-2: #16482b;
+    --topnav-primary: #11663C;
+    --topnav-primary-2: #0d4f2e;
     --topnav-tint: #e8f3ea;
     --topnav-ink-2: #414942;
     --topnav-line: #dfe5dc;
@@ -343,7 +343,7 @@ button.dachi-topnav-link {
     border-top: 1px solid var(--topnav-line);
     border-bottom: 1px solid var(--topnav-line);
     background: #fff;
-    box-shadow: 0 24px 48px -24px rgba(0, 49, 24, 0.35);
+    box-shadow: 0 24px 48px -24px rgba(17, 102, 60, 0.35);
     opacity: 0;
     transform: translateY(-6px);
     transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
@@ -446,7 +446,7 @@ html.dark .dachi-cat-menu {
     margin-bottom: 6px;
     overflow: hidden;
     border-radius: 50%;
-    box-shadow: 0 10px 20px -14px rgba(0, 49, 24, 0.6);
+    box-shadow: 0 10px 20px -14px rgba(17, 102, 60, 0.6);
 }
 
 .dachi-cat-img img {

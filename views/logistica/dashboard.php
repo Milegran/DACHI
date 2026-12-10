@@ -13,7 +13,7 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>DACHI | Panel de Logística</title>
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script id="tailwind-config">
@@ -23,9 +23,9 @@
                 theme: {
                     extend: {
                         "colors": {
-                            "primary": "#26402f", "primary-container": "#33513e", "on-primary-container": "#a3c2ae",
-                            "primary-fixed": "#b9efc7", "primary-fixed-dim": "#9ed3ac", "on-primary-fixed": "#00210e",
-                            "on-primary-fixed-variant": "#1f5032", "secondary": "#f6be39", "secondary-container": "#ffc641",
+                            "primary": "#11663c", "primary-container": "#0b4a2b", "on-primary-container": "#83b691",
+                            "primary-fixed": "#e8f3ec", "primary-fixed-dim": "#dcebe1", "on-primary-fixed": "#18231d",
+                            "on-primary-fixed-variant": "#3d4a42", "secondary": "#8a5300", "secondary-container": "#ffc641",
                             "on-secondary-container": "#4a3a00", "secondary-fixed": "#ffdfa0", "secondary-fixed-dim": "#f6be39",
                             "on-secondary-fixed": "#261a00", "tertiary": "#491a21", "tertiary-container": "#642f36",
                             "on-tertiary-container": "#e0979f", "surface": "#f7faf5",
@@ -37,7 +37,7 @@
                         },
                         "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "3xl": "1.5rem", "full": "9999px" },
                         "spacing": { "stack-sm": "8px", "stack-md": "16px", "margin-mobile": "16px", "stack-lg": "32px", "stack-xl": "64px", "container-max": "1280px", "gutter": "24px", "base": "8px", "margin-desktop": "48px" },
-                        "fontFamily": { "headline-sm": ["\"Source Serif 4\""], "label-md": ["Hanken Grotesk"], "display-lg-mobile": ["\"Source Serif 4\""], "body-lg": ["Hanken Grotesk"], "headline-md": ["\"Source Serif 4\""], "display-lg": ["\"Source Serif 4\""], "body-md": ["Hanken Grotesk"], "label-sm": ["Hanken Grotesk"] },
+                            "fontFamily": { "headline-sm": ["Outfit"], "label-md": ["DM Sans"], "display-lg-mobile": ["Outfit"], "body-lg": ["DM Sans"], "headline-md": ["Outfit"], "display-lg": ["Outfit"], "body-md": ["DM Sans"], "label-sm": ["DM Sans"] },
                         "fontSize": { "headline-sm": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "600" }], "display-lg-mobile": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-md": ["32px", { "lineHeight": "40px", "fontWeight": "600" }], "display-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }] }
                     }
                 }
@@ -64,7 +64,7 @@
         html.dark .border-outline-variant\/50 { border-color: rgba(148,158,143,0.15) !important; }
         html.dark .hover\:bg-surface-container-low:hover { background-color: #262c24 !important; }
         html.dark ::-webkit-scrollbar-thumb { background: #33513e !important; }
-        html.dark #sidebarNav .nav-link { color: rgba(185,239,199,0.7) !important; }
+        html.dark #sidebarNav .nav-item { color: rgba(255,255,255,0.82) !important; }
         html.dark .bg-surface\/60 { background-color: rgba(16,20,15,0.75) !important; }
         html.dark .text-primary { color: #9ed3ac !important; }
         html.dark .text-primary\/60,
@@ -74,54 +74,48 @@
         html.dark .bg-outline-variant\/50 { background-color: rgba(148,158,143,0.15) !important; }
         html.dark .bg-outline-variant { background-color: #4a544c !important; }
     </style>
+    <link href="css/dachi-productor.css?v=20261210a" rel="stylesheet" />
+    <link href="css/dachi-logistica.css?v=20261212d" rel="stylesheet" />
     <?= Csrf::head('') ?>
 </head>
-<body class="bg-background text-on-background font-body-md min-h-screen transition-colors duration-300">
-    <!-- BLOQUE SIDEBAR OVERLAY -->
-    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] hidden transition-opacity" id="sidebarOverlay" onclick="toggleSidebar()"></div>
-    <!-- BLOQUE SIDEBAR -->
-    <aside class="fixed left-0 top-0 h-full w-72 bg-primary border-r border-primary-container z-[70] -translate-x-full lg:translate-x-0 sidebar-transition flex flex-col shadow-2xl" id="sidebar">
-        <div class="p-6 flex flex-col items-center gap-1">
-            <img alt="Logo DACHI" class="h-14 object-contain" src="img/Navbar.png" />
-            <p class="text-secondary font-medium text-[10px] mt-1 uppercase tracking-widest opacity-80">Panel de Logística</p>
+<body class="min-h-screen pd-body">
+    <a href="#contenido" class="pd-saltar">Saltar al contenido</a>
+    <script>if (localStorage.getItem('dachiLogisticaSidebarCollapsed') === '1') document.body.classList.add('sidebar-collapsed');</script>
+    <div class="fixed inset-0 bg-black/50 z-[60] hidden" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <aside class="fixed left-0 top-0 h-full z-[70] -translate-x-full lg:translate-x-0 flex flex-col" id="sidebar">
+        <div class="brand-area px-5 flex items-center justify-between border-b border-white/10 flex-none">
+            <span class="brand-text sidebar-label text-sm font-bold text-white">Mi logística en DACHI</span>
+            <button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-all text-white flex-none hidden lg:flex" onclick="toggleSidebarCollapse()" title="Achicar o agrandar el menú" aria-label="Achicar o agrandar el menú" type="button">
+                <span class="material-symbols-outlined" id="toggle-icon">left_panel_close</span>
+            </button>
         </div>
-        <nav class="flex-grow overflow-y-auto custom-scrollbar space-y-0.5 mt-2" id="sidebarNav">
-            <!-- Populado por JS -->
+        <nav class="flex-1 overflow-y-auto" id="sidebarNav" aria-label="Menú de logística">
+            <p class="pd-nav-sec sidebar-label">Operación</p>
         </nav>
+        <div class="sidebar-footer p-4 border-t border-white/10">
+            <a href="logistica.php?logout=1" class="nav-item flex items-center gap-4 p-3 rounded-xl text-white/85 transition-all" title="Salir de mi cuenta">
+                <span class="material-symbols-outlined nav-icon">logout</span>
+                <span class="sidebar-label">Salir</span>
+            </a>
+        </div>
     </aside>
-    <!-- WRAPPER -->
-    <div class="lg:ml-72 transition-all duration-300">
-        <!-- BLOQUE NAVBAR -->
-        <nav class="bg-surface/60 backdrop-blur-xl sticky top-0 z-50 border-b border-outline-variant/30 h-[80px] flex items-center gap-3 px-6 lg:px-12">
-            <button class="lg:hidden p-2 rounded-2xl bg-primary-container/10 text-primary flex-none" onclick="toggleSidebar()">
-                <span class="material-symbols-outlined">menu</span>
-            </button>
-
-            <button class="w-9 h-9 items-center justify-center rounded-xl border border-outline-variant/30 text-on-surface-variant hover:bg-primary-container hover:text-white transition-all flex-none" id="sidebarExpandBtn" onclick="toggleSidebarCollapse()" title="Mostrar menú" type="button">
-                <span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_right</span>
-            </button>
-
-            <img alt="DACHI" class="h-[42px] w-auto object-contain flex-none" src="img/LG-recortado.png" />
-
-            <div class="hidden flex-col flex-none" style="display:none">
-                <h2 class="text-on-surface-variant text-[11px] font-bold uppercase tracking-[0.2em]" id="navBreadcrumb">Panel de Control</h2>
-                <p class="text-primary font-headline-sm text-[20px]" id="navPageTitle">Resumen General</p>
-            </div>
-
-            <div class="relative flex-1 max-w-xl mx-auto hidden md:block">
-                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline z-10">search</span>
-                <input class="w-full h-11 pl-12 pr-4 rounded-full border border-transparent bg-surface-container-low focus:border-primary focus:bg-surface-container-lowest text-sm transition-all outline-none focus:ring-2 focus:ring-primary/20" placeholder="Buscar en el panel..." type="search" />
-            </div>
-
-            <div class="flex-1 md:hidden"></div>
+    <div id="main-content" class="min-h-screen transition-all duration-300">
+        <nav class="w-full top-0 sticky z-40 border-b topbar-blur backdrop-blur-md">
+            <div class="flex items-center gap-3 px-4 sm:px-6 h-[68px]">
+                <button class="w-11 h-11 inline-flex items-center justify-center rounded-full hover:bg-surface-container-low transition-colors lg:hidden flex-none" onclick="toggleSidebar()" title="Abrir menú" aria-label="Abrir menú" aria-controls="sidebar" type="button">
+                    <span class="material-symbols-outlined text-primary">menu</span>
+                </button>
+                <img alt="DACHI" class="topbar-logo h-[42px] w-auto object-contain flex-none" src="img/LG-recortado.png" />
+                <span class="pd-topbar-title hidden sm:block" id="navPageTitle"></span>
+                <div class="flex-1"></div>
 
             <div class="flex items-center gap-2 sm:gap-3 flex-none">
-                <button class="w-11 h-11 flex items-center justify-center rounded-2xl bg-surface-container-high text-on-surface-variant hover:bg-primary-container hover:text-white transition-all" onclick="toggleDarkModeQuick()" title="Modo oscuro" type="button">
-                    <span class="material-symbols-outlined">dark_mode</span>
+                <button class="w-11 h-11 flex items-center justify-center rounded-full text-muted hover:bg-surface-low hover:text-primary transition-all" onclick="toggleDarkModeQuick()" title="Modo oscuro" aria-label="Cambiar a modo oscuro o claro" type="button">
+                    <span class="material-symbols-outlined" id="darkModeIcon"><?= $darkMode ? 'light_mode' : 'dark_mode' ?></span>
                 </button>
 
                 <div class="relative">
-                    <button class="relative w-11 h-11 flex items-center justify-center rounded-2xl bg-surface-container-high text-on-surface-variant hover:bg-primary-container hover:text-white transition-all" id="notificationButton" onclick="toggleNotificationMenu()">
+                    <button class="relative w-11 h-11 inline-flex items-center justify-center rounded-full text-muted hover:bg-surface-low hover:text-primary transition-all" id="notificationButton" onclick="toggleNotificationMenu()" title="Avisos" aria-label="Ver avisos" aria-haspopup="true" aria-controls="notificationMenu" type="button">
                         <span class="material-symbols-outlined">notifications</span>
                         <?php if ($notificationCount > 0): ?>
                         <span class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 bg-error text-white text-[10px] font-bold flex items-center justify-center rounded-full px-1 ring-2 ring-surface"><?= $notificationCount ?></span>
@@ -138,22 +132,18 @@
                     </div>
                 </div>
 
-                <button class="w-11 h-11 flex items-center justify-center rounded-2xl bg-surface-container-high text-on-surface-variant hover:bg-primary-container hover:text-white transition-all" onclick="openSettingsModal()" title="Configuración" type="button">
-                    <span class="material-symbols-outlined">settings</span>
-                </button>
-
                 <div class="h-8 w-[1px] bg-outline-variant/30 mx-1 hidden sm:block"></div>
 
                 <div class="relative">
-                    <div class="flex items-center gap-3 cursor-pointer group" id="userAvatarBtn" onclick="toggleUserMenu()">
-                        <div class="text-right hidden sm:block">
-                            <p class="text-[14px] font-bold text-on-surface leading-tight" id="panelUserName"><?= htmlspecialchars($usuarioActual['nombre'] ?? '') ?></p>
-                            <span class="text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">Logístico</span>
-                        </div>
-                        <div class="w-12 h-12 rounded-2xl border-2 border-primary bg-primary-fixed/20 flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
-                            <span class="avatar-initial font-bold text-primary text-[20px]"><?= strtoupper(substr($usuarioActual['nombre'] ?? '', 0, 1)) ?></span>
-                        </div>
-                    </div>
+                    <button class="flex items-center gap-3 rounded-full pl-1 pr-1 sm:pr-3 py-1 hover:bg-surface-low transition-all group" id="userAvatarBtn" onclick="toggleUserMenu()" title="Mi cuenta" aria-label="Abrir menú de mi cuenta" aria-haspopup="true" aria-controls="userMenu" type="button">
+                        <span class="hidden sm:block text-right leading-tight">
+                            <span class="text-[14px] font-bold text-on-surface block" id="panelUserName"><?= htmlspecialchars($usuarioActual['nombre'] ?? '') ?></span>
+                            <small class="text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">Logístico</small>
+                        </span>
+                        <span class="w-10 h-10 rounded-full border-2 border-primary bg-primary-fixed/20 flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105">
+                            <span class="avatar-initial font-bold text-primary text-[16px]"><?= strtoupper(substr($usuarioActual['nombre'] ?? '', 0, 1)) ?></span>
+                        </span>
+                    </button>
                     <div class="user-menu absolute right-0 top-14 w-72 bg-white dark:bg-surface-container-highest rounded-[32px] border border-outline-variant/30 shadow-2xl p-6 z-[200]" id="userMenu">
                         <div class="flex items-center gap-4 mb-6">
                             <div class="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-white">
@@ -183,37 +173,35 @@
                 </div>
             </div>
         </nav>
-        <main class="p-6 lg:p-12 max-w-7xl mx-auto">
-            <header class="mb-8 flex items-center gap-4">
-                <div class="w-12 h-12 shrink-0">
-                    <img alt="Logo DACHI" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCpzWcUspRS3urrbnxJ3LQ2H1OvRCAA8UQ_pJV1p7pty2Mc8YE-S7y_oc_weYfVU85XEkSaFeXSqLj-NJ1dyR90GnPz0TJT36fw_9GpmArQ6lQvhII292m8L90op4F1SGMZI0JZm2xJfyOEb5ZFLEoHtCh0TAr7wCMTJBOtdx2lm3nGBiElUlEEZ1NLtMGm29oOWEY2ueqRfGJJY3AsmIhAPxYSHqT_y4RGAzOLKY6HnKeB2PmlKp0hj5cHiqSVZPyCyZxTJEWzmrE" />
-                </div>
+        <main class="p-6 lg:p-8" id="contenido" tabindex="-1">
+            <header class="pd-head">
                 <div>
-                    <h1 class="font-headline-md text-[26px] leading-tight text-primary" id="panelTitle">Resumen General</h1>
-                    <p class="text-on-surface-variant text-[13px] font-medium" id="roleSubtitle">Bienvenido al corazón de tu gestión logística agrícola.</p>
+                    <span class="pd-head-kicker"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>Panel de logística</span>
+                    <h1 id="panelTitle">Resumen general</h1>
+                    <p id="roleSubtitle">Pedidos, entregas y zonas en un solo lugar.</p>
                 </div>
             </header>
 
             <!-- DASHBOARD -->
             <section class="space-y-10" id="sec-dashboard">
                 <!-- BLOQUE BANNER RESUMEN -->
-                <div class="rounded-[40px] p-10 bg-primary relative overflow-hidden shadow-xl">
+                <div class="pd-hero logistica-hero relative overflow-hidden">
                     <div class="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-white/5"></div>
                     <div class="absolute right-16 bottom-[-40px] w-32 h-32 rounded-full bg-secondary/20"></div>
                     <div class="relative flex flex-col sm:flex-row sm:items-end justify-between gap-6">
                         <div>
-                            <p class="text-secondary font-bold text-[11px] uppercase tracking-widest mb-2" id="bannerFecha">—</p>
-                            <h3 class="text-white font-headline-sm text-[26px] mb-1">Hola, <?= htmlspecialchars($usuarioActual['nombre'] ?? 'Logístico') ?></h3>
-                            <p class="text-white/60 text-[14px]" id="bannerResumen">Cargando resumen del día...</p>
+                            <p class="pd-hero-kicker" id="bannerFecha">—</p>
+                            <h1>Hola, <?= htmlspecialchars($usuarioActual['nombre'] ?? 'Logístico') ?></h1>
+                            <p class="pd-hero-sub" id="bannerResumen">Cargando resumen del día...</p>
                         </div>
-                        <div class="flex gap-8">
+                        <div class="logistica-hero-metrics flex gap-8">
                             <div class="text-center sm:text-right">
-                                <p class="text-white/50 text-[10px] font-bold uppercase tracking-widest">Valor Activo</p>
-                                <p class="text-white font-bold text-[24px]" id="bannerValorActivo">$0.00</p>
+                                <p class="logistica-hero-label text-[10px] font-bold uppercase tracking-widest">Valor activo</p>
+                                <p class="logistica-hero-metric font-bold text-[24px]" id="bannerValorActivo">$0.00</p>
                             </div>
                             <div class="text-center sm:text-right">
-                                <p class="text-white/50 text-[10px] font-bold uppercase tracking-widest">Total Pedidos</p>
-                                <p class="text-white font-bold text-[24px]" id="bannerTotalPedidos">0</p>
+                                <p class="logistica-hero-label text-[10px] font-bold uppercase tracking-widest">Total pedidos</p>
+                                <p class="logistica-hero-metric font-bold text-[24px]" id="bannerTotalPedidos">0</p>
                             </div>
                         </div>
                     </div>
@@ -221,26 +209,26 @@
 
                 <!-- BLOQUE KPIS -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="glass-card p-7 rounded-[32px] shadow-sm border-b-4 border-secondary">
-                        <div class="w-14 h-14 rounded-[20px] bg-secondary-fixed/30 flex items-center justify-center text-secondary mb-5"><span class="material-symbols-outlined text-[26px]">local_shipping</span></div>
+                    <div class="glass-card logistica-kpi p-6">
+                        <div class="logistica-kpi-icon bg-secondary-fixed/30 flex items-center justify-center text-secondary"><span class="material-symbols-outlined text-[26px]">local_shipping</span></div>
                         <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">En Ruta</p>
                         <h2 class="text-[32px] font-bold text-primary leading-none mb-1" id="kpiEnRuta">0</h2>
                         <p class="text-[11px] text-on-surface-variant" id="kpiEnRutaCaption">Sin pedidos en tránsito.</p>
                     </div>
-                    <div class="glass-card p-7 rounded-[32px] shadow-sm border-b-4 border-outline-variant">
-                        <div class="w-14 h-14 rounded-[20px] bg-primary-container/10 flex items-center justify-center text-primary mb-5"><span class="material-symbols-outlined text-[26px]">pending_actions</span></div>
+                    <div class="glass-card logistica-kpi p-6">
+                        <div class="logistica-kpi-icon bg-primary-container/10 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[26px]">pending_actions</span></div>
                         <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Pendientes</p>
                         <h2 class="text-[32px] font-bold text-primary leading-none mb-1" id="kpiPendientesLog">0</h2>
                         <p class="text-[11px] text-on-surface-variant" id="kpiPendientesCaption">Al día.</p>
                     </div>
-                    <div class="glass-card p-7 rounded-[32px] shadow-sm border-b-4 border-primary">
-                        <div class="w-14 h-14 rounded-[20px] bg-tertiary-fixed/30 flex items-center justify-center text-tertiary mb-5"><span class="material-symbols-outlined text-[26px]">task_alt</span></div>
+                    <div class="glass-card logistica-kpi p-6">
+                        <div class="logistica-kpi-icon bg-tertiary-fixed/30 flex items-center justify-center text-tertiary"><span class="material-symbols-outlined text-[26px]">task_alt</span></div>
                         <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Entregados Hoy</p>
                         <h2 class="text-[32px] font-bold text-primary leading-none mb-1" id="kpiEntregadosHoy">0</h2>
                         <p class="text-[11px] text-on-surface-variant" id="kpiEntregadosCaption">Nada entregado aún hoy.</p>
                     </div>
-                    <div class="glass-card p-7 rounded-[32px] shadow-sm border-b-4 border-error/40">
-                        <div class="w-14 h-14 rounded-[20px] bg-error-container/30 flex items-center justify-center text-error mb-5"><span class="material-symbols-outlined text-[26px]">cancel</span></div>
+                    <div class="glass-card logistica-kpi p-6">
+                        <div class="logistica-kpi-icon bg-error-container/30 flex items-center justify-center text-error"><span class="material-symbols-outlined text-[26px]">cancel</span></div>
                         <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Cancelados</p>
                         <h2 class="text-[32px] font-bold text-primary leading-none mb-1" id="kpiCancelados">0</h2>
                         <p class="text-[11px] text-on-surface-variant" id="kpiCanceladosCaption">Sin cancelaciones.</p>
@@ -264,7 +252,7 @@
                         <h3 class="font-headline-sm text-primary">Pedidos Recientes</h3>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left">
+                        <table class="logistica-table w-full text-left">
                             <thead class="bg-surface-container-low/50">
                                 <tr class="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                                     <th class="px-8 py-5">ID Pedido</th><th class="px-8 py-5">Cliente</th><th class="px-8 py-5">Estado</th><th class="px-8 py-5">Total</th>
@@ -377,7 +365,7 @@
 
                 <div class="glass-card rounded-[40px] shadow-sm overflow-hidden border border-outline-variant/20">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left">
+                        <table class="logistica-table w-full text-left">
                             <thead class="bg-surface-container-low/50">
                                 <tr class="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
                                     <th class="px-8 py-5">ID Pedido</th><th class="px-8 py-5">Cliente</th><th class="px-8 py-5">Zona</th><th class="px-8 py-5">Estado</th><th class="px-8 py-5">Fecha de Entrega</th><th class="px-8 py-5 text-right">Total</th>
@@ -398,6 +386,24 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="zonasCoberturaGrid"></div>
             </section>
+
+            <nav class="pd-bottomnav" aria-label="Menú rápido">
+                <a href="#" onclick="showSection('sec-dashboard', this, false); return false" data-section="sec-dashboard" class="is-on">
+                    <span class="material-symbols-outlined">grid_view</span><span>Inicio</span>
+                </a>
+                <a href="#" onclick="showSection('sec-logistica-admin', this, false); return false" data-section="sec-logistica-admin">
+                    <span class="material-symbols-outlined">local_shipping</span><span>Logística</span>
+                </a>
+                <a href="#" onclick="showSection('sec-mis-entregas', this, false); return false" data-section="sec-mis-entregas">
+                    <span class="material-symbols-outlined">task_alt</span><span>Entregas</span>
+                </a>
+                <a href="#" onclick="showSection('sec-zonas-cobertura', this, false); return false" data-section="sec-zonas-cobertura">
+                    <span class="material-symbols-outlined">map</span><span>Zonas</span>
+                </a>
+                <a href="#" onclick="openSettingsModal(); return false">
+                    <span class="material-symbols-outlined">settings</span><span>Ajustes</span>
+                </a>
+            </nav>
         </main>
     </div>
 
@@ -435,7 +441,7 @@
 
             <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest mb-3">Productos</p>
             <div class="rounded-3xl border border-outline-variant/20 overflow-hidden mb-6">
-                <table class="w-full text-left text-[13px]">
+                <table class="logistica-table w-full text-left text-[13px]">
                     <thead class="bg-surface-container-low/50">
                         <tr class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
                             <th class="px-5 py-3">Producto</th><th class="px-5 py-3">Cant.</th><th class="px-5 py-3">Precio</th><th class="px-5 py-3 text-right">Subtotal</th>
@@ -491,29 +497,6 @@
         </div>
     </div>
 
-    <!-- MODAL AJUSTES -->
-    <div class="fixed inset-0 bg-primary/60 backdrop-blur-md z-[300] hidden items-center justify-center p-6" id="settingsModal">
-        <div class="bg-white rounded-[40px] w-full max-w-md p-10 shadow-2xl">
-            <div class="flex justify-between items-center mb-8">
-                <h3 class="font-headline-sm text-primary text-[32px]">Ajustes</h3>
-                <button class="w-12 h-12 rounded-2xl hover:bg-surface-container-high transition-colors" onclick="closeSettingsModal()"><span class="material-symbols-outlined">close</span></button>
-            </div>
-            <form class="space-y-10" id="settingsForm">
-                <div class="flex items-center justify-between p-6 bg-surface-container-low/50 rounded-3xl">
-                    <div>
-                        <p class="font-bold text-primary">Modo Oscuro</p>
-                        <p class="text-[12px] text-on-surface-variant">Estilo tecnológico y nocturno.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input class="sr-only peer" id="settingsDarkMode" type="checkbox" <?= $darkMode ? 'checked' : '' ?> />
-                        <div class="w-14 h-8 bg-outline-variant/50 rounded-full peer peer-checked:bg-secondary transition-all after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:after:translate-x-6"></div>
-                    </label>
-                </div>
-                <button class="w-full py-5 bg-primary text-white rounded-[32px] font-bold shadow-xl" type="submit">GUARDAR AJUSTES</button>
-            </form>
-        </div>
-    </div>
-
     <script>
         // BLOQUE DATOS DESDE PHP (nada hardcodeado, todo viene de la BD)
         const SESSION = <?= json_encode([
@@ -538,29 +521,62 @@
             document.getElementById('sidebarOverlay').classList.toggle('hidden');
         }
 
-        function showSection(id, el) {
-            document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
-            document.getElementById(id).classList.remove('hidden');
+        function toggleSidebarCollapse() {
+            const collapsed = document.body.classList.toggle('sidebar-collapsed');
+            localStorage.setItem('dachiLogisticaSidebarCollapsed', collapsed ? '1' : '0');
+            const icon = document.getElementById('toggle-icon');
+            if (icon) icon.textContent = collapsed ? 'left_panel_open' : 'left_panel_close';
+        }
+
+        function openLogisticaSettings() {
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth < 1024 && !sidebar.classList.contains('-translate-x-full')) toggleSidebar();
+            openSettingsModal();
+        }
+
+        function showSection(id, el, closeMobileMenu = true) {
+            const section = document.getElementById(id);
+            if (!section) return;
+            document.querySelectorAll('#contenido > section').forEach(s => s.classList.add('hidden'));
+            section.classList.remove('hidden');
             sessionStorage.setItem('dachiSeccionActiva', id);
 
             const navItem = NAV_LOGISTICA.find(n => n.id === id);
             if (navItem) {
-                document.getElementById('navPageTitle').textContent = navItem.label;
-                document.getElementById('navBreadcrumb').textContent = `PANEL DE CONTROL / ${navItem.label.toUpperCase()}`;
-                document.getElementById('panelTitle').textContent = navItem.label === 'Dashboard' ? 'Resumen General' : navItem.label;
+                document.getElementById('navPageTitle').textContent = navItem.label === 'Dashboard' ? '' : navItem.label;
+                document.getElementById('panelTitle').textContent = navItem.label === 'Dashboard' ? 'Resumen general' : navItem.label;
             }
-            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('nav-item-active'));
-            if (el) el.classList.add('nav-item-active');
-            if (window.innerWidth < 1024) toggleSidebar();
+            document.querySelectorAll('#sidebarNav .nav-item').forEach(link => {
+                link.classList.remove('active-pill');
+                link.removeAttribute('aria-current');
+            });
+            document.querySelectorAll('.pd-bottomnav [data-section]').forEach(link => link.classList.remove('is-on'));
+            document.querySelectorAll(`[data-section="${id}"]`).forEach(link => link.classList.add('is-on'));
+            const sidebarLink = document.querySelector(`#sidebarNav [data-section="${id}"]`);
+            if (sidebarLink) {
+                sidebarLink.classList.add('active-pill');
+                sidebarLink.setAttribute('aria-current', 'page');
+            }
+            if (el && el.closest('#sidebarNav')) {
+                el.classList.add('active-pill');
+                el.setAttribute('aria-current', 'page');
+            }
+            if (closeMobileMenu && window.innerWidth < 1024 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) toggleSidebar();
         }
 
         function buildSidebar() {
-            document.getElementById('sidebarNav').innerHTML = NAV_LOGISTICA.map((item, i) => `
-                <button onclick="showSection('${item.id}', this)" class="nav-link w-full flex items-center gap-3 text-primary-fixed/70 hover:text-white transition-all group ${i === 0 ? 'nav-item-active' : ''}">
-                    <span class="material-symbols-outlined text-[19px] transition-transform group-hover:scale-110">${item.icon}</span>
-                    <span class="font-label-md font-bold text-[13px]">${item.label}</span>
+            document.getElementById('sidebarNav').innerHTML = '<p class="pd-nav-sec sidebar-label">Operación</p>' + NAV_LOGISTICA.map((item, i) => `
+                <button type="button" onclick="showSection('${item.id}', this)" data-section="${item.id}" class="nav-item w-full flex items-center gap-4 p-3 rounded-xl text-white/85 transition-all group ${i === 0 ? 'active-pill' : ''}" ${i === 0 ? 'aria-current="page"' : ''}>
+                    <span class="material-symbols-outlined nav-icon transition-transform group-hover:scale-110">${item.icon}</span>
+                    <span class="sidebar-label">${item.label}</span>
                 </button>
-            `).join('');
+            `).join('') + `
+                <p class="pd-nav-sec sidebar-label">Mi cuenta</p>
+                <button type="button" onclick="openLogisticaSettings()" class="nav-item w-full flex items-center gap-4 p-3 rounded-xl text-white/85 transition-all group" title="Configuración">
+                    <span class="material-symbols-outlined nav-icon">settings</span>
+                    <span class="sidebar-label">Configuración</span>
+                </button>
+            `;
         }
 
         function toggleUserMenu() {
@@ -572,19 +588,23 @@
             document.getElementById('userMenu').classList.remove('open');
         }
 
-        function openProfileModal() { document.getElementById('profileModal').classList.remove('hidden'); document.getElementById('profileModal').classList.add('flex'); toggleUserMenu(); }
+        function openProfileModal() {
+            document.getElementById('profileModal').classList.remove('hidden');
+            document.getElementById('profileModal').classList.add('flex');
+            document.getElementById('userMenu').classList.remove('open');
+            document.getElementById('notificationMenu').classList.remove('open');
+        }
         function closeProfileModal() { document.getElementById('profileModal').classList.add('hidden'); document.getElementById('profileModal').classList.remove('flex'); }
-        function openSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); document.getElementById('settingsModal').classList.add('flex'); toggleUserMenu(); }
-        function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); document.getElementById('settingsModal').classList.remove('flex'); }
 
-        // BLOQUE MODO OSCURO RAPIDO (boton de luna en el navbar, misma cookie que Ajustes)
+        // El boton del tema sincroniza con el modal compartido del panel productor.
         function toggleDarkModeQuick() {
             const nuevoDarkMode = !document.documentElement.classList.contains('dark');
-            const ajustes = { fontSize: AJUSTES_ACTUALES.fontSize || 'mediano', darkMode: nuevoDarkMode };
-            document.cookie = 'dachi_ajustes=' + encodeURIComponent(JSON.stringify(ajustes)) + ';path=/;max-age=' + (60 * 60 * 24 * 365);
+            const ajustes = window.DACHI_PREFS || { fontSize: AJUSTES_ACTUALES.fontSize || 'mediano' };
+            ajustes.darkMode = nuevoDarkMode;
+            window.DACHI_PREFS = ajustes;
+            document.cookie = 'dachi_ajustes=' + encodeURIComponent(JSON.stringify(ajustes)) + ';path=/;max-age=' + (60 * 60 * 24 * 365) + ';SameSite=Lax';
             document.documentElement.classList.toggle('dark', nuevoDarkMode);
-            const checkboxAjustes = document.getElementById('settingsDarkMode');
-            if (checkboxAjustes) checkboxAjustes.checked = nuevoDarkMode;
+            document.getElementById('darkModeIcon').textContent = nuevoDarkMode ? 'light_mode' : 'dark_mode';
         }
 
         // BLOQUE PERFIL - conectado a accion=guardar_perfil
@@ -597,16 +617,6 @@
                 telefono: document.getElementById('profileTelefono').value.trim()
             });
             await fetch('logistica.php', { method: 'POST', body });
-            location.reload();
-        });
-
-        // BLOQUE AJUSTES - cookie
-        document.getElementById('settingsForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const a = { fontSize: AJUSTES_ACTUALES.fontSize || 'mediano', darkMode: document.getElementById('settingsDarkMode').checked };
-            document.cookie = 'dachi_ajustes=' + encodeURIComponent(JSON.stringify(a)) + ';path=/;max-age=' + (60 * 60 * 24 * 365);
-            document.documentElement.classList.toggle('dark', a.darkMode);
-            closeSettingsModal();
             location.reload();
         });
 
@@ -896,12 +906,12 @@
 
         window.onload = () => {
             buildSidebar();
+            document.getElementById('toggle-icon').textContent = document.body.classList.contains('sidebar-collapsed') ? 'left_panel_open' : 'left_panel_close';
             renderData();
 
             const seccionGuardada = sessionStorage.getItem('dachiSeccionActiva');
             if (seccionGuardada && document.getElementById(seccionGuardada)) {
-                const boton = document.querySelector(`#sidebarNav button[onclick*="'${seccionGuardada}'"]`);
-                showSection(seccionGuardada, boton);
+                showSection(seccionGuardada, null, false);
             }
 
             window.addEventListener('click', (e) => {
@@ -914,5 +924,9 @@
             });
         };
     </script>
+    <?php
+    require_once __DIR__ . '/../../app/Helpers/AjustesHelper.php';
+    echo AjustesHelper::render('', 'logistica.php?logout=1');
+    ?>
 </body>
 </html>

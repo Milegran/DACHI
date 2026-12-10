@@ -48,6 +48,14 @@ if ($rolNavegacion === 'consumidor') {
 
 <nav class="dachi-topbar sticky top-0 z-40 border-b border-outline-variant bg-surface/95 backdrop-blur dachi-shell-top dachi-shell-border">
     <div class="h-[72px] max-w-content mx-auto px-6 flex items-center gap-3">
+        <?php if ($rolNavegacion === 'consumidor'): ?>
+                <a class="dachi-cart-pill" href="carrito.php" aria-label="Abrir carrito">
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                    <span class="dachi-cart-pill-label">Carrito</span>
+                    <span class="<?= $totalCarritoNavegacion > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="contadorNav"><?= $totalCarritoNavegacion ?></span>
+                </a>
+            <?php endif; ?>
+
         <div class="dachi-mobile-brand flex items-center gap-4 flex-none">
             <button class="dachi-sidebar-toggle w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-surface-container-low dark-surface-low" onclick="toggleDachiSidebar()" title="Abrir menu" type="button">
                 <span class="material-symbols-outlined text-primary dachi-shell-brand dachi-sidebar-toggle-icon">menu</span>
@@ -65,13 +73,6 @@ if ($rolNavegacion === 'consumidor') {
         <?php endif; ?>
 
         <div class="dachi-topbar-actions relative flex items-center gap-1 sm:gap-2 flex-none">
-            <?php if ($rolNavegacion === 'consumidor'): ?>
-                <a class="dachi-cart-pill" href="carrito.php" aria-label="Abrir carrito">
-                    <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
-                    <span class="dachi-cart-pill-label">Carrito</span>
-                    <span class="<?= $totalCarritoNavegacion > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="contadorNav"><?= $totalCarritoNavegacion ?></span>
-                </a>
-            <?php endif; ?>
             <div class="relative">
                 <button class="dachi-icon-button relative" id="dachiNotificationButton" onclick="toggleDachiNotifications()" title="Notificaciones" type="button">
                     <span class="material-symbols-outlined">notifications</span>

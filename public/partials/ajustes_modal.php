@@ -53,6 +53,8 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                 <button aria-selected="false" class="cfg-tab" data-tab="seguridad" role="tab" type="button"><span class="material-symbols-outlined" aria-hidden="true">shield_lock</span>Seguridad<?php if (empty($cuentaInfo['mfa'])): ?><span class="cfg-tab-dot" title="Recomendaci&oacute;n pendiente"></span><?php endif; ?></button>
                 <button aria-selected="false" class="cfg-tab" data-tab="apariencia" role="tab" type="button"><span class="material-symbols-outlined" aria-hidden="true">palette</span>Apariencia</button>
                 <?php if ($esConsumidorAjustes): ?>
+                    <button aria-selected="false" class="cfg-tab" data-tab="direccion" role="tab" type="button"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>Direcci&oacute;n</button>
+                    <button aria-selected="false" class="cfg-tab" data-tab="pagos" role="tab" type="button"><span class="material-symbols-outlined" aria-hidden="true">account_balance</span>Datos bancarios</button>
                     <button aria-selected="false" class="cfg-tab" data-tab="compras" role="tab" type="button"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>Compras</button>
                 <?php endif; ?>
                 <button aria-selected="false" class="cfg-tab" data-tab="privacidad" role="tab" type="button"><span class="material-symbols-outlined" aria-hidden="true">policy</span>Privacidad y ayuda</button>
@@ -257,6 +259,101 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                 </div>
 
                 <?php if ($esConsumidorAjustes): ?>
+                    <!-- ============ DIRECCION ============ -->
+                    <div class="cfg-panel" data-panel="direccion" hidden role="tabpanel" data-api="<?= $e($bAj) ?>public/api/consumidor_datos.php">
+                        <form class="cfg-card" id="cdDirForm" novalidate>
+                            <div class="cfg-card-head">
+                                <h3>Direcci&oacute;n de entrega</h3>
+                                <p>Aqu&iacute; recibir&aacute;s tus pedidos. Puedes cambiarla cuando quieras.</p>
+                            </div>
+                            <div class="cfg-grid-2">
+                                <label class="cfg-field"><span>Provincia</span><select id="cdProv" required><option value="">Elige la provincia</option></select></label>
+                                <label class="cfg-field"><span>Distrito</span><select id="cdDist" disabled required><option value="">Elige el distrito</option></select></label>
+                                <label class="cfg-field"><span>Corregimiento</span><select id="cdCorr" disabled required><option value="">Elige el corregimiento</option></select></label>
+                                <label class="cfg-field"><span>Calle, casa</span><input id="cdDetalle" maxlength="250" required type="text" /></label>
+                            </div>
+                            <label class="cfg-field"><span>Punto de referencia (opcional)</span><input id="cdRef" maxlength="250" type="text" /></label>
+                            <div class="cfg-actions">
+                                <p class="cfg-msg" id="cdDirMsg" role="status"></p>
+                                <button class="cfg-btn" type="submit"><span class="material-symbols-outlined" aria-hidden="true">save</span>Guardar direcci&oacute;n</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- ============ DATOS BANCARIOS ============ -->
+                    <div class="cfg-panel" data-panel="pagos" hidden role="tabpanel">
+                        <div class="cfg-card" id="cdReauth" hidden>
+                            <div class="cfg-card-head"><h3>Confirma tu contrase&ntilde;a</h3><p>Por tu seguridad, ingr&eacute;sala de nuevo para continuar.</p></div>
+                            <label class="cfg-field"><span>Contrase&ntilde;a</span><input autocomplete="current-password" id="cdReauthPass" type="password" /></label>
+                            <div class="cfg-actions"><p class="cfg-msg" id="cdReauthMsg" role="status"></p><button class="cfg-btn" id="cdReauthOk" type="button">Confirmar</button></div>
+                        </div>
+
+                        <div class="cfg-card">
+                            <div class="cfg-card-head">
+                                <h3>Cuenta bancaria</h3>
+                                <p>Para pagar por transferencia. El n&uacute;mero se guarda cifrado y solo ver&aacute;s los &uacute;ltimos 4 d&iacute;gitos.</p>
+                            </div>
+                            <div class="cfg-row" id="cdCuentaActual" hidden>
+                                <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">account_balance</span>
+                                <span class="cfg-row-text"><strong id="cdCuentaTitulo"></strong><small id="cdCuentaSub"></small></span>
+                                <button class="cfg-btn cfg-btn-danger" id="cdCuentaQuitar" type="button">Quitar</button>
+                            </div>
+                            <form id="cdCuentaForm" novalidate>
+                                <div class="cfg-grid-2">
+                                    <label class="cfg-field"><span>Banco</span><select id="cdBanco" required><option value="">Elige el banco</option></select></label>
+                                    <label class="cfg-field"><span>Tipo de cuenta</span><select id="cdTipo" required><option value="">Elige el tipo</option><option>Ahorros</option><option>Corriente</option></select></label>
+                                    <label class="cfg-field"><span>Titular</span><input autocomplete="off" id="cdTitular" maxlength="80" required type="text" /></label>
+                                    <label class="cfg-field"><span>N&uacute;mero de cuenta</span><input autocomplete="off" id="cdNumCuenta" inputmode="numeric" maxlength="24" required type="text" /></label>
+                                </div>
+                                <div class="cfg-actions">
+                                    <p class="cfg-msg" id="cdCuentaMsg" role="status"></p>
+                                    <button class="cfg-btn" id="cdCuentaGuardar" type="submit"><span class="material-symbols-outlined" aria-hidden="true">save</span>Guardar cuenta</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="cfg-card">
+                            <div class="cfg-card-head">
+                                <h3>Tarjeta Visa o Mastercard</h3>
+                                <p>Guardamos solo el titular, la marca, el vencimiento y los &uacute;ltimos 4 d&iacute;gitos. Nunca guardamos el n&uacute;mero completo ni el CVV.</p>
+                            </div>
+                            <div class="cfg-row" id="cdTarjetaActual" hidden>
+                                <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">credit_card</span>
+                                <span class="cfg-row-text"><strong id="cdTarjetaTitulo"></strong><small id="cdTarjetaSub"></small></span>
+                                <button class="cfg-btn cfg-btn-danger" id="cdTarjetaQuitar" type="button">Quitar</button>
+                            </div>
+                            <form id="cdTarjetaForm" novalidate>
+                                <div class="cfg-grid-2">
+                                    <label class="cfg-field"><span>Titular de la tarjeta</span><input autocomplete="off" id="cdTarTitular" maxlength="80" placeholder="NOMBRE EN LA TARJETA" required style="text-transform:uppercase" type="text" /></label>
+                                    <label class="cfg-field"><span>N&uacute;mero de tarjeta</span><input autocomplete="off" id="cdTarNumero" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000" required type="text" /></label>
+                                    <label class="cfg-field"><span>Vencimiento</span><input autocomplete="off" id="cdTarVence" inputmode="numeric" maxlength="5" placeholder="MM/AA" required type="text" /></label>
+                                </div>
+                                <div class="cfg-actions">
+                                    <p class="cfg-msg" id="cdTarjetaMsg" role="status"></p>
+                                    <button class="cfg-btn" id="cdTarjetaGuardar" type="submit"><span class="material-symbols-outlined" aria-hidden="true">save</span>Guardar tarjeta</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="cfg-card">
+                            <div class="cfg-card-head">
+                                <h3>Yappy</h3>
+                                <p>Tu n&uacute;mero de Yappy para pagar tus pedidos m&aacute;s r&aacute;pido.</p>
+                            </div>
+                            <div class="cfg-row" id="cdYappyActual" hidden>
+                                <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">smartphone</span>
+                                <span class="cfg-row-text"><strong id="cdYappyTitulo"></strong><small>Se usa al elegir Yappy como forma de pago.</small></span>
+                                <button class="cfg-btn cfg-btn-danger" id="cdYappyQuitar" type="button">Quitar</button>
+                            </div>
+                            <form id="cdYappyForm" novalidate>
+                                <label class="cfg-field"><span>N&uacute;mero Yappy</span><input autocomplete="tel" id="cdYappy" inputmode="numeric" maxlength="9" placeholder="6000-0000" required type="tel" /></label>
+                                <div class="cfg-actions">
+                                    <p class="cfg-msg" id="cdYappyMsg" role="status"></p>
+                                    <button class="cfg-btn" type="submit"><span class="material-symbols-outlined" aria-hidden="true">save</span>Guardar Yappy</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
                     <!-- ============ COMPRAS ============ -->
                     <div class="cfg-panel" data-panel="compras" hidden role="tabpanel">
                         <div class="cfg-card">

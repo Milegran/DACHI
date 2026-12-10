@@ -73,8 +73,6 @@ if(localStorage.getItem('dachiProducerSidebarCollapsed')==='1')document.body.cla
                     <span class="material-symbols-outlined text-primary">menu</span>
                 </button>
                 <img src="../../img/LG-recortado.png" alt="DACHI" class="topbar-logo h-[42px] w-auto object-contain flex-none" />
-                <span class="pd-topbar-title hidden sm:block"><?= pdEsc($pageTitle ?? '') ?></span>
-
                 <div class="flex items-center gap-1 sm:gap-2 relative flex-none ml-auto">
                     <button class="relative w-11 h-11 inline-flex items-center justify-center rounded-full text-muted hover:bg-surface-low hover:text-primary transition-all" onclick="toggleDarkMode()" title="Cambiar a modo oscuro o claro" aria-label="Cambiar a modo oscuro o claro" type="button">
                         <span class="material-symbols-outlined" id="darkModeIcon">dark_mode</span>

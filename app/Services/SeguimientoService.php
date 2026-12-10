@@ -48,6 +48,13 @@ class SeguimientoService
 
         $pedidos = array_map(function (array $pedido) use ($provinciaDestino): array {
             $estado = (int) $pedido['estado'];
+            // La fuente de verdad es estado_detallado (lo actualizan logística y el productor).
+            $detallado = (string) ($pedido['estado_detallado'] ?? '');
+            if ($detallado === 'entregado') {
+                $estado = 2;
+            } elseif ($detallado === 'en_transito') {
+                $estado = max($estado, 1);
+            }
             $items = array_map(static function (array $item): array {
                 return [
                     "id_producto" => (int) $item['id_producto'],

@@ -2,8 +2,8 @@
    DACHI - Configuracion de la cuenta (public/partials/ajustes_modal.php)
    ===================================================================== */
 .cfg-overlay {
-    --cfg-primary: #003118;
-    --cfg-primary-2: #16482b;
+    --cfg-primary: #11663C;
+    --cfg-primary-2: #0d4f2e;
     --cfg-tint: #e8f3ea;
     --cfg-ink: #191c1a;
     --cfg-ink-2: #414942;
@@ -173,7 +173,7 @@ html.dark .cfg-avatar {
 
 .cfg-tab[aria-selected="true"] {
     background: var(--cfg-card);
-    box-shadow: 0 1px 0 var(--cfg-line), 0 8px 18px -14px rgba(0, 49, 24, 0.5);
+    box-shadow: 0 1px 0 var(--cfg-line), 0 8px 18px -14px rgba(17, 102, 60, 0.5);
     color: var(--cfg-primary);
 }
 
@@ -1121,7 +1121,13 @@ html.dachi-reduce-motion *::after {
 .cfg-dialog { grid-template-rows: minmax(0, 1fr); max-height: calc(100vh - 48px); }
 .cfg-main { min-height: 0; overflow: hidden; }
 .cfg-main-head { flex: none; }
-.cfg-body { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+.cfg-body {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.cfg-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 @media (max-width: 760px) {
     .cfg-dialog { grid-template-rows: auto minmax(0, 1fr); }
 }

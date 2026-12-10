@@ -13,7 +13,7 @@ class SeguimientoValidator
     ): ?string {
         $campos = [
             'provincia' => [$provincia, 2, 50],
-            'distrito' => [$distrito, 2, 20],
+            'distrito' => [$distrito, 2, 60],
             'corregimiento' => [$corregimiento, 2, 50]
         ];
 
@@ -25,8 +25,8 @@ class SeguimientoValidator
         }
 
         $largoDetalle = mb_strlen(trim($detalle));
-        if ($largoDetalle < 5 || $largoDetalle > 250) {
-            return "El detalle de la direccion debe tener entre 5 y 250 caracteres";
+        if ($largoDetalle < 30 || $largoDetalle > 250) {
+            return "El detalle de la direccion debe tener entre 30 y 250 caracteres";
         }
 
         if ($referencia !== '' && mb_strlen(trim($referencia)) > 250) {

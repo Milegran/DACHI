@@ -435,6 +435,35 @@
         $("lg-recovery-newpass").value = "";
     };
 
+    var recTimer = null;
+    function iniciarEsperaReenvio(segundos) {
+        var btn = $("lg-recovery-resend");
+        if (!btn) return;
+        clearInterval(recTimer);
+        var resto = Math.max(0, parseInt(segundos, 10) || 0);
+        function pintar() {
+            btn.disabled = resto > 0;
+            btn.textContent = resto > 0 ? "Reenviar correo (disponible en " + resto + " s)" : "Reenviar correo";
+        }
+        pintar();
+        if (resto <= 0) return;
+        recTimer = setInterval(function () { resto--; pintar(); if (resto <= 0) clearInterval(recTimer); }, 1000);
+    }
+
+    window.DACHI_reenviarRecovery = function () {
+        var errorBox = "lg-recovery-error";
+        hideAlert(errorBox);
+        var correo = $("lg-recovery-email").value.trim();
+        enviar({ accion: "recuperar_solicitud", correo: correo }).then(function (data) {
+            if (data.status === "success") {
+                $("lg-recovery-feedback").textContent = data.codigo_dev ? data.message + " Código: " + data.codigo_dev : "Correo reenviado. Llegará en menos de 5 minutos; revise también la carpeta de correo no deseado.";
+                iniciarEsperaReenvio(data.espera || 60);
+                return;
+            }
+            tratarError(data, errorBox, "lg-captcha");
+        }).catch(function () { showAlert(errorBox, "Error de conexión con el servidor."); });
+    };
+
     window.DACHI_recuperarSolicitud = function (e) {
         e.preventDefault();
         var errorBox = "lg-recovery-error";
@@ -449,7 +478,10 @@
         enviar({ accion: "recuperar_solicitud", correo: correo })
             .then(function (data) {
                 if (data.status === "success") {
-                    $("lg-recovery-feedback").textContent = data.message;
+                    $("lg-recovery-feedback").textContent = data.codigo_dev
+                        ? data.message + " Código: " + data.codigo_dev
+                        : data.message;
+                    iniciarEsperaReenvio(data.espera || 60);
                     $("lg-recovery-request").classList.add("auth-hidden");
                     $("lg-recovery-confirm").classList.remove("auth-hidden");
                     return;

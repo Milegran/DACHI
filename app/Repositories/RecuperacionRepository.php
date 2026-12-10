@@ -9,6 +9,35 @@ class RecuperacionRepository
         $this->conn = $conn;
     }
 
+    public function segundosDesdeUltimoEnvio(string $correoHash): ?int
+    {
+        $stmt = $this->conn->prepare("SELECT TIMESTAMPDIFF(SECOND, MAX(creado_en), NOW()) AS s FROM recuperacion_envios WHERE correo_hash = ?");
+        $stmt->bind_param('s', $correoHash);
+        $stmt->execute();
+        $fila = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return ($fila && $fila['s'] !== null) ? (int) $fila['s'] : null;
+    }
+
+    public function contarEnviosUltimaHora(string $correoHash, string $ip): array
+    {
+        $stmt = $this->conn->prepare("SELECT SUM(correo_hash = ?) AS por_correo, SUM(ip = ?) AS por_ip FROM recuperacion_envios WHERE creado_en > (NOW() - INTERVAL 1 HOUR)");
+        $stmt->bind_param('ss', $correoHash, $ip);
+        $stmt->execute();
+        $fila = $stmt->get_result()->fetch_assoc() ?: [];
+        $stmt->close();
+        return ['correo' => (int) ($fila['por_correo'] ?? 0), 'ip' => (int) ($fila['por_ip'] ?? 0)];
+    }
+
+    public function registrarEnvio(string $correoHash, string $ip): void
+    {
+        $stmt = $this->conn->prepare("INSERT INTO recuperacion_envios (correo_hash, ip) VALUES (?, ?)");
+        $stmt->bind_param('ss', $correoHash, $ip);
+        $stmt->execute();
+        $stmt->close();
+        $this->conn->query("DELETE FROM recuperacion_envios WHERE creado_en < (NOW() - INTERVAL 1 DAY)");
+    }
+
     public function invalidarActivosPorUsuario(int $idUsuario): void
     {
         $stmt = $this->conn->prepare("UPDATE recuperacion_contrasena SET usado = 1 WHERE id_usuario = ? AND usado = 0");

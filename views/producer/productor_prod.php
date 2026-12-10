@@ -84,6 +84,17 @@ $activos = count(array_filter($contexto['productos'], fn($p) => (int)($p['estado
     </a>
 </header>
 
+<?php if (empty($contexto['finca_completa'])): ?>
+    <div class="pd-aviso pd-aviso-azul">
+        <span class="material-symbols-outlined">location_on</span>
+        <div class="pd-aviso-txt">
+            <strong>Falta la ubicación de tu finca</strong>
+            <p>Dinos en qué provincia, distrito y corregimiento produces. Así podemos recoger y entregar tus pedidos.</p>
+        </div>
+        <button type="button" class="pd-btn pd-btn-primario" onclick="openProfileModal()"><span class="material-symbols-outlined">edit_location_alt</span>Completar ahora</button>
+    </div>
+<?php endif; ?>
+
 <?php if ($successMessage): ?>
     <?php if ($successTipo === 'creado' || $successTipo === 'reenviado'): ?>
         <div class="pd-aviso pd-aviso-ambar">
@@ -178,6 +189,8 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
             $aprob = strtolower(trim((string) ($producto['estado_aprobacion'] ?? 'aprobado')));
             $desc = (float) ($producto['descuento'] ?? 0);
             $precio = (float) ($producto['precio'] ?? 0);
+            $esTomateUnidad = preg_match('/tomat/iu', (string) ($producto['nombre'] ?? ''))
+                && !in_array(mb_strtolower($unidad), ['kg', 'lb'], true);
             $precioFinal = $desc > 0 ? round($precio * (1 - $desc / 100), 2) : $precio;
             if ($aprob === 'rechazado') {
                 $tag = ['pd-tag-rojo', 'cancel', 'No aprobado'];
@@ -219,6 +232,8 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                     </div>
                     <?php if ($aprob === 'rechazado'): ?>
                         <p class="pd-prod-nota" style="color:var(--pd-rojo);"><span class="material-symbols-outlined">info</span>DACHI no aprobó este producto. Corrígelo con "Cambiar" y envíalo otra vez.</p>
+                    <?php elseif ($esTomateUnidad): ?>
+                        <p class="pd-prod-nota" style="color:var(--pd-ambar);"><span class="material-symbols-outlined">warning</span>El tomate debe venderse por lb o Kg. Cambia la presentación y vuelve a ingresar el precio por peso.</p>
                     <?php elseif ($aprob === 'pendiente'): ?>
                         <p class="pd-prod-nota"><span class="material-symbols-outlined" style="color:var(--pd-ambar);">schedule</span>Lo estamos revisando. Saldrá en la tienda cuando lo aprueben.</p>
                     <?php elseif ($cant > 0 && $cant <= 10): ?>
@@ -228,6 +243,7 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                     <?php endif; ?>
                 </div>
                 <div class="pd-prod-acciones">
+                    <button type="button" class="pd-btn pd-btn-claro" onclick='mostrarSugerenciaPrecio(<?= $pj ?>)'><span class="material-symbols-outlined">price_check</span>Sugerir precio</button>
                     <button type="button" class="pd-btn pd-btn-primario" onclick='openEditModal(<?= $pj ?>)'><span class="material-symbols-outlined">edit</span>Cambiar</button>
                     <?php if ($aprob === 'rechazado'): ?>
                         <form method="POST" action="productor.php?accion=productos">
@@ -245,11 +261,13 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                     <?php endif; ?>
                     <?php if ($desc > 0): ?>
                         <button type="button" class="pd-btn pd-btn-claro" onclick='openEditDiscountModal(<?= $pj ?>)'><span class="material-symbols-outlined">sell</span>Oferta</button>
+                        <button type="button" class="pd-btn pd-btn-claro" onclick='openQuitarOfertaConfirm(<?= $pj ?>)'><span class="material-symbols-outlined">sell_off</span>Quitar oferta</button>
                     <?php else: ?>
                         <button type="button" class="pd-btn pd-btn-claro" onclick='openDiscountModal(<?= $pj ?>)'><span class="material-symbols-outlined">sell</span>Poner oferta</button>
                     <?php endif; ?>
                     <button type="button" class="pd-btn pd-btn-peligro" onclick='openDeleteConfirm(<?= $pj ?>)'><span class="material-symbols-outlined">delete</span>Borrar</button>
                 </div>
+                <div id="precioSugerencia<?= (int) $producto['id'] ?>" class="hidden rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm" aria-live="polite"></div>
             </article>
         <?php endforeach; ?>
     </section>
@@ -314,6 +332,10 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                     <input type="number" name="precio" id="editPrecio" min="0" step="0.01" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" required />
                 </div>
                 <div>
+                    <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editCosto">Tu costo por presentación (B/.)</label>
+                    <input type="number" name="costo_unitario" id="editCosto" min="0" max="9999.99" step="0.01" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" placeholder="Opcional" />
+                </div>
+                <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editUnidad">¿Cómo lo vendes?</label>
                     <select name="unidad_vendida" id="editUnidad" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" required>
                         <option value="">Selecciona</option>
@@ -324,6 +346,7 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                         <option>Litro</option>
                         <option>Caja</option>
                     </select>
+                    <p id="editUnidadAviso" class="hidden mt-1 text-sm text-amber-800">Para tomates, elige lb o Kg y vuelve a ingresar el precio por peso.</p>
                 </div>
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editCantidad">¿Cuánto tienes?</label>
@@ -413,11 +436,110 @@ function openEditModal(p) {
     document.getElementById('editLote').value = p.lote || '';
     document.getElementById('editMetodoCultivo').value = p.metodo_cultivo || '';
     document.getElementById('editPrecio').value = p.precio || 0;
+    document.getElementById('editCosto').value = p.costo_unitario ?? '';
     document.getElementById('editCantidad').value = p.cantidad || 0;
     document.getElementById('editUnidad').value = p.unidad_vendida || '';
+    const tomate = actualizarUnidadesTomate(document.getElementById('editUnidad'), p.nombre || '', document.getElementById('editUnidadAviso'));
+    if (tomate && !['Kg', 'lb'].includes(p.unidad_vendida || '')) {
+        document.getElementById('editPrecio').value = '';
+        document.getElementById('editCosto').value = '';
+    }
     document.getElementById('editEstado').value = p.estado ?? 1;
     document.getElementById('editProductModal').classList.remove('hidden');
     document.getElementById('editProductModal').classList.add('flex');
+}
+
+function actualizarUnidadesTomate(select, nombre, aviso) {
+    const esTomate = /tomat/i.test(nombre || '');
+    Array.from(select.options).forEach(function (opcion) {
+        const permitida = !esTomate || opcion.value === '' || ['Kg', 'lb'].includes(opcion.value);
+        opcion.disabled = !permitida;
+        opcion.hidden = !permitida;
+    });
+    if (esTomate && !['Kg', 'lb'].includes(select.value)) select.value = '';
+    if (aviso) aviso.classList.toggle('hidden', !esTomate);
+    return esTomate;
+}
+
+document.getElementById('editNombre')?.addEventListener('input', function () {
+    const tomate = actualizarUnidadesTomate(document.getElementById('editUnidad'), this.value, document.getElementById('editUnidadAviso'));
+    if (tomate && !['Kg', 'lb'].includes(document.getElementById('editUnidad').value)) {
+        document.getElementById('editPrecio').value = '';
+        document.getElementById('editCosto').value = '';
+    }
+});
+
+async function mostrarSugerenciaPrecio(producto) {
+    const caja = document.getElementById('precioSugerencia' + producto.id);
+    if (!caja) return;
+    caja.textContent = 'Buscando precios comparables de DACHI…';
+    caja.classList.remove('hidden');
+    const datos = new URLSearchParams({ accion: 'recomendar_precio', id_producto: producto.id });
+    try {
+        const respuesta = await fetch('productor.php?accion=productos', { method: 'POST', body: datos });
+        const resultado = await respuesta.json();
+        if (resultado.status !== 'success') {
+            caja.textContent = resultado.message || 'No hay suficientes referencias para sugerir un precio.';
+            return;
+        }
+        pintarSugerenciaPrecio(caja, resultado, function () {
+            openEditModal(producto);
+            document.getElementById('editPrecio').value = Number(resultado.precio_sugerido).toFixed(2);
+        });
+    } catch (error) {
+        caja.textContent = 'No pudimos consultar los precios comparables ahora.';
+    }
+}
+
+function pintarSugerenciaPrecio(caja, resultado, usarPrecio) {
+    caja.replaceChildren();
+    const detalle = document.createElement('p');
+    detalle.className = 'font-semibold text-on-surface';
+    if (resultado.tipo_referencia === 'mercado' && resultado.rango_referencia) {
+        detalle.textContent = 'Referencia de mercado: B/. ' + Number(resultado.rango_referencia[0]).toFixed(2) + '–' + Number(resultado.rango_referencia[1]).toFixed(2) +
+            ' por ' + resultado.unidad_referencia + '. ' + resultado.fuente_referencia;
+    } else {
+        detalle.textContent = 'Precio final mediano en DACHI: B/. ' + Number(resultado.mediana_referencia).toFixed(2) + ' por ' + resultado.unidad_referencia +
+            ' · ' + resultado.productores_comparables + ' productores comparables';
+    }
+    const sugerencia = document.createElement('p');
+    sugerencia.className = 'mt-1 text-on-surface-variant';
+    sugerencia.textContent = 'Precio publicado sugerido: B/. ' + Number(resultado.precio_sugerido).toFixed(2) + ' antes del descuento (el consumidor vería B/. ' + Number(resultado.precio_final_sugerido).toFixed(2) + '). ' + resultado.alerta;
+    caja.append(detalle, sugerencia);
+    if (resultado.precio_actual !== null) {
+        const actual = document.createElement('p');
+        actual.className = 'mt-1 text-on-surface-variant';
+        const diferencia = Number(resultado.diferencia_actual_porcentaje);
+        actual.textContent = 'Tu precio final actual: B/. ' + Number(resultado.precio_actual).toFixed(2) +
+            (diferencia > 0 ? ' (' + diferencia.toFixed(1) + ' % sobre la mediana).' : diferencia < 0 ? ' (' + Math.abs(diferencia).toFixed(1) + ' % bajo la mediana).' : ' (igual a la mediana).');
+        caja.appendChild(actual);
+    }
+    const reparto = document.createElement('p');
+    reparto.className = 'mt-1 text-on-surface-variant';
+    reparto.textContent = 'De ese precio final, DACHI recibiría B/. ' + Number(resultado.comision_sugerida).toFixed(2) +
+        ' y al productor le quedarían B/. ' + Number(resultado.neto_productor_sugerido).toFixed(2) + ' antes de sus costos.';
+    caja.appendChild(reparto);
+    if (!resultado.costo_registrado) {
+        const aviso = document.createElement('p');
+        aviso.className = 'mt-1 text-on-surface-variant';
+        aviso.textContent = 'La sugerencia no puede confirmar tu ganancia hasta registrar tu costo.';
+        caja.appendChild(aviso);
+    } else if (resultado.precio_minimo !== null) {
+        const margen = document.createElement('p');
+        margen.className = 'mt-1 text-on-surface-variant';
+        margen.textContent = 'Precio publicado mínimo antes del descuento para comisión y margen neto objetivo de 15 %: B/. ' + Number(resultado.precio_minimo).toFixed(2) + '.';
+        caja.appendChild(margen);
+        const ganancia = document.createElement('p');
+        ganancia.className = 'mt-1 text-on-surface-variant';
+        ganancia.textContent = 'Ganancia estimada del productor después de comisión y costo: B/. ' + Number(resultado.ganancia_estimada).toFixed(2) + ' por presentación.';
+        caja.appendChild(ganancia);
+    }
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'mt-3 rounded-lg bg-primary px-3 py-2 font-semibold text-white';
+    boton.textContent = 'Usar este precio';
+    boton.addEventListener('click', usarPrecio);
+    caja.appendChild(boton);
 }
 function closeEditModal() {
     document.getElementById('editProductModal').classList.add('hidden');
@@ -467,6 +589,18 @@ function openEditDiscountModal(p) {
 function closeDiscountModal() {
     document.getElementById('discountModal').classList.add('hidden');
     document.getElementById('discountModal').classList.remove('flex');
+}
+
+function openQuitarOfertaConfirm(p) {
+    openConfirmModal(
+        'Quitar oferta',
+        '¿Quitar la oferta de "' + (p.nombre || 'Producto') + '"? Volverá a venderse a su precio normal de B/. ' + Number(p.precio || 0).toFixed(2) + '.',
+        'sell',
+        'bg-amber-100 text-amber-700',
+        'Sí, quitar oferta',
+        'bg-primary',
+        function () { removerDescuento(p.id); }
+    );
 }
 
 function removerDescuento(id) {

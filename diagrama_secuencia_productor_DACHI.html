@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DACHI – Diagrama de secuencia: Cuenta y catálogo del productor</title>
+<style>
+  @page { size: A3 portrait; margin: 8mm; }
+  body { margin: 0; background: #fff; font-family: "Segoe UI", Arial, sans-serif; color: #1d2733; }
+  svg { display: block; width: 100%; height: auto; }
+  .halo { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<svg id="dg" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("dg");
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  (parent || svg).appendChild(e);
+  return e;
+}
+function wrap(txt, max) {
+  const out = []; let cur = "";
+  for (const w of txt.split(" ")) {
+    if ((cur + " " + w).trim().length > max) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim();
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+// ---------- Participantes ----------
+const PART = {
+  P: { n: ["Productor"], x: 140, actor: true },
+  V: { n: ["Vistas web", "index.php · registro.php", "productor.php"], x: 440 },
+  A: { n: ["AuthController", "AuthService"], x: 760 },
+  C: { n: ["ProductorController"], x: 1080 },
+  S: { n: ["ProductorProducto", "Service"], x: 1400 },
+  D: { n: ["Base de datos", "MariaDB «dachitos»"], x: 1720, db: true },
+  M: { n: ["Administrador"], x: 2020, actor: true }
+};
+const W = 2160, TOP = 150;
+
+// ---------- Guion ----------
+// msg: ['m', de, a, texto, ret?]   self: ['s', en, texto]   fragmento: ['f', tipo, cond] / ['e', cond] / ['x']
+// X de fin de flujo: ['X', participante]   separador de fase: ['sep', titulo]   nota: ['n', participante, texto]
+const SCRIPT = [
+  ['sep', '1. Acceso al sistema — CU-01 Registrarse como productor  ·  CU-03 Iniciar sesión'],
+  ['f', 'alt', 'CU-01: el productor aún no tiene cuenta'],
+    ['m', 'P', 'V', 'Abre registro.php y llena sus datos (nombre, correo, teléfono, contraseña, finca)'],
+    ['m', 'V', 'A', 'registrarProductor(datos)'],
+    ['s', 'A', 'AuthValidator: formato de correo y teléfono, contraseña segura, ubicación de la finca'],
+    ['f', 'alt', 'datos inválidos o correo ya registrado'],
+      ['m', 'A', 'V', 'error de validación', 1],
+      ['m', 'V', 'P', 'Muestra el mensaje junto al campo con error', 1],
+      ['X', 'A'],
+    ['e', 'datos válidos'],
+      ['m', 'A', 'D', 'INSERT usuarios (rol Productor) + datos de la finca'],
+      ['m', 'D', 'A', 'id_usuario', 1],
+      ['m', 'A', 'V', 'registro exitoso', 1],
+      ['m', 'V', 'P', 'Confirma la cuenta y lo lleva a iniciar sesión', 1],
+    ['x'],
+  ['e', 'ya tiene cuenta'],
+    ['n', 'P', 'Se omite el registro'],
+  ['x'],
+  ['m', 'P', 'V', 'Ingresa correo y contraseña'],
+  ['m', 'V', 'A', 'iniciarSesion(correo, contraseña)'],
+  ['m', 'A', 'D', 'SELECT usuario por correo'],
+  ['m', 'D', 'A', 'usuario y hash', 1],
+  ['f', 'alt', 'credenciales incorrectas o cuenta suspendida'],
+    ['m', 'A', 'V', 'error de autenticación', 1],
+    ['m', 'V', 'P', '"Correo o contraseña incorrectos"', 1],
+    ['X', 'A'],
+  ['e', 'credenciales correctas'],
+    ['s', 'A', 'password_verify + abrir sesión segura (token CSRF, registro de sesión)'],
+    ['m', 'A', 'V', 'usuario con rol Productor', 1],
+    ['m', 'V', 'P', 'Redirige a productor.php (tablero del productor)', 1],
+  ['x'],
+
+  ['sep', '2. Gestionar perfil — CU-05'],
+  ['m', 'P', 'V', 'Edita nombre, teléfono, ubicación de la finca y pedido mínimo'],
+  ['m', 'V', 'C', 'POST accion=guardar_perfil'],
+  ['s', 'C', 'Valida sesión, CSRF y datos del formulario'],
+  ['f', 'alt', 'datos inválidos'],
+    ['m', 'C', 'V', 'error de validación', 1],
+    ['m', 'V', 'P', 'Marca los campos incorrectos', 1],
+    ['X', 'C'],
+  ['e', 'datos válidos'],
+    ['m', 'C', 'D', 'UPDATE usuarios (datos personales y finca)'],
+    ['m', 'D', 'C', 'filas actualizadas', 1],
+    ['m', 'C', 'V', 'perfil guardado', 1],
+    ['m', 'V', 'P', '"Perfil actualizado"', 1],
+  ['x'],
+
+  ['sep', '3. Publicar producto — CU-06  «include»  CU-07 Gestionar inventario  ·  incluye CU-09 Registrar trazabilidad'],
+  ['m', 'P', 'V', 'Llena nombre, categoría, precio, cantidad, unidad, foto y datos de trazabilidad'],
+  ['m', 'V', 'C', 'POST accion=nuevo_producto'],
+  ['m', 'C', 'S', 'crear(datos, archivos, idUsuario)'],
+  ['s', 'S', 'Valida precio, stock, imagen permitida, categoría y trazabilidad'],
+  ['f', 'alt', 'datos inválidos o imagen no permitida'],
+    ['m', 'S', 'C', 'error de dominio', 1],
+    ['m', 'C', 'V', 'redirige con mensaje de error', 1],
+    ['m', 'V', 'P', 'Muestra qué debe corregir', 1],
+    ['X', 'S'],
+  ['e', 'datos válidos'],
+    ['m', 'S', 'D', 'INSERT productos (estado_aprobacion = "pendiente")  +  inventario inicial (CU-07)'],
+    ['m', 'S', 'D', 'INSERT trazabilidad: origen, cosecha, cultivo, lote (CU-09)'],
+    ['m', 'D', 'S', 'id_producto', 1],
+    ['m', 'S', 'C', 'producto creado', 1],
+    ['m', 'C', 'V', 'redirige a Mis productos', 1],
+    ['m', 'V', 'P', '"Producto enviado a revisión"', 1],
+  ['x'],
+
+  ['sep', '4. Aprobación del producto — CU-40 Aprobar productos nuevos (continuación de CU-06)'],
+  ['m', 'M', 'V', 'Revisa los productos pendientes en admin.php'],
+  ['m', 'V', 'D', 'UPDATE productos SET estado_aprobacion'],
+  ['f', 'alt', 'aprobado'],
+    ['m', 'D', 'V', 'producto visible', 1],
+    ['m', 'V', 'P', 'Notifica (CU-35): "Tu producto ya está en el catálogo"', 1],
+  ['e', 'rechazado'],
+    ['m', 'D', 'V', 'producto rechazado con motivo', 1],
+    ['m', 'V', 'P', 'Notifica el motivo; el productor corrige y usa reenviarAprobacion()', 1],
+    ['X', 'V'],
+  ['x'],
+
+  ['sep', '5. Actualizar producto — CU-08  ·  usa CU-07 Gestionar inventario'],
+  ['m', 'P', 'V', 'Cambia precio, stock, descuento o activa / desactiva el producto'],
+  ['m', 'V', 'C', 'POST editar · toggleEstado · actualizarDescuento'],
+  ['m', 'C', 'S', 'editar(datos, idUsuario)'],
+  ['m', 'S', 'D', 'SELECT producto WHERE id = ? AND id_usuario = productor'],
+  ['m', 'D', 'S', 'producto del productor', 1],
+  ['f', 'alt', 'el producto no es suyo o precio / stock inválido'],
+    ['m', 'S', 'C', 'error', 1],
+    ['m', 'C', 'V', 'redirige con mensaje', 1],
+    ['m', 'V', 'P', '"No se pudo actualizar el producto"', 1],
+    ['X', 'S'],
+  ['e', 'válido'],
+    ['m', 'S', 'D', 'UPDATE productos (precio, cantidad, descuento, estado)'],
+    ['m', 'D', 'S', 'filas actualizadas', 1],
+    ['m', 'S', 'C', 'actualizado', 1],
+    ['m', 'C', 'V', 'redirige a Mis productos', 1],
+    ['m', 'V', 'P', '"Cambios guardados"', 1],
+  ['x'],
+
+  ['sep', '6. Registrar información de trazabilidad — CU-09  (la consulta el consumidor en CU-12)'],
+  ['m', 'P', 'V', 'Indica origen, fecha de cosecha, tipo de cultivo y lote'],
+  ['m', 'V', 'C', 'POST guardar producto con datos de trazabilidad'],
+  ['s', 'C', 'guardarTrazabilidad(): valida y la asocia solo a un producto del productor'],
+  ['f', 'alt', 'datos incompletos o producto ajeno'],
+    ['m', 'C', 'V', 'error', 1],
+    ['m', 'V', 'P', 'Pide completar los datos', 1],
+    ['X', 'C'],
+  ['e', 'datos válidos'],
+    ['m', 'C', 'D', 'INSERT / UPDATE trazabilidad del producto'],
+    ['m', 'D', 'C', 'ok', 1],
+    ['m', 'C', 'V', 'trazabilidad guardada', 1],
+    ['m', 'V', 'P', '"Trazabilidad registrada"', 1],
+  ['x'],
+];
+
+// ---------- Layout ----------
+let y = TOP + 70;
+const draw = [];     // operaciones diferidas (las lifelines se pintan antes)
+const frames = [];   // {type, cond, y0, y1, depth, elses:[{y,cond}]}
+const stack = [];
+const GAP = 2;
+
+for (const it of SCRIPT) {
+  const k = it[0];
+  if (k === 'sep') {
+    y += 14;
+    draw.push({ k: 'sep', y, t: it[1] });
+    y += 52;
+  } else if (k === 'm') {
+    const [, a, b, t, ret] = it;
+    const dist = Math.abs(PART[b].x - PART[a].x);
+    const lines = wrap(t, Math.max(16, Math.floor(dist / 7.4)));
+    const h = lines.length * 17;
+    draw.push({ k: 'm', y: y + h + 4, a, b, lines, ret: !!ret });
+    y += h + 4 + GAP + 14;
+  } else if (k === 's') {
+    const lines = wrap(it[2], 36);
+    draw.push({ k: 's', y: y + 12, a: it[1], lines });
+    y += Math.max(34, lines.length * 17 + 16) + GAP;
+  } else if (k === 'n') {
+    draw.push({ k: 'n', y: y + 6, a: it[1], t: it[2] });
+    y += 46;
+  } else if (k === 'f') {
+    y += 8;
+    const fr = { type: it[1], cond: it[2], y0: y, depth: stack.length, elses: [] };
+    frames.push(fr); stack.push(fr);
+    y += 34;
+  } else if (k === 'e') {
+    y += 6;
+    stack[stack.length - 1].elses.push({ y, cond: it[1] });
+    y += 26;
+  } else if (k === 'x') {
+    const fr = stack.pop(); fr.y1 = y; y += 12;
+  } else if (k === 'X') {
+    draw.push({ k: 'X', y: y + 6, a: it[1] });
+    y += 34;
+  }
+}
+y += 20;
+const END = y;
+const H = END + 120;
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+el("rect", { x: 0, y: 0, width: W, height: H, fill: "#ffffff" });
+
+// ---------- Título ----------
+el("text", { x: 40, y: 48, "font-size": 30, "font-weight": 700 }, null, "DACHI — Diagrama de secuencia: cuenta y catálogo del productor");
+el("text", { x: 40, y: 80, "font-size": 17, fill: "#4b5563" }, null, "Un solo diagrama para los casos de uso CU-01, CU-03, CU-05, CU-06, CU-07, CU-08, CU-09 (y CU-40 como continuación de la publicación). Basado en el código del sistema.");
+// leyenda
+(function () {
+  const x = 40, yy = 108;
+  el("line", { x1: x, y1: yy, x2: x + 60, y2: yy, stroke: "#1d2733", "stroke-width": 1.8 });
+  el("path", { d: `M${x + 60} ${yy} l-10 -5 v10 z`, fill: "#1d2733" });
+  el("text", { x: x + 72, y: yy + 5, "font-size": 15 }, null, "Mensaje");
+  el("line", { x1: x + 160, y1: yy, x2: x + 220, y2: yy, stroke: "#1d2733", "stroke-width": 1.5, "stroke-dasharray": "7 5" });
+  el("path", { d: `M${x + 220} ${yy} l-10 -5 M${x + 220} ${yy} l-10 5`, stroke: "#1d2733", "stroke-width": 1.5, fill: "none" });
+  el("text", { x: x + 232, y: yy + 5, "font-size": 15 }, null, "Respuesta");
+  el("path", { d: `M${x + 345} ${yy - 8} l16 16 M${x + 361} ${yy - 8} l-16 16`, stroke: "#c0262c", "stroke-width": 3.2 });
+  el("text", { x: x + 372, y: yy + 5, "font-size": 15 }, null, "Fin del flujo (destrucción de la línea de vida en la rama de error y al terminar)");
+})();
+
+// ---------- Lifelines ----------
+const BOXH = 62;
+for (const id in PART) {
+  const p = PART[id];
+  el("line", { x1: p.x, y1: TOP + BOXH + (PART[id].actor ? 40 : 0), x2: p.x, y2: END, stroke: "#8a93a0", "stroke-width": 1.4, "stroke-dasharray": "8 6" });
+}
+// ---------- Marcos (fragmentos) ----------
+const FX0 = 40, FX1 = W - 40;
+frames.forEach(fr => {
+  const ind = fr.depth * 14;
+  const x0 = FX0 + ind, x1 = FX1 - ind;
+  el("rect", { x: x0, y: fr.y0, width: x1 - x0, height: fr.y1 - fr.y0, fill: "none", stroke: "#5b6472", "stroke-width": 1.5 });
+  const tw = fr.type.length * 10 + 22;
+  el("path", { d: `M${x0} ${fr.y0} h${tw} v16 l-9 10 h${-(tw - 9)} z`, fill: "#e8ecf3", stroke: "#5b6472", "stroke-width": 1.3 });
+  el("text", { x: x0 + 10, y: fr.y0 + 18, "font-size": 14, "font-weight": 700 }, null, fr.type);
+  el("text", { x: x0 + tw + 14, y: fr.y0 + 20, "font-size": 14, "font-style": "italic", fill: "#1d2733" }, null, "[" + fr.cond + "]");
+  fr.elses.forEach(e => {
+    el("line", { x1: x0, y1: e.y, x2: x1, y2: e.y, stroke: "#5b6472", "stroke-width": 1.3, "stroke-dasharray": "9 6" });
+    el("text", { x: x0 + 14, y: e.y + 20, "font-size": 14, "font-style": "italic", fill: "#1d2733" }, null, "[" + e.cond + "]");
+  });
+});
+
+// ---------- Cabeceras ----------
+for (const id in PART) {
+  const p = PART[id];
+  if (p.actor) {
+    const cx = p.x, cy = TOP + 6;
+    el("circle", { cx, cy: cy + 8, r: 9, fill: "#fff", stroke: "#1d2733", "stroke-width": 2 });
+    el("path", { d: `M${cx} ${cy + 17} v22 M${cx - 16} ${cy + 26} h32 M${cx} ${cy + 39} l-13 18 M${cx} ${cy + 39} l13 18`, stroke: "#1d2733", "stroke-width": 2, fill: "none" });
+    p.n.forEach((s, i) => el("text", { x: cx, y: TOP + BOXH + 18 + i * 17, "font-size": 16, "font-weight": 700, "text-anchor": "middle" }, null, s));
+    // el nombre del actor va debajo; la línea de vida arranca más abajo
+  } else {
+    const w = 230;
+    el("rect", { x: p.x - w / 2, y: TOP, width: w, height: BOXH, rx: p.db ? 26 : 6, fill: p.db ? "#fff4d6" : "#e7f0fb", stroke: p.db ? "#b8860b" : "#3a6ea5", "stroke-width": 2 });
+    const l0 = TOP + BOXH / 2 - (p.n.length - 1) * 9 + 5;
+    p.n.forEach((s, i) => el("text", { x: p.x, y: l0 + i * 18, "font-size": i === 0 ? 16 : 13, "font-weight": i === 0 ? 700 : 400, "text-anchor": "middle" }, null, s));
+  }
+}
+
+// ---------- Elementos ----------
+function X(x, yy, s = 11, color = "#c0262c") {
+  el("path", { d: `M${x - s} ${yy - s} l${2 * s} ${2 * s} M${x + s} ${yy - s} l${-2 * s} ${2 * s}`, stroke: color, "stroke-width": 3.4, "stroke-linecap": "round" });
+}
+draw.forEach(d => {
+  if (d.k === 'sep') {
+    el("rect", { x: FX0, y: d.y, width: FX1 - FX0, height: 34, rx: 6, fill: "#2f4a6b" });
+    el("text", { x: FX0 + 16, y: d.y + 23, "font-size": 17, "font-weight": 700, fill: "#fff" }, null, d.t);
+  } else if (d.k === 'm') {
+    const xa = PART[d.a].x, xb = PART[d.b].x, dir = xb > xa ? 1 : -1;
+    const x1 = xa + dir * 2, x2 = xb - dir * 2;
+    el("line", { x1, y1: d.y, x2, y2: d.y, stroke: "#1d2733", "stroke-width": d.ret ? 1.5 : 1.9, "stroke-dasharray": d.ret ? "8 6" : "none" });
+    if (d.ret) el("path", { d: `M${x2} ${d.y} l${-dir * 11} -5.5 M${x2} ${d.y} l${-dir * 11} 5.5`, stroke: "#1d2733", "stroke-width": 1.6, fill: "none" });
+    else el("path", { d: `M${x2} ${d.y} l${-dir * 12} -6 v12 z`, fill: "#1d2733" });
+    const cx = (xa + xb) / 2;
+    d.lines.forEach((s, i) => el("text", { x: cx, y: d.y - 6 - (d.lines.length - 1 - i) * 17, "font-size": 14, "text-anchor": "middle", class: "halo", fill: "#1d2733", "font-style": d.ret ? "italic" : "normal" }, null, s));
+  } else if (d.k === 's') {
+    const x = PART[d.a].x;
+    const hh = Math.max(26, d.lines.length * 17 + 8);
+    el("path", { d: `M${x} ${d.y - 6} h52 v${hh} h-52`, stroke: "#1d2733", "stroke-width": 1.8, fill: "none" });
+    el("path", { d: `M${x} ${d.y - 6 + hh} l11 -6 v12 z`, fill: "#1d2733" });
+    d.lines.forEach((s, i) => el("text", { x: x + 62, y: d.y + 8 + i * 17, "font-size": 14, class: "halo", fill: "#1d2733" }, null, s));
+  } else if (d.k === 'n') {
+    const x = PART[d.a].x;
+    el("rect", { x: x - 90, y: d.y, width: 180, height: 30, fill: "#fffbe6", stroke: "#a68a1f", "stroke-width": 1.3 });
+    el("text", { x, y: d.y + 20, "font-size": 13, "text-anchor": "middle", fill: "#4a3f12" }, null, d.t);
+  } else if (d.k === 'X') {
+    X(PART[d.a].x, d.y);
+  }
+});
+
+// ---------- Fin de las líneas de vida ----------
+for (const id in PART) {
+  X(PART[id].x, END + 4, 12);
+}
+el("text", { x: 40, y: H - 30, "font-size": 14, fill: "#6b7280" }, null,
+  "Los mensajes reflejan los controladores, servicios y consultas reales de DACHI (AuthService, ProductorController, ProductorProductoService, tablas usuarios, productos y trazabilidad).");
+</script>
+</body>
+</html>

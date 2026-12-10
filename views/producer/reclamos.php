@@ -18,6 +18,14 @@ if (!in_array($rolSesion, ['productor', 'administrador', 'admin'], true)) {
 
 $contexto = obtenerContextoProductor($conn, $usuarioActual);
 $reclamosData = obtenerReclamosProductor($conn, $usuarioActual);
+$stmtCert = $conn->prepare("SELECT COUNT(DISTINCT ped.id) AS n FROM pedidos ped JOIN info_pedidos ip ON ip.id_pedidos = ped.id JOIN productos pr ON pr.id = ip.id_productos WHERE pr.id_usuario = ? AND ped.estado_detallado = 'entregado'");
+$idProdCert = (int) ($usuarioActual['id'] ?? 0);
+$stmtCert->bind_param('i', $idProdCert);
+$stmtCert->execute();
+$entregasCert = (int) ($stmtCert->get_result()->fetch_assoc()['n'] ?? 0);
+$stmtCert->close();
+$metaCert = 500;
+$pctCert = min(100, (int) round($entregasCert / $metaCert * 100));
 $conn->close();
 
 $total = (int) $reclamosData['totalCalificaciones'];
@@ -63,6 +71,18 @@ $pageTitle = 'Opiniones de clientes';
     </div>
 </header>
 
+<section class="pd-cert <?= $entregasCert >= $metaCert ? 'is-ok' : '' ?>" aria-labelledby="pdCertTitulo">
+    <span class="pd-cert-sello"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span></span>
+    <div class="pd-cert-txt">
+        <h2 id="pdCertTitulo"><?= $entregasCert >= $metaCert ? '¡Eres productor certificado DACHI!' : 'Tu camino a productor certificado' ?></h2>
+        <p><?= $entregasCert >= $metaCert
+            ? 'Tus clientes ven tu sello dorado en cada producto. Gracias por entregar siempre bien.'
+            : 'Al completar ' . $metaCert . ' pedidos entregados, tus clientes verán un sello de productor certificado en tus productos. Llevas <b>' . $entregasCert . '</b>; te faltan <b>' . ($metaCert - $entregasCert) . '</b>.' ?></p>
+        <div class="pd-cert-barra" role="progressbar" aria-valuemin="0" aria-valuemax="<?= $metaCert ?>" aria-valuenow="<?= $entregasCert ?>" aria-label="Pedidos entregados"><i style="width:<?= $pctCert ?>%"></i></div>
+        <small><?= $entregasCert ?> de <?= $metaCert ?> pedidos entregados (<?= $pctCert ?> %)</small>
+    </div>
+</section>
+
 <div class="pd-grid-21">
     <section class="pd-card pd-nota-grande" aria-label="Calificación promedio">
         <b><?= number_format($promedio, 1) ?></b>
@@ -84,38 +104,48 @@ $pageTitle = 'Opiniones de clientes';
 </div>
 
 <div class="pd-grid-21" style="margin-top:22px;align-items:start;">
-    <section class="pd-card">
-        <div class="pd-card-head">
-            <h2><span class="material-symbols-outlined" aria-hidden="true">report</span>Quejas para atender</h2>
-            <?php if ($malas > 0): ?><span class="pd-tag pd-tag-rojo"><span class="material-symbols-outlined" aria-hidden="true">priority_high</span><?= $malas ?></span><?php endif; ?>
-        </div>
-        <?php if (empty($reclamosData['reclamos'])): ?>
-            <div class="pd-vacio">
-                <span class="material-symbols-outlined" aria-hidden="true">sentiment_very_satisfied</span>
-                <strong>¡No tienes quejas!</strong>
-                <p>Tus clientes están contentos. Sigue así.</p>
+    <div style="display:grid;gap:18px;">
+        <section class="pd-card">
+            <div class="pd-card-head">
+                <h2><span class="material-symbols-outlined" aria-hidden="true">report</span>Quejas para atender</h2>
+                <?php if ($malas > 0): ?><span class="pd-tag pd-tag-rojo"><span class="material-symbols-outlined" aria-hidden="true">priority_high</span><?= $malas ?></span><?php endif; ?>
             </div>
-        <?php else: ?>
-            <?php foreach ($reclamosData['reclamos'] as $reclamo): ?>
-                <?php $n = (int) $reclamo['calificacion']; ?>
-                <article class="pd-opinion">
-                    <div class="pd-opinion-top">
-                        <b><?= pdEsc(trim($reclamo['consumidor_nombre'] . ' ' . $reclamo['consumidor_apellido'])) ?></b>
-                        <span class="pd-tag <?= $n <= 1 ? 'pd-tag-rojo' : 'pd-tag-ambar' ?>"><span class="material-symbols-outlined" aria-hidden="true"><?= $n <= 1 ? 'priority_high' : 'info' ?></span><?= $n <= 1 ? 'Atender pronto' : 'Revisar' ?></span>
-                    </div>
-                    <p style="margin-top:4px;color:var(--pd-texto);">Sobre: <b style="color:var(--pd-tinta);"><?= pdEsc($reclamo['producto_nombre']) ?></b></p>
-                    <div style="margin-top:6px;"><?= pdEstrellas($n) ?></div>
-                    <?php if (!empty($reclamo['comentario'])): ?>
-                        <blockquote>“<?= pdEsc($reclamo['comentario']) ?>”</blockquote>
-                    <?php else: ?>
-                        <p style="margin:8px 0 4px;color:var(--pd-texto);font-style:italic;">El cliente no dejó comentario.</p>
-                    <?php endif; ?>
-                    <small><?= pdFecha($reclamo['created_at']) ?></small>
-                    <?php pdRespuesta($reclamo); ?>
-                </article>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </section>
+            <?php if (empty($reclamosData['reclamos'])): ?>
+                <div class="pd-vacio">
+                    <span class="material-symbols-outlined" aria-hidden="true">sentiment_very_satisfied</span>
+                    <strong>¡No tienes quejas!</strong>
+                    <p>Tus clientes están contentos. Sigue así.</p>
+                </div>
+            <?php else: ?>
+                <?php foreach ($reclamosData['reclamos'] as $reclamo): ?>
+                    <?php $n = (int) $reclamo['calificacion']; ?>
+                    <article class="pd-opinion">
+                        <div class="pd-opinion-top">
+                            <b><?= pdEsc(trim($reclamo['consumidor_nombre'] . ' ' . $reclamo['consumidor_apellido'])) ?></b>
+                            <span class="pd-tag <?= $n <= 1 ? 'pd-tag-rojo' : 'pd-tag-ambar' ?>"><span class="material-symbols-outlined" aria-hidden="true"><?= $n <= 1 ? 'priority_high' : 'info' ?></span><?= $n <= 1 ? 'Atender pronto' : 'Revisar' ?></span>
+                        </div>
+                        <p style="margin-top:4px;color:var(--pd-texto);">Sobre: <b style="color:var(--pd-tinta);"><?= pdEsc($reclamo['producto_nombre']) ?></b></p>
+                        <div style="margin-top:6px;"><?= pdEstrellas($n) ?></div>
+                        <?php if (!empty($reclamo['comentario'])): ?>
+                            <blockquote>“<?= pdEsc($reclamo['comentario']) ?>”</blockquote>
+                        <?php else: ?>
+                            <p style="margin:8px 0 4px;color:var(--pd-texto);font-style:italic;">El cliente no dejó comentario.</p>
+                        <?php endif; ?>
+                        <small><?= pdFecha($reclamo['created_at']) ?></small>
+                        <?php pdRespuesta($reclamo); ?>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </section>
+        <section class="pd-card">
+            <div class="pd-card-head"><h2><span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>Consejos</h2></div>
+            <ul class="pd-lista">
+                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">schedule</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Entrega a tiempo</b><small>Es lo que más valoran los clientes.</small></span></li>
+                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">photo_camera</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Usa fotos reales</b><small>Que el cliente reciba lo que vio.</small></span></li>
+                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">eco</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Envía producto fresco</b><small>Revisa la calidad antes de empacar.</small></span></li>
+            </ul>
+        </section>
+    </div>
 
     <div style="display:grid;gap:18px;">
         <section class="pd-card">
@@ -167,14 +197,6 @@ $pageTitle = 'Opiniones de clientes';
             <?php endif; ?>
         </section>
 
-        <section class="pd-card">
-            <div class="pd-card-head"><h2><span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>Consejos</h2></div>
-            <ul class="pd-lista">
-                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">schedule</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Entrega a tiempo</b><small>Es lo que más valoran los clientes.</small></span></li>
-                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">photo_camera</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Usa fotos reales</b><small>Que el cliente reciba lo que vio.</small></span></li>
-                <li><span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">eco</span></span><span class="pd-lista-txt"><b style="white-space:normal;">Envía producto fresco</b><small>Revisa la calidad antes de empacar.</small></span></li>
-            </ul>
-        </section>
     </div>
 </div>
 

@@ -141,8 +141,6 @@ if (isset($_SESSION['usuario'])) {
             <!-- RECUPERACIÓN DE CONTRASEÑA -->
             <div id="lg-recovery" class="auth-hidden">
                 <div class="auth-recovery-header">
-                    <button type="button" class="auth-back-button" onclick="DACHI_hideRecovery()"
-                        aria-label="Volver a iniciar sesión">arrow_back</button>
                     <h2 class="font-headline-lg">Recuperar contraseña</h2>
                 </div>
                 <div id="lg-recovery-error" class="auth-alert auth-alert--error auth-hidden"></div>
@@ -164,8 +162,7 @@ if (isset($_SESSION['usuario'])) {
 
                 <!-- PASO 2: CONFIRMAR CÓDIGO Y NUEVA CONTRASEÑA -->
                 <div id="lg-recovery-confirm" class="auth-hidden">
-                    <div class="auth-alert auth-alert--success" id="lg-recovery-feedback">Si el correo está registrado,
-                        se envió un código de verificación de 6 dígitos válido por 15 minutos.</div>
+                    <div class="auth-alert auth-alert--success" id="lg-recovery-feedback">Le enviamos un correo. Llegará en menos de 5 minutos; revise también la carpeta de correo no deseado.</div>
                     <form class="auth-form" onsubmit="DACHI_recuperarConfirmar(event)" novalidate>
                         <div class="auth-field">
                             <label class="auth-field-label" for="lg-recovery-code">Código de verificación</label>
@@ -180,9 +177,10 @@ if (isset($_SESSION['usuario'])) {
                             <p class="auth-input-hint">Debe incluir mayúscula, minúscula y número.</p>
                         </div>
                         <button type="submit" class="btn btn-primary">CAMBIAR CONTRASEÑA</button>
+                        <button type="button" class="auth-link auth-link-row" id="lg-recovery-resend" onclick="DACHI_reenviarRecovery()"
+                            style="background:none;border:none;cursor:pointer;margin-top:0;">Reenviar correo</button>
                         <button type="button" class="auth-link auth-link-row" onclick="DACHI_volverASolicitudRecovery()"
-                            style="background:none;border:none;cursor:pointer;margin-top:0;">¿No recibió el código?
-                            Solicitar de nuevo</button>
+                            style="background:none;border:none;cursor:pointer;margin-top:0;">Usar otro correo</button>
                     </form>
                 </div>
             </div>
@@ -232,7 +230,7 @@ if (isset($_SESSION['usuario'])) {
                 : ''
         ); ?>;
     </script>
-    <script src="js/dachi-auth.js?v=20261209"></script>
+    <script src="js/dachi-auth.js?v=20261212b"></script>
 </body>
 
 </html>

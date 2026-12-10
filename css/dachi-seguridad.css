@@ -1,7 +1,7 @@
 /* DACHI - Seguridad de la cuenta. Paleta de marca: verde bosque + ambar. */
 :root {
-    --s-primary: #003118;
-    --s-primary-2: #16482b;
+    --s-primary: #11663C;
+    --s-primary-2: #0d4f2e;
     --s-tint: #e8f3ea;
     --s-amber: #795900;
     --s-amber-2: #ffc641;
@@ -30,7 +30,7 @@ body.sec-page {
     min-height: 100vh;
     background:
         radial-gradient(900px 400px at 100% -10%, rgba(255, 198, 65, 0.16), transparent 60%),
-        radial-gradient(800px 500px at -10% 0%, rgba(22, 72, 43, 0.10), transparent 60%),
+        radial-gradient(800px 500px at -10% 0%, rgba(13, 79, 46, 0.10), transparent 60%),
         var(--s-bg);
     color: var(--s-ink);
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -199,7 +199,7 @@ h2 {
     border: 1px solid var(--s-line);
     border-radius: 20px;
     background: var(--s-card);
-    box-shadow: 0 1px 2px rgba(0, 49, 24, 0.05), 0 12px 30px -18px rgba(0, 49, 24, 0.25);
+    box-shadow: 0 1px 2px rgba(17, 102, 60, 0.05), 0 12px 30px -18px rgba(17, 102, 60, 0.25);
 }
 
 .sec-steps {
@@ -335,7 +335,7 @@ h2 {
 .sec-input:focus {
     border-color: var(--s-primary-2);
     outline: none;
-    box-shadow: 0 0 0 4px rgba(22, 72, 43, 0.14);
+    box-shadow: 0 0 0 4px rgba(13, 79, 46, 0.14);
 }
 
 .sec-btn {

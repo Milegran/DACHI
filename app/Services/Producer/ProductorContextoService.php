@@ -51,7 +51,7 @@ class ProductorContextoService
 
         $productos = [];
         $stmt = $conn->prepare(
-            "SELECT p.id, p.codigo, p.nombre, p.descripcion, p.precio, p.descuento, p.cantidad, p.unidad_vendida,
+            "SELECT p.id, p.codigo, p.nombre, p.descripcion, p.precio, p.costo_unitario, p.descuento, p.cantidad, p.unidad_vendida,
                     p.estado, p.estado_aprobacion, p.nom_productor, p.id_producto_estandar,
                     COALESCE(pe.nombre, '') AS estandar_nombre,
                     p.imagen_id,
@@ -70,6 +70,7 @@ class ProductorContextoService
         $resultado = $stmt->get_result();
         while ($fila = $resultado->fetch_assoc()) {
             $fila['precio'] = (float) $fila['precio'];
+            $fila['costo_unitario'] = $fila['costo_unitario'] !== null ? (float) $fila['costo_unitario'] : null;
             $fila['cantidad'] = (int) $fila['cantidad'];
             $fila['imagen'] = urlImagenProducto($fila);
             $productos[] = $fila;

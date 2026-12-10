@@ -22,6 +22,23 @@ $controller = new SeguimientoController(new SistemaDachiFacade($conn));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
     header('Content-Type: application/json');
+    if ($_POST['accion'] === 'guardar_direccion') {
+        $stmtGeo = $conn->prepare(
+            'SELECT 1 FROM corregimiento c JOIN provincia p ON p.codigo_provincia = c.codigo_provincia JOIN distrito d ON d.codigo_provincia = c.codigo_provincia AND d.codigo_distrito = c.codigo_distrito WHERE p.nombre_provincia = ? AND d.nombre_distrito = ? AND c.nombre_corregimiento = ? LIMIT 1'
+        );
+        $gp = trim((string) ($_POST['provincia'] ?? ''));
+        $gd = trim((string) ($_POST['distrito'] ?? ''));
+        $gc = trim((string) ($_POST['corregimiento'] ?? ''));
+        $stmtGeo->bind_param('sss', $gp, $gd, $gc);
+        $stmtGeo->execute();
+        $geoOk = $stmtGeo->get_result()->num_rows > 0;
+        $stmtGeo->close();
+        if (!$geoOk) {
+            echo json_encode(['status' => 'error', 'message' => 'Elige la provincia, el distrito y el corregimiento de las listas.']);
+            $conn->close();
+            exit;
+        }
+    }
     $respuesta = $controller->handle($_POST, $idUsuario);
 
     echo json_encode($respuesta);
@@ -59,13 +76,16 @@ function valorDireccion(?array $direccion, string $campo): string
     <link href="../css/dachi-shell.css" rel="stylesheet" />
     <link href="../css/dachi-validar.css?v=20261211a" rel="stylesheet" />
     <script src="../js/dachi-validar.js?v=20261211a"></script>
+    <link href="../css/dachi-factura.css?v=3" rel="stylesheet" />
+    <script src="../js/dachi-factura.js?v=3"></script>
+
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
-                        primary: '#003118', 'primary-container': '#16482b', 'primary-fixed': '#b9efc7',
+                        primary: '#11663C', 'primary-container': '#0d4f2e', 'primary-fixed': '#b9efc7',
                         secondary: '#795900', 'secondary-container': '#ffc641', surface: '#f7faf5',
                         'surface-container-lowest': '#ffffff', 'surface-container-low': '#f1f4f0',
                         'surface-container-highest': '#e0e3df', 'on-surface': '#191c1a',
@@ -130,19 +150,19 @@ function valorDireccion(?array $direccion, string $campo): string
                 <form class="mt-6 space-y-4" id="direccionForm" onsubmit="guardarDireccion(event)">
                     <div>
                         <label class="block text-sm font-semibold dark-text" for="provincia">Provincia</label>
-                        <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="provincia" maxlength="50" required type="text" value="<?= valorDireccion($direccionInicial, 'provincia') ?>" />
+                        <select class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="provincia" required data-valor="<?= valorDireccion($direccionInicial, 'provincia') ?>"><option value="">Elige la provincia</option></select>
                     </div>
                     <div>
                         <label class="block text-sm font-semibold dark-text" for="distrito">Distrito</label>
-                        <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="distrito" maxlength="20" required type="text" value="<?= valorDireccion($direccionInicial, 'distrito') ?>" />
+                        <select class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="distrito" required data-valor="<?= valorDireccion($direccionInicial, 'distrito') ?>"><option value="">Elige el distrito</option></select>
                     </div>
                     <div>
                         <label class="block text-sm font-semibold dark-text" for="corregimiento">Corregimiento</label>
-                        <input class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="corregimiento" maxlength="50" required type="text" value="<?= valorDireccion($direccionInicial, 'corregimiento') ?>" />
+                        <select class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary" id="corregimiento" required data-valor="<?= valorDireccion($direccionInicial, 'corregimiento') ?>"><option value="">Elige el corregimiento</option></select>
                     </div>
                     <div>
                         <label class="block text-sm font-semibold dark-text" for="detalle">Calle, casa</label>
-                        <textarea class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary resize-none" id="detalle" maxlength="250" required rows="2"><?= valorDireccion($direccionInicial, 'detalle') ?></textarea>
+                        <textarea class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest dark-surface dark-border focus:border-primary focus:ring-primary resize-none" id="detalle" maxlength="250" minlength="30" required rows="2"><?= valorDireccion($direccionInicial, 'detalle') ?></textarea>
                     </div>
                     <div>
                         <label class="block text-sm font-semibold dark-text" for="referencia">Punto de referencia (opcional)</label>
@@ -317,6 +337,7 @@ function valorDireccion(?array $direccion, string $campo): string
                         <div class="mt-7 pt-5 border-t border-outline-variant/50 dark-border space-y-3">
                             ${pedido.items.map(item => `<div class="text-sm"><div class="flex items-start justify-between gap-4"><span class="dark-text"><strong>${item.cantidad}x</strong> ${escapar(item.nombre)}</span><span class="font-semibold dark-text">${dinero(item.subtotal)}</span></div>${pedido.entregado ? renderOpiniones(pedido, item) : ''}</div>`).join('')}
                         </div>
+                        <button type="button" class="mt-5 inline-flex items-center gap-2 rounded-full border border-primary/40 px-4 py-2 text-sm font-bold text-primary dark:text-primary-fixed hover:bg-primary/10" onclick="DachiFactura.abrir(${pedido.id})"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>Ver factura</button>
                         <div class="order-delivery-meta mt-5 pt-5 border-t grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-on-surface-variant dark-muted">
                             <p><strong class="dark-text">Pago:</strong> ${escapar(pedido.metodo_pago)}</p>
                             <p><strong class="dark-text">Repartidor:</strong> ${pedido.repartidor ? escapar(pedido.repartidor) : 'Por asignar'}</p>
@@ -328,8 +349,74 @@ function valorDireccion(?array $direccion, string $campo): string
             `).join('');
         }
 
+        // Provincia → distrito → corregimiento, leídos de la base de datos
+        const geoSel = {
+            provincia: document.getElementById('provincia'),
+            distrito: document.getElementById('distrito'),
+            corregimiento: document.getElementById('corregimiento')
+        };
+        const geoTextos = { distrito: 'Elige el distrito', corregimiento: 'Elige el corregimiento' };
+
+        const detalleDireccion = document.getElementById('detalle');
+        DachiValidar.campo(geoSel.provincia, { etiqueta: 'la provincia', vacio: 'Elige la provincia de la lista.' });
+        DachiValidar.campo(geoSel.distrito, { etiqueta: 'el distrito', vacio: 'Elige el distrito de la lista.' });
+        DachiValidar.campo(geoSel.corregimiento, { etiqueta: 'el corregimiento', vacio: 'Elige el corregimiento de la lista.' });
+        DachiValidar.campo(detalleDireccion, {
+            etiqueta: 'el detalle de la dirección',
+            vacio: 'Escribe el detalle de la dirección (mínimo 30 caracteres).',
+            minLen: 30,
+            maxLen: 250
+        });
+        DachiValidar.formulario('direccionForm');
+        detalleDireccion.addEventListener('input', () => {
+            if (detalleDireccion.value.length > 0) DachiValidar.revisar(detalleDireccion);
+        });
+
+        async function geoCargar(params) {
+            const r = await fetch('api/ubicaciones.php', { method: 'POST', body: new URLSearchParams(params) });
+            const d = await r.json().catch(() => ({}));
+            return d.items || [];
+        }
+        function geoLlenar(sel, items, texto, valor) {
+            sel.innerHTML = '<option value="">' + texto + '</option>' + items.map(n => `<option value="${escapar(n)}">${escapar(n)}</option>`).join('');
+            sel.disabled = items.length === 0;
+            if (valor) {
+                const m = items.find(n => n.toLowerCase() === String(valor).toLowerCase());
+                if (m) sel.value = m;
+            }
+        }
+        async function geoDistritos(valor) {
+            geoLlenar(geoSel.corregimiento, [], geoTextos.corregimiento);
+            if (!geoSel.provincia.value) { geoLlenar(geoSel.distrito, [], geoTextos.distrito); return; }
+            geoLlenar(geoSel.distrito, await geoCargar({ nivel: 'distritos', provincia: geoSel.provincia.value }), geoTextos.distrito, valor);
+        }
+        async function geoCorregimientos(valor) {
+            if (!geoSel.distrito.value) { geoLlenar(geoSel.corregimiento, [], geoTextos.corregimiento); return; }
+            geoLlenar(geoSel.corregimiento, await geoCargar({ nivel: 'corregimientos', provincia: geoSel.provincia.value, distrito: geoSel.distrito.value }), geoTextos.corregimiento, valor);
+        }
+        geoSel.provincia.addEventListener('change', () => geoDistritos());
+        geoSel.distrito.addEventListener('change', () => geoCorregimientos());
+        (async () => {
+            const guardado = { p: geoSel.provincia.dataset.valor, d: geoSel.distrito.dataset.valor, c: geoSel.corregimiento.dataset.valor };
+            geoLlenar(geoSel.provincia, await geoCargar({ nivel: 'provincias' }), 'Elige la provincia', guardado.p);
+            geoLlenar(geoSel.distrito, [], geoTextos.distrito);
+            geoLlenar(geoSel.corregimiento, [], geoTextos.corregimiento);
+            if (geoSel.provincia.value) {
+                await geoDistritos(guardado.d);
+                if (geoSel.distrito.value) await geoCorregimientos(guardado.c);
+            }
+        })();
+
         async function guardarDireccion(evento) {
             evento.preventDefault();
+            const faltante = [['provincia', 'la provincia'], ['distrito', 'el distrito'], ['corregimiento', 'el corregimiento']].find(([id]) => !geoSel[id].value);
+            if (faltante) {
+                const m = document.getElementById('mensajeDireccion');
+                m.textContent = 'Falta elegir ' + faltante[1] + ' en la lista.';
+                m.className = 'text-sm rounded-lg p-3 bg-error-container text-on-error-container';
+                geoSel[faltante[0]].focus();
+                return;
+            }
             const cuerpo = new URLSearchParams({
                 accion: 'guardar_direccion',
                 provincia: document.getElementById('provincia').value.trim(),

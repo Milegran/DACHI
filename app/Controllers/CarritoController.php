@@ -64,7 +64,8 @@ class CarritoController
                     'titular' => trim($request['titular_tarjeta'] ?? ''),
                     'numero' => $request['numero_tarjeta'] ?? '',
                     'vencimiento' => trim($request['vencimiento_tarjeta'] ?? ''),
-                    'cvv' => $request['cvv_tarjeta'] ?? ''
+                    'cvv' => $request['cvv_tarjeta'] ?? '',
+                    'yappy' => $request['yappy'] ?? ''
                 ]
             );
             if ($response['status'] === 'success') {

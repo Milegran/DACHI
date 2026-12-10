@@ -7,10 +7,10 @@
 
 .dachi-shop,
 .consumer-product-drawer {
-    --shop-primary: #003118;
-    --shop-primary-2: #16482b;
-    --shop-primary-soft: #b9efc7;
-    --shop-primary-tint: #e8f3ea;
+    --shop-primary: #11663C;
+    --shop-primary-2: #0b4a2b;
+    --shop-primary-soft: #e8f3ec;
+    --shop-primary-tint: #e8f3ec;
     --shop-amber: #795900;
     --shop-amber-2: #ffc641;
     --shop-amber-soft: #ffdfa0;
@@ -25,8 +25,8 @@
     --shop-error-soft: #ffdad6;
     --shop-radius: 18px;
     --shop-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --shop-shadow: 0 1px 2px rgba(0, 49, 24, 0.06), 0 8px 24px -12px rgba(0, 49, 24, 0.18);
-    --shop-shadow-hover: 0 2px 4px rgba(0, 49, 24, 0.06), 0 22px 40px -18px rgba(0, 49, 24, 0.32);
+    --shop-shadow: 0 1px 2px rgba(17, 102, 60, 0.06), 0 8px 24px -12px rgba(17, 102, 60, 0.18);
+    --shop-shadow-hover: 0 2px 4px rgba(17, 102, 60, 0.06), 0 22px 40px -18px rgba(17, 102, 60, 0.32);
     --font-shop-ui: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     /* Como en Stitch: titulares en sans-serif grueso con tracking cerrado. */
     --font-shop-display: "Outfit", "DM Sans", system-ui, sans-serif;
@@ -38,8 +38,8 @@
 
 html.dark .dachi-shop,
 html.dark .consumer-product-drawer {
-    --shop-primary: #8fd6a3;
-    --shop-primary-2: #3a7a55;
+    --shop-primary: #6fd39a;
+    --shop-primary-2: #1f8a52;
     --shop-primary-soft: #1e3b28;
     --shop-primary-tint: rgba(143, 214, 163, 0.08);
     --shop-amber: #f6be39;
@@ -88,7 +88,7 @@ html.dark .consumer-product-drawer {
     background-size: cover;
     color: #fff;
     isolation: isolate;
-    box-shadow: 0 28px 50px -32px rgba(0, 49, 24, 0.7);
+    box-shadow: 0 28px 50px -32px rgba(17, 102, 60, 0.7);
 }
 
 .shop-hero-content {
@@ -372,7 +372,7 @@ html.dark .consumer-product-drawer {
     border: 4px solid var(--shop-card);
     border-radius: 50%;
     background: var(--shop-primary-tint);
-    box-shadow: 0 0 0 1px var(--shop-line), 0 12px 26px -16px rgba(0, 49, 24, 0.45);
+    box-shadow: 0 0 0 1px var(--shop-line), 0 12px 26px -16px rgba(17, 102, 60, 0.45);
     transition: box-shadow 0.3s ease, transform 0.3s var(--shop-ease);
 }
 
@@ -385,7 +385,7 @@ html.dark .consumer-product-drawer {
 
 .shop-cat:hover .shop-cat-img {
     transform: translateY(-4px);
-    box-shadow: 0 0 0 2px var(--shop-primary-2), 0 18px 30px -16px rgba(0, 49, 24, 0.55);
+    box-shadow: 0 0 0 2px var(--shop-primary-2), 0 18px 30px -16px rgba(17, 102, 60, 0.55);
 }
 
 .shop-cat:hover .shop-cat-img img {
@@ -1130,7 +1130,7 @@ html.dark .shop-add {
 
 .shop-add:hover:not(:disabled) {
     background: var(--shop-primary-2);
-    box-shadow: 0 8px 18px -10px rgba(0, 49, 24, 0.6);
+    box-shadow: 0 8px 18px -10px rgba(17, 102, 60, 0.6);
 }
 
 .shop-add:hover:not(:disabled) .material-symbols-outlined {
@@ -1839,3 +1839,54 @@ html.dark .shop-add.deal-add {
         transform: none;
     }
 }
+
+/* ---- Detalle del producto: certificado, descripción y reseñas ---- */
+.consumer-cert { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1.5px dashed rgba(17, 102, 60, .35); }
+.consumer-cert div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.consumer-cert strong { font-size: .95rem; }
+.consumer-cert small { color: #5c675f; font-size: .8rem; }
+.consumer-cert-seal { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #e8f3ec; color: #7aa88c; }
+.consumer-cert-seal .material-symbols-outlined { font-size: 28px; font-variation-settings: "FILL" 1; }
+.consumer-cert-bar { display: block; height: 7px; margin-top: 6px; border-radius: 99px; background: #e3e8e4; overflow: hidden; }
+.consumer-cert-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #1b7f4d, #11663C); }
+.consumer-cert.is-verified { border: 1.5px solid #d9a21b; background: linear-gradient(135deg, #fff9e6, #fff); position: relative; overflow: hidden; }
+.consumer-cert.is-verified .consumer-cert-seal { background: radial-gradient(circle at 30% 30%, #ffe18a, #d9a21b); color: #5a3d00; box-shadow: 0 6px 14px -6px rgba(217, 162, 27, .9); }
+.consumer-cert.is-verified::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .7) 50%, transparent 65%); transform: translateX(-100%); animation: cert-brillo 3.5s ease-in-out infinite; pointer-events: none; }
+@keyframes cert-brillo { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .consumer-cert.is-verified::after { animation: none; } }
+
+.consumer-desc-text { font-size: 1.02rem; line-height: 1.7; color: #3d4a42; }
+.consumer-desc-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.consumer-desc-facts li { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #e8f3ec; color: #0d4f2e; font-weight: 700; font-size: .85rem; }
+.consumer-desc-facts .material-symbols-outlined { font-size: 18px; }
+.consumer-drawer-section h3 .material-symbols-outlined { vertical-align: -5px; margin-right: 4px; color: #11663C; }
+
+.consumer-rating-summary { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; margin-bottom: 18px; padding: 20px; border-radius: 20px; background: linear-gradient(135deg, #0d4f2e, #11663C); color: #fff; }
+.consumer-rating-summary:empty { display: none; }
+.consumer-rating-big { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-right: 22px; border-right: 1px solid rgba(255, 255, 255, .25); }
+.consumer-rating-big b { font: 800 4.2rem/1 'Outfit', 'DM Sans', sans-serif; letter-spacing: -.03em; }
+.consumer-rating-stars { font-size: 1.4rem; letter-spacing: 2px; color: #ffd15c; }
+.consumer-rating-stars i, .consumer-stars-txt i { font-style: normal; color: rgba(255, 255, 255, .3); }
+.consumer-rating-big small { color: rgba(255, 255, 255, .85); font-weight: 600; }
+.consumer-rating-bars { display: grid; gap: 6px; }
+.consumer-bar-row { display: grid; grid-template-columns: 34px 1fr 28px; gap: 10px; align-items: center; font-size: .85rem; font-weight: 700; }
+.consumer-bar { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.consumer-bar i { display: block; height: 100%; border-radius: 99px; background: #ffd15c; }
+@media (max-width: 520px) { .consumer-rating-summary { grid-template-columns: 1fr; } .consumer-rating-big { border-right: 0; padding-right: 0; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, .25); } }
+
+.consumer-review-card .consumer-avatar { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; margin-right: 8px; border-radius: 50%; background: #e8f3ec; color: #11663C; font-weight: 800; }
+.consumer-verified-buy { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; color: #11663C; font-size: .72rem; font-weight: 700; }
+.consumer-verified-buy .material-symbols-outlined { font-size: 15px; }
+.consumer-stars-txt { color: #d9a21b; letter-spacing: 1px; }
+.consumer-stars-txt i { color: #d5dad6; }
+.consumer-review-reply { margin-top: 10px; padding: 10px 14px; border-left: 4px solid #11663C; background: #f1f7f3; border-radius: 0 12px 12px 0; }
+.consumer-review-reply b { display: flex; align-items: center; gap: 5px; color: #11663C; font-size: .85rem; }
+.consumer-review-reply p { margin: 4px 0 0; }
+/* Nota grande también en la cabecera del producto */
+.consumer-drawer-badges span:nth-child(2) { padding: 6px 14px; font-size: 1.1rem; }
+.consumer-drawer-badges #consumerDrawerRating { font-size: 1.6rem; font-weight: 800; }
+.consumer-drawer-badges #consumerDrawerRating + small { font-size: .85rem; }
+
+/* Título y precio del detalle: mismo verde oscuro */
+html:not(.dark) .consumer-drawer-summary h2,
+html:not(.dark) .consumer-drawer-price { color: #0d4f2e; }

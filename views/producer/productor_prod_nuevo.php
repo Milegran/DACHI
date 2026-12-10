@@ -176,6 +176,7 @@ $pageTitle = 'Agregar un producto';
                                 <option>Litro</option>
                                 <option>Caja</option>
                             </select>
+                            <p id="prodUnidadAviso" class="hidden mt-1 text-sm text-amber-800">Para tomates, elige lb o Kg y escribe el precio por ese peso.</p>
                         </div>
                         <div class="space-y-stack-md">
                             <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Precio por <span id="precioPor">unidad</span> (B/.)</label>
@@ -183,10 +184,16 @@ $pageTitle = 'Agregar un producto';
                             <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1" id="precioEjemplo">Precio por unidad: B/. 1.50 por kg</p>
                         </div>
                         <div class="space-y-stack-md">
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="prodCosto">Tu costo por presentación (B/.) <span class="font-normal">(opcional)</span></label>
+                            <input type="number" name="costo_unitario" id="prodCosto" min="0" max="9999.99" step="0.01" inputmode="decimal" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" placeholder="Ej. cosecha y empaque" />
+                            <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1">Registra lo que te cuesta producir y empacar esta misma cantidad.</p>
+                        </div>
+                        <div class="space-y-stack-md">
                             <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">¿Cuánto tienes para vender?</label>
                             <input type="text" name="cantidad" id="prodCantidad" inputmode="decimal" autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="0" />
                         </div>
                     </div>
+                    <div id="precioSugerenciaNuevo" class="hidden rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm" aria-live="polite"></div>
 
                     <div id="promoDescuentoBlock" class="hidden border-t border-outline-variant mt-stack-md pt-stack-md space-y-stack-md">
                         <label class="block font-label-md text-label-md text-on-surface-variant">Promoción <span class="font-normal text-outline font-label-sm text-label-sm">(opcional)</span></label>
@@ -350,6 +357,25 @@ function fillProductName() {
         hidden.value = '';
         aviso.classList.add('hidden');
     }
+    actualizarUnidadesTomate(document.getElementById('prodUnidad'), nombreProductoNuevo(), document.getElementById('prodUnidadAviso'));
+    cargarSugerenciaPrecioNuevo();
+}
+
+function nombreProductoNuevo() {
+    return (document.getElementById('prodNombre')?.value || '').trim();
+}
+
+function actualizarUnidadesTomate(select, nombre, aviso) {
+    if (!select) return false;
+    const esTomate = /tomat/i.test(nombre || '');
+    Array.from(select.options).forEach(function (opcion) {
+        const permitida = !esTomate || opcion.value === '' || ['Kg', 'lb'].includes(opcion.value);
+        opcion.disabled = !permitida;
+        opcion.hidden = !permitida;
+    });
+    if (esTomate && !['Kg', 'lb'].includes(select.value)) select.value = '';
+    if (aviso) aviso.classList.toggle('hidden', !esTomate);
+    return esTomate;
 }
 
 function setStepState(i, state) {
@@ -422,7 +448,111 @@ function actualizarPrecioPorUnidad() {
     var esq = unidad ? unidad.charAt(0).toLowerCase() + unidad.slice(1) : 'unidad';
     document.getElementById('precioPor').textContent = esq;
     document.getElementById('precioEjemplo').textContent = 'Precio por unidad: B/. 1.50 por ' + esq;
+    cargarSugerenciaPrecioNuevo();
 }
+
+let solicitudSugerenciaPrecio = 0;
+let temporizadorSugerenciaPrecio;
+async function cargarSugerenciaPrecioNuevo() {
+    const caja = document.getElementById('precioSugerenciaNuevo');
+    const nombre = (document.getElementById('prodNombre')?.value || '').trim();
+    const unidad = document.getElementById('prodUnidad')?.value || '';
+    if (!caja) return;
+    if (!nombre || !unidad) {
+        caja.classList.add('hidden');
+        return;
+    }
+    const solicitud = ++solicitudSugerenciaPrecio;
+    caja.textContent = 'Buscando precios comparables de DACHI…';
+    caja.classList.remove('hidden');
+    const datos = new URLSearchParams({
+        accion: 'recomendar_precio',
+        nombre,
+        unidad_vendida: unidad,
+        id_producto_estandar: document.getElementById('idProductoEstandar')?.value || '',
+        costo_unitario: document.getElementById('prodCosto')?.value || '',
+        descuento: document.getElementById('prodDescuento')?.value || ''
+    });
+    try {
+        const respuesta = await fetch('productor.php?accion=nuevo_producto', { method: 'POST', body: datos });
+        const resultado = await respuesta.json();
+        if (solicitud !== solicitudSugerenciaPrecio) return;
+        if (resultado.status !== 'success') {
+            caja.textContent = resultado.message || 'No hay suficientes referencias para sugerir un precio.';
+            return;
+        }
+        pintarSugerenciaPrecio(caja, resultado, function () {
+            document.getElementById('prodPrecio').value = Number(resultado.precio_sugerido).toFixed(2);
+            updatePreview();
+            updateStepper();
+        });
+    } catch (error) {
+        if (solicitud === solicitudSugerenciaPrecio) caja.textContent = 'No pudimos consultar los precios comparables ahora.';
+    }
+}
+
+function programarSugerenciaPrecioNuevo() {
+    clearTimeout(temporizadorSugerenciaPrecio);
+    temporizadorSugerenciaPrecio = setTimeout(cargarSugerenciaPrecioNuevo, 350);
+}
+
+function pintarSugerenciaPrecio(caja, resultado, usarPrecio) {
+    caja.replaceChildren();
+    const detalle = document.createElement('p');
+    detalle.className = 'font-semibold text-on-surface';
+    if (resultado.tipo_referencia === 'mercado' && resultado.rango_referencia) {
+        detalle.textContent = 'Referencia de mercado: B/. ' + Number(resultado.rango_referencia[0]).toFixed(2) + '–' + Number(resultado.rango_referencia[1]).toFixed(2) +
+            ' por ' + resultado.unidad_referencia + '. ' + resultado.fuente_referencia;
+    } else {
+        detalle.textContent = 'Precio final mediano en DACHI: B/. ' + Number(resultado.mediana_referencia).toFixed(2) + ' por ' + resultado.unidad_referencia +
+            ' · ' + resultado.productores_comparables + ' productores comparables';
+    }
+    const sugerencia = document.createElement('p');
+    sugerencia.className = 'mt-1 text-on-surface-variant';
+    sugerencia.textContent = 'Precio publicado sugerido: B/. ' + Number(resultado.precio_sugerido).toFixed(2) + ' antes del descuento (el consumidor vería B/. ' + Number(resultado.precio_final_sugerido).toFixed(2) + '). ' + resultado.alerta;
+    caja.append(detalle, sugerencia);
+    if (resultado.precio_actual !== null) {
+        const actual = document.createElement('p');
+        actual.className = 'mt-1 text-on-surface-variant';
+        const diferencia = Number(resultado.diferencia_actual_porcentaje);
+        actual.textContent = 'Tu precio final actual: B/. ' + Number(resultado.precio_actual).toFixed(2) +
+            (diferencia > 0 ? ' (' + diferencia.toFixed(1) + ' % sobre la mediana).' : diferencia < 0 ? ' (' + Math.abs(diferencia).toFixed(1) + ' % bajo la mediana).' : ' (igual a la mediana).');
+        caja.appendChild(actual);
+    }
+    const reparto = document.createElement('p');
+    reparto.className = 'mt-1 text-on-surface-variant';
+    reparto.textContent = 'De ese precio final, DACHI recibiría B/. ' + Number(resultado.comision_sugerida).toFixed(2) +
+        ' y al productor le quedarían B/. ' + Number(resultado.neto_productor_sugerido).toFixed(2) + ' antes de sus costos.';
+    caja.appendChild(reparto);
+    if (!resultado.costo_registrado) {
+        const aviso = document.createElement('p');
+        aviso.className = 'mt-1 text-on-surface-variant';
+        aviso.textContent = 'La sugerencia no puede confirmar tu ganancia hasta registrar tu costo.';
+        caja.appendChild(aviso);
+    } else if (resultado.precio_minimo !== null) {
+        const margen = document.createElement('p');
+        margen.className = 'mt-1 text-on-surface-variant';
+        margen.textContent = 'Precio publicado mínimo antes del descuento para comisión y margen neto objetivo de 15 %: B/. ' + Number(resultado.precio_minimo).toFixed(2) + '.';
+        caja.appendChild(margen);
+        const ganancia = document.createElement('p');
+        ganancia.className = 'mt-1 text-on-surface-variant';
+        ganancia.textContent = 'Ganancia estimada del productor después de comisión y costo: B/. ' + Number(resultado.ganancia_estimada).toFixed(2) + ' por presentación.';
+        caja.appendChild(ganancia);
+    }
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'mt-3 rounded-lg bg-primary px-3 py-2 font-semibold text-white';
+    boton.textContent = 'Usar este precio';
+    boton.addEventListener('click', usarPrecio);
+    caja.appendChild(boton);
+}
+
+document.getElementById('prodCosto')?.addEventListener('input', programarSugerenciaPrecioNuevo);
+document.getElementById('prodNombre')?.addEventListener('input', function () {
+    actualizarUnidadesTomate(document.getElementById('prodUnidad'), nombreProductoNuevo(), document.getElementById('prodUnidadAviso'));
+    programarSugerenciaPrecioNuevo();
+});
+document.getElementById('prodDescuento')?.addEventListener('input', programarSugerenciaPrecioNuevo);
 
 function aplicarOpcionDescuento(con) {
     const btnSi = document.getElementById('btnDescuentoSi');

@@ -13,8 +13,8 @@ class PedidoRepository
     {
         $resultado = $this->conn->query(
             "SELECT id, nombre FROM metodos
-             WHERE nombre IN ('Efectivo contra entrega', 'Transferencia')
-             ORDER BY FIELD(nombre, 'Efectivo contra entrega', 'Transferencia')"
+             WHERE nombre IN ('Efectivo contra entrega', 'Yappy', 'Transferencia')
+             ORDER BY FIELD(nombre, 'Efectivo contra entrega', 'Yappy', 'Transferencia')"
         );
         return $resultado ? $resultado->fetch_all(MYSQLI_ASSOC) : [];
     }
@@ -23,7 +23,7 @@ class PedidoRepository
     {
         $stmt = $this->conn->prepare(
             "SELECT id, nombre FROM metodos
-             WHERE id = ? AND nombre IN ('Efectivo contra entrega', 'Transferencia')"
+             WHERE id = ? AND nombre IN ('Efectivo contra entrega', 'Yappy', 'Transferencia')"
         );
         $stmt->bind_param("i", $idMetodoPago);
         $stmt->execute();

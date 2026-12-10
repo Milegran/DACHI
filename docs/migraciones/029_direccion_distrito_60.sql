@@ -1,0 +1,1 @@
+ALTER TABLE direccion MODIFY distrito VARCHAR(60) NOT NULL;

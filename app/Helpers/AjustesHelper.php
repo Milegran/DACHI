@@ -12,7 +12,7 @@
  */
 class AjustesHelper
 {
-    private const VERSION = '20261211a';
+    private const VERSION = '20261212e';
 
     public static function render(string $base, string $logoutUrl): string
     {
