@@ -27,6 +27,11 @@ class PedidoService
         return ["status" => "success", "metodos" => $metodos];
     }
 
+    public function avisosDistancia(int $idUsuario, array $carrito): array
+    {
+        return $this->pedidos->evaluarDistancia($idUsuario, $carrito);
+    }
+
     public function confirmarCompra(int $idUsuario, int $idMetodoPago, array $carrito, array $datosPago = []): array
     {
         $error = $this->validator->validarCompra($idUsuario, $idMetodoPago, $carrito);

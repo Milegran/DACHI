@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../Helpers/DistanciaEntrega.php';
+
 class PedidoRepository
 {
     private mysqli $conn;
@@ -44,6 +46,54 @@ class PedidoRepository
         $stmt->close();
 
         return $direccion ?: null;
+    }
+
+    /**
+     * Minimo de compra por distancia para cada productor del carrito.
+     *
+     * @return list<array{productor:string,subtotal:float,minimo:float,nivel:?int,cumple:bool,etiqueta:string,dias:int}>
+     */
+    public function evaluarDistancia(int $idUsuario, array $carrito): array
+    {
+        if ($carrito === []) {
+            return [];
+        }
+        $destino = (string) (($this->obtenerDireccionUsuario($idUsuario)['provincia'] ?? ''));
+        $stmt = $this->conn->prepare(
+            "SELECT p.id_usuario, p.nom_productor, p.precio, p.descuento, u.finca_provincia
+             FROM productos p LEFT JOIN usuarios u ON u.id = p.id_usuario WHERE p.id = ?"
+        );
+        $grupos = [];
+        foreach ($carrito as $idProducto => $cantidad) {
+            $idProducto = (int) $idProducto;
+            $stmt->bind_param('i', $idProducto);
+            $stmt->execute();
+            $p = $stmt->get_result()->fetch_assoc();
+            if (!$p) {
+                continue;
+            }
+            $precio = round((float) $p['precio'] * (1 - max(0.0, min(100.0, (float) $p['descuento'])) / 100), 2);
+            $k = (int) $p['id_usuario'];
+            $grupos[$k]['productor'] = (string) $p['nom_productor'];
+            $grupos[$k]['provincia'] = (string) $p['finca_provincia'];
+            $grupos[$k]['subtotal'] = ($grupos[$k]['subtotal'] ?? 0.0) + $precio * (int) $cantidad;
+        }
+        $stmt->close();
+        $salida = [];
+        foreach ($grupos as $g) {
+            $nivel = DistanciaEntrega::nivel($g['provincia'], $destino);
+            $min = DistanciaEntrega::minimo($nivel);
+            $salida[] = [
+                'productor' => $g['productor'],
+                'subtotal' => round($g['subtotal'], 2),
+                'minimo' => $min,
+                'nivel' => $nivel,
+                'cumple' => $min <= 0 || round($g['subtotal'], 2) >= $min,
+                'etiqueta' => DistanciaEntrega::etiqueta($nivel),
+                'dias' => DistanciaEntrega::diasTransito($nivel),
+            ];
+        }
+        return $salida;
     }
 
     public function listarVentanasActivas(): array
@@ -188,7 +238,7 @@ class PedidoRepository
             ksort($carrito);
             $stmtProducto = $this->conn->prepare(
                 "SELECT p.id, p.nombre, p.precio, p.descuento, p.cantidad, p.estado, p.id_usuario,
-                        COALESCE(u.pedido_minimo, 0) AS pedido_minimo
+                        COALESCE(u.pedido_minimo, 0) AS pedido_minimo, u.finca_provincia, p.nom_productor
                  FROM productos p
                  LEFT JOIN usuarios u ON u.id = p.id_usuario
                  WHERE p.id = ? FOR UPDATE"
@@ -219,6 +269,8 @@ class PedidoRepository
                 if (!isset($porProductor[$idProductor])) {
                     $porProductor[$idProductor] = [
                         'minimo' => (float) ($producto['pedido_minimo'] ?? 0),
+                        'provincia' => (string) ($producto['finca_provincia'] ?? ''),
+                        'nombre' => (string) ($producto['nom_productor'] ?? 'el productor'),
                         'subtotal' => 0.0,
                         'items' => [],
                     ];
@@ -233,14 +285,24 @@ class PedidoRepository
             }
             $stmtProducto->close();
 
+            $direccionEntrega = $this->obtenerDireccionUsuario($idUsuario);
+            $provinciaDestino = (string) ($direccionEntrega['provincia'] ?? '');
+            foreach ($porProductor as $idProd => $prod) {
+                $nivel = DistanciaEntrega::nivel($prod['provincia'], $provinciaDestino);
+                $minDist = DistanciaEntrega::minimo($nivel);
+                if ($minDist > 0 && round($prod['subtotal'], 2) < $minDist) {
+                    throw new RuntimeException('Tu pedido a ' . $prod['nombre'] . ' es de ' . DistanciaEntrega::etiqueta($nivel) . ': el minimo de compra es B/.' . number_format($minDist, 2) . '. Agrega mas productos de este productor.');
+                }
+            }
+
             $ventanas = $this->calcularFechasVentana($this->listarVentanasActivas(), 2);
             $total = round($total, 2);
             $estado = 0;
             $pedidosCreados = [];
 
             $stmtPedido = $this->conn->prepare(
-                "INSERT INTO pedidos (id_consumer, fecha, total_compra, metodo_pago, estado, fecha_limite_entrega)
-                 VALUES (?, CURDATE(), ?, ?, ?, ?)"
+                "INSERT INTO pedidos (id_consumer, fecha, total_compra, metodo_pago, estado, fecha_limite_entrega, fecha_estimada_entrega)
+                 VALUES (?, CURDATE(), ?, ?, ?, ?, ?)"
             );
             $stmtDetalle = $this->conn->prepare(
                 "INSERT INTO info_pedidos (id_pedidos, id_productos, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?)"
@@ -254,14 +316,19 @@ class PedidoRepository
                 $diferido = $productor['minimo'] > 0 && $subtotalProductor < $productor['minimo'];
                 $indiceVentana = $diferido ? 1 : 0;
                 $fechaLimite = isset($ventanas[$indiceVentana]) ? $ventanas[$indiceVentana]['fecha_limite'] : null;
+                $nivelEntrega = DistanciaEntrega::nivel($productor['provincia'], $provinciaDestino);
+                $fechaEstimada = isset($ventanas[$indiceVentana])
+                    ? (new DateTimeImmutable($ventanas[$indiceVentana]['fecha_recogida']))->modify('+' . DistanciaEntrega::diasTransito($nivelEntrega) . ' days')->format('Y-m-d')
+                    : null;
 
                 $stmtPedido->bind_param(
-                    "iddis",
+                    "iddiss",
                     $idUsuario,
                     $subtotalProductor,
                     $idMetodoPago,
                     $estado,
-                    $fechaLimite
+                    $fechaLimite,
+                    $fechaEstimada
                 );
                 $stmtPedido->execute();
                 $idPedido = (int) $this->conn->insert_id;

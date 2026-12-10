@@ -103,6 +103,11 @@ class SistemaDachiFacade
         return $this->carritoService->obtenerResumen($carrito);
     }
 
+    public function avisosDistancia(int $idUsuario, array $carrito): array
+    {
+        return $this->pedidoService->avisosDistancia($idUsuario, $carrito);
+    }
+
     public function listarMetodosPago(): array
     {
         return $this->pedidoService->listarMetodosPago();

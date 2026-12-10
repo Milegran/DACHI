@@ -240,6 +240,7 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
                     </div>
                 </div>
 
+                <div class="hidden mt-4 text-sm" id="avisoDistancia" style="border-radius:14px;padding:12px 14px;background:#fff4e0;color:#7a4a00;"></div>
                 <p class="hidden mt-4 text-sm text-error" id="errorStock">Actualiza las cantidades: uno de los productos supera el stock disponible.</p>
                 <p class="hidden mt-4 text-sm rounded-lg p-3" id="mensajeCompra"></p>
 
@@ -402,7 +403,17 @@ $fontSizePx = $fontSizesPx[$fontSize] ?? $fontSizesPx['mediano'];
             document.getElementById('resumenUnidades').textContent = estadoCarrito.total_unidades || 0;
             document.getElementById('resumenTotal').textContent = dinero(estadoCarrito.total);
             document.getElementById('errorStock').classList.toggle('hidden', estadoCarrito.puede_comprar || items.length === 0);
-            document.getElementById('confirmarBtn').disabled = !ES_CONSUMIDOR || !estadoCarrito.puede_comprar;
+            const distancia = estadoCarrito.distancia || [];
+            const cumpleDist = estadoCarrito.cumple_distancia !== false;
+            const avisoDist = document.getElementById('avisoDistancia');
+            avisoDist.innerHTML = distancia.filter(d => d.nivel !== null && (d.minimo > 0 || d.dias > 0)).map(d => {
+                const llegada = d.dias > 0 ? ` Llega unos ${d.dias} dia${d.dias > 1 ? 's' : ''} despues de la recogida.` : '';
+                return d.cumple
+                    ? `<p>${escapar(d.productor)}: ${escapar(d.etiqueta)}.${llegada}</p>`
+                    : `<p><b>${escapar(d.productor)}</b> esta en ${escapar(d.etiqueta)}: el minimo de compra es <b>B/.${Number(d.minimo).toFixed(2)}</b> (llevas B/.${Number(d.subtotal).toFixed(2)}).</p>`;
+            }).join('');
+            avisoDist.classList.toggle('hidden', avisoDist.innerHTML === '');
+            document.getElementById('confirmarBtn').disabled = !ES_CONSUMIDOR || !estadoCarrito.puede_comprar || !cumpleDist;
 
             if (items.length === 0) {
                 lista.innerHTML = '';

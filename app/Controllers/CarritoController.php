@@ -73,6 +73,12 @@ class CarritoController
             }
         }
 
+        if ($isConsumer && ($response['items'] ?? []) !== []) {
+            $avisos = $this->system->avisosDistancia((int) ($user['id'] ?? 0), $response['carrito'] ?? $nextCart);
+            $response['distancia'] = $avisos;
+            $response['cumple_distancia'] = !in_array(false, array_column($avisos, 'cumple'), true);
+        }
+
         return ['response' => $response, 'cart' => $nextCart];
     }
 

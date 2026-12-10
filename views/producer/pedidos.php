@@ -171,6 +171,9 @@ $pageTitle = 'Mis pedidos';
                         <?php if ($limite): ?>
                             <p class="pd-pedido-fila"><span class="material-symbols-outlined" aria-hidden="true">event</span><span>Entregar a más tardar el <b style="color:var(--pd-tinta);"><?= pdFecha($limite) ?></b></span></p>
                         <?php endif; ?>
+                        <?php if (!empty($pedido['fecha_estimada_entrega']) && $paso >= 0 && $paso < 3): ?>
+                            <p class="pd-pedido-fila"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span><span>Le llega al cliente aprox. el <b style="color:var(--pd-tinta);"><?= pdFecha($pedido['fecha_estimada_entrega']) ?></b></span></p>
+                        <?php endif; ?>
                         <?php if ($avisoEntrega): ?>
                             <div class="pd-aviso <?= $avisoEntrega[0] ?>" style="margin:0;padding:12px 14px;">
                                 <span class="material-symbols-outlined" aria-hidden="true"><?= $avisoEntrega[1] ?></span>
