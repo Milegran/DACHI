@@ -20,260 +20,202 @@ $contexto = obtenerContextoProductor($conn, $usuarioActual);
 
 $conn->close();
 
-$pageTitle = 'Dashboard';
-$nombreProductor = ($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($contexto['usuario']['apellido'] ?? '');
+$pageTitle = 'Inicio';
+$nombreCorto = ucfirst(trim((string) ($contexto['usuario']['nombre'] ?? 'Productor')));
+
+$hora = (int) date('G');
+$saludo = $hora < 12 ? 'Buenos días' : ($hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+
+$pendientes = (int) ($contexto['pedidosPendientes'] ?? 0);
+$totalProductos = (int) ($contexto['totalProductos'] ?? 0);
+$stockBajo = (int) ($contexto['stockBajo'] ?? 0);
+$entregas = $contexto['entregasProximasDetalle'] ?? [];
+$porAprobar = $contexto['productosPorAprobar'] ?? [];
+$notifs = $contexto['notificaciones'] ?? [];
 ?>
 
 <?php require_once __DIR__ . '/producer_layout_start.php'; ?>
 
-<div class="mb-stack-lg">
-    <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Le damos la bienvenida <?= htmlspecialchars(ucfirst($contexto['usuario']['nombre'] ?? 'Productor'), ENT_QUOTES, 'UTF-8') ?></p>
-    <h2 class="font-headline-lg text-headline-lg text-primary"><?= htmlspecialchars($nombreProductor, ENT_QUOTES, 'UTF-8') ?></h2>
-</div>
+<header class="pd-head">
+    <div>
+        <p class="pd-head-kicker"><span class="material-symbols-outlined">wb_sunny</span><?= $saludo ?></p>
+        <h1>Hola, <?= pdEsc($nombreCorto) ?></h1>
+        <p>Aquí ves lo más importante de tu finca. Toca cualquier recuadro para empezar.</p>
+    </div>
+</header>
 
 <?php if (empty($contexto['finca_completa'])): ?>
-<div class="mb-6 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-outline-muted bg-surface-container p-5">
-    <span class="material-symbols-outlined text-3xl text-tertiary">agriculture</span>
-    <div class="flex-1">
-        <p class="font-semibold text-on-surface">Completa la ubicación de tu finca</p>
-        <p class="text-body-sm text-secondary">Indica la provincia, distrito y corregimiento donde produces para coordinar la logística de tus pedidos.</p>
+    <div class="pd-aviso pd-aviso-azul">
+        <span class="material-symbols-outlined">location_on</span>
+        <div class="pd-aviso-txt">
+            <strong>Falta la ubicación de tu finca</strong>
+            <p>Dinos en qué provincia, distrito y corregimiento produces. Así podemos recoger y entregar tus pedidos.</p>
+        </div>
+        <button type="button" class="pd-btn pd-btn-primario" onclick="openProfileModal()"><span class="material-symbols-outlined">edit_location_alt</span>Completar ahora</button>
     </div>
-    <a class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white hover:bg-primary-dark transition-all" href="#" onclick="openProfileModal(); return false;">
-        Completar ubicación
-        <span class="material-symbols-outlined text-lg">arrow_forward</span>
-    </a>
-</div>
 <?php endif; ?>
 
-<?php if ((int) $contexto['totalProductos'] === 0): ?>
-<div class="mb-6 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-outline-muted bg-surface-container p-5">
-    <span class="material-symbols-outlined text-3xl text-tertiary">inventory_2</span>
-    <div class="flex-1">
-        <p class="font-semibold text-on-surface">Agrega tu primer producto para completar tu registro</p>
-        <p class="text-body-sm text-secondary">Para empezar a vender en DACHI necesitas publicar al menos un producto. Puedes hacerlo cuando quieras desde la sección Mis Productos.</p>
+<?php if ($totalProductos === 0): ?>
+    <div class="pd-aviso pd-aviso-verde">
+        <span class="material-symbols-outlined">storefront</span>
+        <div class="pd-aviso-txt">
+            <strong>Publica tu primer producto</strong>
+            <p>Para empezar a vender necesitas al menos un producto. Te guiamos paso a paso, toma solo unos minutos.</p>
+        </div>
+        <a class="pd-btn pd-btn-primario" href="productor.php?accion=nuevo_producto"><span class="material-symbols-outlined">add</span>Agregar producto</a>
     </div>
-    <a class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-white hover:bg-primary-dark transition-all" href="productor.php?accion=nuevo_producto">
-        Agregar producto
-        <span class="material-symbols-outlined text-lg">arrow_forward</span>
-    </a>
-</div>
 <?php endif; ?>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-gutter mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #11663C;">
-        <div class="w-10 h-10 rounded-2xl bg-success-badge-bg flex items-center justify-center text-primary mb-4">
-            <span class="material-symbols-outlined font-bold">inventory_2</span>
+<?php if (!empty($entregas)): ?>
+    <div class="pd-aviso pd-aviso-ambar">
+        <span class="material-symbols-outlined">local_shipping</span>
+        <div class="pd-aviso-txt">
+            <strong>Tienes <?= count($entregas) ?> entrega<?= count($entregas) !== 1 ? 's' : '' ?> en los próximos días</strong>
+            <?php foreach (array_slice($entregas, 0, 3) as $entrega): ?>
+                <?php
+                $dias = (int) $entrega['dias_restantes'];
+                $cuando = $dias <= 0 ? 'hoy' : ($dias === 1 ? 'mañana' : 'en ' . $dias . ' días');
+                ?>
+                <p>Pedido #<?= (int) $entrega['id_pedido'] ?> (<?= pdEsc(implode(', ', $entrega['productos'])) ?>): entregar <b><?= $cuando ?></b>.</p>
+            <?php endforeach; ?>
         </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Productos</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-primary mt-1"><?= (int) $contexto['totalProductos'] ?></h2>
+        <a class="pd-btn pd-btn-claro" href="pedidos.php"><span class="material-symbols-outlined">visibility</span>Ver pedidos</a>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #b45309;">
-        <div class="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-700 mb-4">
-            <span class="material-symbols-outlined font-bold">priority_high</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Stock bajo</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-amber-700 mt-1"><?= (int) $contexto['stockBajo'] ?></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #5f2f00;">
-        <div class="w-10 h-10 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-700 mb-4">
-            <span class="material-symbols-outlined font-bold">pending_actions</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pedidos pendientes</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-tertiary mt-1"><?= (int) $contexto['pedidosPendientes'] ?></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #7a8893;">
-        <div class="w-10 h-10 rounded-2xl bg-surface-container flex items-center justify-center text-muted mb-4">
-            <span class="material-symbols-outlined font-bold">payments</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Valor inventario</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-muted mt-1">$<?= number_format($contexto['valorInventario'], 2, ',', '.') ?></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #2f5c2f;">
-        <div class="w-10 h-10 rounded-2xl bg-green-50 flex items-center justify-center text-green-700 mb-4">
-            <span class="material-symbols-outlined font-bold">schedule</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Entregas próximas</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-on-surface mt-1"><?= (int) $contexto['entregasProximas'] ?></h2>
-    </div>
-</div>
+<?php endif; ?>
 
-<?php if (!empty($contexto['entregasProximasDetalle'])): ?>
-<div class="mb-stack-lg">
-    <div class="bg-amber-50 border border-amber-300 rounded-[24px] p-5 flex items-start gap-4">
-        <div class="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-800 shrink-0">
-            <span class="material-symbols-outlined font-bold">local_shipping</span>
+<h2 class="pd-sec-title">¿Qué quieres hacer hoy?</h2>
+<section class="pd-acciones">
+    <a class="pd-accion pd-accion-dest" href="productor.php?accion=nuevo_producto">
+        <span class="pd-accion-ico"><span class="material-symbols-outlined">add_circle</span></span>
+        <strong>Agregar un producto</strong>
+        <span class="pd-accion-txt">Pon a la venta algo nuevo de tu cosecha.</span>
+        <span class="pd-accion-go">Empezar <span class="material-symbols-outlined">arrow_forward</span></span>
+    </a>
+    <a class="pd-accion" href="pedidos.php" style="--acc:#b26b00;">
+        <?php if ($pendientes > 0): ?><span class="pd-accion-num" title="Pedidos por atender"><?= $pendientes ?></span><?php endif; ?>
+        <span class="pd-accion-ico"><span class="material-symbols-outlined">shopping_bag</span></span>
+        <strong>Ver mis pedidos</strong>
+        <span class="pd-accion-txt"><?= $pendientes > 0 ? 'Tienes ' . $pendientes . ' pedido' . ($pendientes !== 1 ? 's' : '') . ' por preparar.' : 'No tienes pedidos pendientes.' ?></span>
+        <span class="pd-accion-go">Abrir <span class="material-symbols-outlined">arrow_forward</span></span>
+    </a>
+    <a class="pd-accion" href="productor.php?accion=productos" style="--acc:#1f5f99;">
+        <span class="pd-accion-ico"><span class="material-symbols-outlined">inventory_2</span></span>
+        <strong>Mis productos</strong>
+        <span class="pd-accion-txt">Cambia precios, cantidades o fotos.</span>
+        <span class="pd-accion-go">Abrir <span class="material-symbols-outlined">arrow_forward</span></span>
+    </a>
+    <a class="pd-accion" href="pagos.php" style="--acc:#11663C;">
+        <span class="pd-accion-ico"><span class="material-symbols-outlined">account_balance_wallet</span></span>
+        <strong>Mi dinero</strong>
+        <span class="pd-accion-txt">Mira cuánto has vendido y lo que te van a pagar.</span>
+        <span class="pd-accion-go">Abrir <span class="material-symbols-outlined">arrow_forward</span></span>
+    </a>
+</section>
+
+<h2 class="pd-sec-title">Tu finca en números</h2>
+<section class="pd-cifras">
+    <div class="pd-cifra" style="--c:#11663C;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined">payments</span></span>
+        <div><b><?= pdDinero($contexto['ventasTotales'] ?? 0) ?></b><small>Vendido en total</small></div>
+    </div>
+    <div class="pd-cifra" style="--c:#1f5f99;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined">inventory_2</span></span>
+        <div><b><?= $totalProductos ?></b><small>Productos publicados</small></div>
+    </div>
+    <div class="pd-cifra" style="--c:<?= $stockBajo > 0 ? '#b26b00' : '#11663C' ?>;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined"><?= $stockBajo > 0 ? 'warning' : 'check_circle' ?></span></span>
+        <div><b><?= $stockBajo ?></b><small><?= $stockBajo > 0 ? 'Productos casi agotados' : 'Nada por agotarse' ?></small></div>
+    </div>
+    <div class="pd-cifra" style="--c:#e3a008;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined">star</span></span>
+        <div><b><?= number_format((float) ($contexto['promedioResenas'] ?? 0), 1) ?> / 5</b><small><?= (int) ($contexto['totalResenas'] ?? 0) ?> opiniones de clientes</small></div>
+    </div>
+</section>
+
+<div class="pd-grid-2" style="margin-top:28px;">
+    <section class="pd-card">
+        <div class="pd-card-head">
+            <h2><span class="material-symbols-outlined">receipt_long</span>Últimos pedidos</h2>
+            <a href="pedidos.php">Ver todos <span class="material-symbols-outlined">chevron_right</span></a>
         </div>
-        <div class="min-w-0">
-            <p class="font-label-bold text-label-bold text-amber-900">Entregas que vencen en los próximos 5 días</p>
-            <div class="mt-stack-md space-y-stack-md">
-                <?php foreach ($contexto['entregasProximasDetalle'] as $entrega): ?>
-                    <?php
-                    $dias = (int) $entrega['dias_restantes'];
-                    $textoDias = $dias === 0
-                        ? 'Vence hoy'
-                        : ($dias === 1 ? 'Vence mañana' : 'Vence en ' . $dias . ' días');
-                    ?>
-                    <div class="flex items-center justify-between gap-3 flex-wrap">
-                        <span class="font-label-md text-label-md text-amber-900">Pedido #<?= (int) $entrega['id_pedido'] ?> — <?= htmlspecialchars(implode(', ', $entrega['productos']), ENT_QUOTES, 'UTF-8') ?></span>
-                        <span class="font-label-bold text-label-bold <?= $dias <= 1 ? 'text-amber-900' : 'text-amber-700' ?>"><?= $textoDias ?></span>
-                    </div>
-                <?php endforeach; ?>
+        <?php if (empty($contexto['pedidosRecientes'])): ?>
+            <div class="pd-vacio">
+                <span class="material-symbols-outlined">shopping_bag</span>
+                <strong>Todavía no hay pedidos</strong>
+                <p>Cuando un cliente compre tus productos, lo verás aquí.</p>
             </div>
-        </div>
-    </div>
-</div>
-<?php endif; ?>
-
-<?php $pendientesAprobar = $contexto['productosPorAprobar'] ?? []; ?>
-<?php $notifsTablero = $contexto['notificaciones'] ?? []; ?>
-<?php if (!empty($pendientesAprobar) || !empty($notifsTablero)): ?>
-<div class="grid gap-stack-lg xl:grid-cols-2 mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted overflow-hidden">
-        <div class="p-6 flex items-center justify-between border-b border-outline-muted">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface">Productos por aprobar</h3>
-            <span class="estado-badge estado-pendiente"><?= count($pendientesAprobar) ?> pendiente<?= count($pendientesAprobar) !== 1 ? 's' : '' ?></span>
-        </div>
-        <?php if (empty($pendientesAprobar)): ?>
-            <p class="text-body-sm text-secondary p-6 flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">task_alt</span> No tienes productos pendientes de aprobación.</p>
         <?php else: ?>
-            <ul class="divide-y divide-outline-muted">
-                <?php foreach ($pendientesAprobar as $pAprobar): ?>
-                    <?php
-                    $diasRest = (int) $pAprobar['dias_restantes'];
-                    $textoRest = $diasRest < 0
-                        ? 'Se aprobará hoy'
-                        : ($diasRest === 0
-                            ? 'Último día de revisión'
-                            : 'El admin tiene ' . $diasRest . ' día' . ($diasRest !== 1 ? 's' : '') . ' para aprobarlo');
-                    $claseRest = $diasRest <= 1 ? 'estado-rechazado' : 'estado-pendiente';
-                    ?>
-                    <li class="px-6 py-stack-md flex items-center justify-between gap-3 flex-wrap">
-                        <div class="min-w-0">
-                            <p class="font-label-bold text-label-bold text-on-surface truncate"><?= htmlspecialchars($pAprobar['nombre'], ENT_QUOTES, 'UTF-8') ?></p>
-                            <p class="text-label-sm text-secondary mt-0.5">B/. <?= number_format($pAprobar['precio'], 2, ',', '.') ?> · Sin publicar hasta aprobar</p>
-                        </div>
-                        <div class="flex items-center gap-3 flex-none">
-                            <span class="estado-badge <?= $claseRest ?>"><?= $textoRest ?></span>
-                            <a href="productor.php?accion=productos" class="p-2 rounded-full hover:bg-surface-container-low text-primary transition-all" title="Ver mis productos"><span class="material-symbols-outlined text-[18px]">chevron_right</span></a>
-                        </div>
+            <?php
+            // Una fila por pedido (la consulta trae una por producto).
+            $recientes = [];
+            foreach ($contexto['pedidosRecientes'] as $pr) {
+                $idp = (int) $pr['id'];
+                if (!isset($recientes[$idp])) {
+                    $recientes[$idp] = $pr + ['productos_txt' => []];
+                }
+                $recientes[$idp]['productos_txt'][] = (string) ($pr['producto_nombre'] ?? 'Producto');
+            }
+            ?>
+            <ul class="pd-lista">
+                <?php foreach ($recientes as $pedido): ?>
+                    <li>
+                        <span class="pd-lista-ico"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span></span>
+                        <span class="pd-lista-txt">
+                            <b>Pedido #<?= (int) $pedido['id'] ?> · <?= pdEsc(implode(', ', array_unique($pedido['productos_txt']))) ?></b>
+                            <small>Cliente: <?= pdEsc(trim(($pedido['comprador_nombre'] ?? '') . ' ' . ($pedido['comprador_apellido'] ?? ''))) ?></small>
+                        </span>
                     </li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
-    </div>
+    </section>
 
-    <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted overflow-hidden">
-        <div class="p-6 flex items-center justify-between border-b border-outline-muted">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface">Notificaciones</h3>
-            <a href="#" class="text-label-sm text-primary font-semibold hover:text-primary-dark" onclick="document.getElementById('notificationMenu')?.classList.add('open'); cargarNotificaciones(); return false;">Ver todas</a>
+    <section class="pd-card">
+        <div class="pd-card-head">
+            <h2><span class="material-symbols-outlined">notifications</span>Avisos recientes</h2>
+            <a href="#" onclick="toggleNotifications(); return false;">Ver todos <span class="material-symbols-outlined">chevron_right</span></a>
         </div>
-        <?php if (empty($notifsTablero)): ?>
-            <p class="text-body-sm text-secondary p-6 flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">notifications_off</span> Sin notificaciones.</p>
+        <?php if (empty($notifs) && empty($porAprobar)): ?>
+            <div class="pd-vacio">
+                <span class="material-symbols-outlined">task_alt</span>
+                <strong>Todo al día</strong>
+                <p>No tienes avisos nuevos.</p>
+            </div>
         <?php else: ?>
-            <ul class="divide-y divide-outline-muted">
-                <?php foreach (array_slice($notifsTablero, 0, 5) as $notif): ?>
+            <ul class="pd-lista">
+                <?php foreach ($porAprobar as $pa): ?>
+                    <?php $d = (int) $pa['dias_restantes']; ?>
+                    <li>
+                        <span class="pd-lista-ico" style="background:var(--pd-ambar-suave);color:var(--pd-ambar);"><span class="material-symbols-outlined">hourglass_top</span></span>
+                        <span class="pd-lista-txt">
+                            <b><?= pdEsc($pa['nombre']) ?> está en revisión</b>
+                            <small><?= $d <= 0 ? 'Se publicará hoy.' : 'Se publicará en máximo ' . $d . ' día' . ($d !== 1 ? 's' : '') . '.' ?></small>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+                <?php foreach (array_slice($notifs, 0, 5) as $notif): ?>
                     <?php
-                    $iconoNotif = $notif['tipo'] === 'producto_aprobado' ? 'check_circle' : ($notif['tipo'] === 'producto_rechazado' ? 'cancel' : ($notif['tipo'] === 'producto_autoaprobado' ? 'auto_awesome' : 'schedule'));
-                    $claseIcono = $notif['tipo'] === 'producto_aprobado' ? 'text-green-700 bg-green-50' : ($notif['tipo'] === 'producto_rechazado' ? 'text-error bg-error-container' : 'text-amber-700 bg-amber-50');
-                    $destinoNotif = htmlspecialchars($notif['destino'] ?? '', ENT_QUOTES, 'UTF-8');
+                    $tipo = (string) ($notif['tipo'] ?? '');
+                    [$ico, $col, $bg] = match ($tipo) {
+                        'producto_aprobado', 'producto_autoaprobado' => ['check_circle', 'var(--pd-verde)', 'var(--pd-verde-suave)'],
+                        'producto_rechazado' => ['cancel', 'var(--pd-rojo)', 'var(--pd-rojo-suave)'],
+                        'pedido_nuevo' => ['shopping_bag', 'var(--pd-azul)', 'var(--pd-azul-suave)'],
+                        default => ['notifications', 'var(--pd-ambar)', 'var(--pd-ambar-suave)'],
+                    };
                     ?>
-                    <li class="px-6 py-stack-md <?= (int) $notif['leida'] ? '' : 'notif-unread' ?>">
-                        <button type="button" class="w-full text-left flex items-start gap-3" onclick="leerNotificacion(<?= (int) $notif['id'] ?>, '<?= $destinoNotif ?>')">
-                            <span class="w-9 h-9 rounded-full flex items-center justify-center flex-none <?= $claseIcono ?>"><span class="material-symbols-outlined text-[18px]"><?= $iconoNotif ?></span></span>
-                            <span class="min-w-0 flex-1">
-                                <span class="block font-label-bold text-label-bold text-on-surface"><?= htmlspecialchars($notif['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
-                                <span class="block text-body-sm text-secondary mt-0.5"><?= htmlspecialchars($notif['mensaje'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+                    <li class="<?= (int) $notif['leida'] ? '' : 'notif-unread' ?>">
+                        <button type="button" class="pd-lista-btn" onclick="leerNotificacion(<?= (int) $notif['id'] ?>, '<?= pdEsc($notif['destino'] ?? '') ?>')">
+                            <span class="pd-lista-ico" style="background:<?= $bg ?>;color:<?= $col ?>;"><span class="material-symbols-outlined"><?= $ico ?></span></span>
+                            <span class="pd-lista-txt">
+                                <b><?= pdEsc($notif['titulo'] ?? '') ?></b>
+                                <small><?= pdEsc($notif['mensaje'] ?? '') ?></small>
                             </span>
                         </button>
                     </li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
-    </div>
-</div>
-<?php endif; ?>
-
-<div class="grid gap-stack-lg xl:grid-cols-[2fr_1fr]">
-    <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted overflow-hidden">
-        <div class="p-6 flex items-center justify-between border-b border-outline-muted">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface">Productos recientes</h3>
-            <a href="productor.php?accion=productos" class="text-label-sm text-primary font-semibold hover:text-primary-dark">Ver todos</a>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left">
-                <thead class="bg-surface-container-low/50">
-                    <tr>
-                        <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Producto</th>
-                        <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Precio</th>
-                        <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Stock</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-outline-muted">
-                    <?php if (empty($contexto['productos'])): ?>
-                        <tr><td colspan="3" class="px-6 py-8 text-center text-secondary">No hay productos registrados para esta cuenta.</td></tr>
-                    <?php else: ?>
-                        <?php foreach (array_slice($contexto['productos'], 0, 5) as $producto): ?>
-                            <tr class="hover:bg-surface transition-colors">
-                                <td class="px-6 py-stack-md">
-                                    <div class="flex items-center gap-3">
-                                        <?php if (!empty($producto['imagen'])): ?>
-                                            <img src="<?= htmlspecialchars($producto['imagen'], ENT_QUOTES, 'UTF-8') ?>" class="w-10 h-10 rounded-xl object-cover border border-outline-variant/30 flex-none" alt="" />
-                                        <?php else: ?>
-                                            <div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-muted flex-none">
-                                                <span class="material-symbols-outlined text-[18px]">image</span>
-                                            </div>
-                                        <?php endif; ?>
-                                        <div>
-                                            <p class="font-label-bold text-label-bold text-on-surface"><?= htmlspecialchars($producto['nombre'] ?? 'Producto', ENT_QUOTES, 'UTF-8') ?></p>
-                                            <p class="text-label-sm text-secondary"><?= htmlspecialchars($producto['nom_productor'] ?? $contexto['usuario']['nombre'], ENT_QUOTES, 'UTF-8') ?></p>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-stack-md font-label-bold text-label-bold text-on-surface">$<?= number_format((float) ($producto['precio'] ?? 0), 2, ',', '.') ?></td>
-                                <td class="px-6 py-stack-md text-secondary"><?= (int) ($producto['cantidad'] ?? 0) ?> <?= htmlspecialchars($producto['unidad_vendida'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="space-y-stack-lg">
-        <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted p-6">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface mb-4">Actividad</h3>
-            <ul class="space-y-3">
-                <li class="flex items-center gap-3 rounded-xl bg-surface-container px-4 py-3">
-                    <span class="material-symbols-outlined text-primary">payments</span>
-                    <span class="text-body-sm text-secondary">Ventas registradas: <span class="font-semibold text-on-surface">$<?= number_format($contexto['ventasTotales'], 2, ',', '.') ?></span></span>
-                </li>
-                <li class="flex items-center gap-3 rounded-xl bg-surface-container px-4 py-3">
-                    <span class="material-symbols-outlined text-primary">star</span>
-                    <span class="text-body-sm text-secondary">Reseñas promedio: <span class="font-semibold text-on-surface"><?= number_format($contexto['promedioResenas'], 1, ',', '.') ?> / 5</span></span>
-                </li>
-                <li class="flex items-center gap-3 rounded-xl bg-surface-container px-4 py-3">
-                    <span class="material-symbols-outlined text-primary">reviews</span>
-                    <span class="text-body-sm text-secondary">Total reseñas: <span class="font-semibold text-on-surface"><?= (int) $contexto['totalResenas'] ?></span></span>
-                </li>
-            </ul>
-        </div>
-
-        <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted p-6">
-            <h3 class="font-headline-sm text-headline-sm text-on-surface mb-4">Pedidos recientes</h3>
-            <?php if (empty($contexto['pedidosRecientes'])): ?>
-                <p class="text-body-sm text-secondary">No hay pedidos recientes para esta cuenta.</p>
-            <?php else: ?>
-                <ul class="space-y-3">
-                    <?php foreach ($contexto['pedidosRecientes'] as $pedido): ?>
-                        <li class="rounded-xl border border-outline-muted p-3">
-                            <p class="font-label-bold text-label-bold text-on-surface">#<?= (int) $pedido['id'] ?> · <?= htmlspecialchars($pedido['producto_nombre'] ?? 'Producto', ENT_QUOTES, 'UTF-8') ?></p>
-                            <p class="text-body-sm text-secondary">Cliente: <?= htmlspecialchars(($pedido['comprador_nombre'] ?? '') . ' ' . ($pedido['comprador_apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-        </div>
-    </div>
+    </section>
 </div>
 
 <?php require_once __DIR__ . '/producer_layout_end.php'; ?>

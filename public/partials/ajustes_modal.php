@@ -6,6 +6,12 @@
  * La logica vive en js/dachi-ajustes.js y el estilo en css/dachi-ajustes.css.
  */
 $esConsumidorAjustes = $rolActual === 'consumidor';
+// Rutas configurables: panel.php las usa por defecto; admin/productor pasan las suyas (AjustesHelper).
+$bAj = $ajustesBase ?? '';
+$endpointAj = $ajustesEndpoint ?? 'panel.php';
+$seguridadAj = $ajustesSeguridad ?? 'public/seguridad.php';
+$logoutAj = $ajustesLogout ?? '';
+$etiquetaRolAj = ['admin' => 'Administrador', 'productor' => 'Productor', 'logistico' => 'Logístico', 'consumidor' => 'Consumidor'][$rolActual] ?? ucfirst($rolActual);
 $fmtFecha = static function (?string $fecha): string {
     if (!$fecha) {
         return '';
@@ -18,6 +24,9 @@ $miembroDesde = $fmtFecha($cuentaInfo['registro'] ?? null);
 $passCambiada = $fmtFecha($cuentaInfo['pass_cambiada'] ?? null);
 $ctxAjustes = [
     'rol' => $rolActual,
+    'endpoint' => $endpointAj,
+    'seguridad' => $seguridadAj,
+    'logout' => $logoutAj,
     'mfa' => (bool) ($cuentaInfo['mfa'] ?? false),
     'ajustes' => [
         'fontSize' => $ajustes['fontSize'] ?? 'mediano',
@@ -68,7 +77,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                         <div>
                             <p class="cfg-profile-name" id="cfgProfileName"><?= $e(trim(($usuarioActual['nombre'] ?? '') . ' ' . ($usuarioActual['apellido'] ?? ''))) ?></p>
                             <p class="cfg-profile-meta">
-                                <span class="cfg-chip"><?= $e(ucfirst($rolActual)) ?></span>
+                                <span class="cfg-chip"><?= $e($etiquetaRolAj) ?></span>
                                 <?php if ($miembroDesde): ?><span>Miembro desde el <?= $e($miembroDesde) ?></span><?php endif; ?>
                             </p>
                         </div>
@@ -78,7 +87,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <form class="cfg-card" id="cfgPerfilForm" novalidate>
                         <div class="cfg-card-head">
                             <h3>Datos personales</h3>
-                            <p>As&iacute; te ver&aacute;n los productores y repartidores en tus pedidos.</p>
+                            <p><?= $esConsumidorAjustes ? 'As&iacute; te ver&aacute;n los productores y repartidores en tus pedidos.' : 'As&iacute; apareces en DACHI.' ?></p>
                         </div>
                         <div class="cfg-grid-2">
                             <label class="cfg-field"><span>Nombre</span><input autocomplete="given-name" id="cfgNombre" maxlength="60" required type="text" value="<?= $e($usuarioActual['nombre'] ?? '') ?>" /></label>
@@ -93,12 +102,12 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     </form>
 
                     <?php if ($esConsumidorAjustes): ?>
-                        <a class="cfg-row" href="public/seguimiento.php">
+                        <a class="cfg-row" href="<?= $e($bAj) ?>public/seguimiento.php">
                             <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">location_on</span>
                             <span class="cfg-row-text"><strong>Direcci&oacute;n de entrega</strong><small>D&oacute;nde recibes tus pedidos del campo.</small></span>
                             <span class="cfg-row-go material-symbols-outlined" aria-hidden="true">chevron_right</span>
                         </a>
-                        <a class="cfg-row" href="public/seguimiento.php">
+                        <a class="cfg-row" href="<?= $e($bAj) ?>public/seguimiento.php">
                             <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">package_2</span>
                             <span class="cfg-row-text"><strong>Mis pedidos</strong><small>Estado, historial y seguimiento de entregas.</small></span>
                             <span class="cfg-row-go material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -220,7 +229,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <div class="cfg-card">
                         <div class="cfg-card-head">
                             <h3>Tama&ntilde;o del texto</h3>
-                            <p>Se aplica en toda la tienda.</p>
+                            <p><?= $esConsumidorAjustes ? 'Se aplica en toda la tienda.' : 'Se aplica en todo el panel.' ?></p>
                         </div>
                         <div class="cfg-segment" role="radiogroup" aria-label="Tama&ntilde;o del texto">
                             <label><input name="cfgFont" type="radio" value="pequeno" /><span><b style="font-size:14px">Aa</b>Peque&ntilde;o</span></label>
@@ -272,7 +281,7 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                 <input class="cfg-switch" id="cfgCartAutoOpen" type="checkbox" />
                             </label>
                         </div>
-                        <a class="cfg-row" href="public/carrito.php">
+                        <a class="cfg-row" href="<?= $e($bAj) ?>public/carrito.php">
                             <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">shopping_cart</span>
                             <span class="cfg-row-text"><strong>Ir al carrito</strong><small>Revisa cantidades y el m&eacute;todo de pago.</small></span>
                             <span class="cfg-row-go material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -289,12 +298,12 @@ $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                             <p>Tus datos sensibles se guardan cifrados y solo los usamos para gestionar tus compras y entregas. Nunca guardamos el n&uacute;mero completo de tu tarjeta.</p>
                         </div>
                     </div>
-                    <a class="cfg-row" href="public/privacidad.php">
+                    <a class="cfg-row" href="<?= $e($bAj) ?>public/privacidad.php">
                         <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">privacy_tip</span>
                         <span class="cfg-row-text"><strong>Pol&iacute;tica de privacidad</strong><small>Qu&eacute; datos recopilamos y c&oacute;mo los protegemos.</small></span>
                         <span class="cfg-row-go material-symbols-outlined" aria-hidden="true">chevron_right</span>
                     </a>
-                    <a class="cfg-row" href="public/terminos.php">
+                    <a class="cfg-row" href="<?= $e($bAj) ?>public/terminos.php">
                         <span class="cfg-row-icon material-symbols-outlined" aria-hidden="true">gavel</span>
                         <span class="cfg-row-text"><strong>T&eacute;rminos y condiciones</strong><small>Reglas de compra, entregas y devoluciones.</small></span>
                         <span class="cfg-row-go material-symbols-outlined" aria-hidden="true">chevron_right</span>

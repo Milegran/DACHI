@@ -80,8 +80,16 @@ class FotoPerfilHelper
      * Etiquetas para el <head>/<body>: CSS, configuracion y script.
      * $base es la ruta relativa a la raiz ('', '../', '../../').
      */
+    private static bool $headEmitido = false;
+
+    public static function yaEmitido(): bool
+    {
+        return self::$headEmitido;
+    }
+
     public static function head(int $idUsuario, string $base = ''): string
     {
+        self::$headEmitido = true;
         $ruta = self::ruta($idUsuario);
         $cfg = json_encode([
             'base' => $base,

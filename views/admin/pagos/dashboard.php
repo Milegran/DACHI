@@ -1,79 +1,69 @@
-<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-stack-lg">
+<?php
+$fm = static fn ($n): string => 'B/.' . number_format((float) $n, 2);
+$tipoRep = $tipo_reporte ?? 'mensual';
+$totalProc = (float) ($resumen['total_procesado'] ?? 0);
+$comGen = (float) ($resumen['comision_generada'] ?? 0);
+$tasa = $totalProc > 0 ? round($comGen * 100 / $totalProc, 1) : 0;
+$kpisPago = [
+    ['Ventas hoy', $fm($resumen['ventas_hoy'] ?? 0), 'Cobros recibidos hoy', 'today', '#11663C'],
+    ['Ventas del mes', $fm($resumen['ventas_mes'] ?? 0), 'Cobros recibidos este mes', 'calendar_month', '#0d9488'],
+    ['Total procesado', $fm($totalProc), 'Acumulado de pagos recibidos', 'account_balance_wallet', '#0288d1'],
+    ['Comisión generada', $fm($comGen), $tasa . ' % del total procesado', 'percent', '#7b1fa2'],
+    ['Pend. productores', $fm($resumen['pendiente_productores'] ?? 0), 'Por transferir a productores', 'agriculture', '#e6a700'],
+    ['Pend. logística', $fm($resumen['pendiente_logistica'] ?? 0), 'Por pagar a repartidores', 'local_shipping', '#f97316'],
+];
+?>
+<header class="rp-header">
     <div>
-        <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Finanzas</p>
-        <h2 class="font-headline-lg text-headline-lg text-primary">Pagos y Comisiones</h2>
-        <p class="text-body-sm text-secondary mt-1 max-w-2xl">Control financiero completo de pagos, comisiones y distribución del marketplace DACHI.</p>
+        <p class="rp-eyebrow">Finanzas</p>
+        <h2 class="rp-title">Pagos y comisiones</h2>
+        <p class="rp-sub">Control de cobros, comisiones y distribución de fondos del marketplace DACHI.</p>
     </div>
-    <div class="flex items-center gap-2 flex-none">
-        <span class="text-xs text-secondary bg-surface-container-low px-3 py-1.5 rounded-full">B/.1.00 = USD 1.00</span>
-        <select class="text-xs bg-surface-container-low border-0 rounded-full px-3 py-1.5 outline-none font-semibold" id="reporteTipo" onchange="cambiarTipoReporte(this.value)">
-            <option value="mensual" <?= ($tipo_reporte ?? 'mensual') === 'mensual' ? 'selected' : '' ?>>Mensual</option>
-            <option value="semanal" <?= ($tipo_reporte ?? '') === 'semanal' ? 'selected' : '' ?>>Semanal</option>
-            <option value="diario" <?= ($tipo_reporte ?? '') === 'diario' ? 'selected' : '' ?>>Diario</option>
-        </select>
+    <div class="rp-header-tools">
+        <span class="rp-chip"><span class="material-symbols-outlined">currency_exchange</span>B/.1.00 = USD 1.00</span>
+        <label class="rp-select-wrap">
+            <span class="material-symbols-outlined">date_range</span>
+            <select class="rp-select" id="reporteTipo" onchange="cambiarTipoReporte(this.value)">
+                <option value="mensual" <?= $tipoRep === 'mensual' ? 'selected' : '' ?>>Mensual</option>
+                <option value="semanal" <?= $tipoRep === 'semanal' ? 'selected' : '' ?>>Semanal</option>
+                <option value="diario" <?= $tipoRep === 'diario' ? 'selected' : '' ?>>Diario</option>
+            </select>
+        </label>
     </div>
-</div>
+</header>
 
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow border-l-[3px] border-primary">
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Ventas Hoy</p>
-        <p class="font-headline-md text-headline-md font-bold text-primary mt-1">B/.<?= number_format($resumen['ventas_hoy'], 2) ?></p>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow border-l-[3px] border-primary-fixed-dim">
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Ventas del Mes</p>
-        <p class="font-headline-md text-headline-md font-bold text-primary mt-1">B/.<?= number_format($resumen['ventas_mes'], 2) ?></p>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow border-l-[3px] border-blue-600">
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Total Procesado</p>
-        <p class="font-headline-md text-headline-md font-bold text-blue-700 mt-1">B/.<?= number_format($resumen['total_procesado'], 2) ?></p>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow border-l-[3px] border-purple-500">
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Comisión Generada</p>
-        <p class="font-headline-md text-headline-md font-bold text-purple-700 mt-1">B/.<?= number_format($resumen['comision_generada'], 2) ?></p>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow border-l-[3px] border-amber-500">
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pend. Productores</p>
-        <p class="font-headline-md text-headline-md font-bold text-amber-600 mt-1">B/.<?= number_format($resumen['pendiente_productores'], 2) ?></p>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow border-l-[3px] border-amber-500">
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pend. Logística</p>
-        <p class="font-headline-md text-headline-md font-bold text-amber-600 mt-1">B/.<?= number_format($resumen['pendiente_logistica'], 2) ?></p>
-    </div>
-</div>
+<section class="rp-kpis rp-kpis-6" aria-label="Indicadores financieros">
+    <?php foreach ($kpisPago as [$etq, $val, $det, $ico, $col]): ?>
+        <article class="rp-kpi" style="--kpi: <?= $col ?>;">
+            <div class="rp-kpi-top">
+                <span class="rp-kpi-icon"><span class="material-symbols-outlined"><?= $ico ?></span></span>
+                <span class="rp-kpi-label"><?= htmlspecialchars($etq, ENT_QUOTES, 'UTF-8') ?></span>
+            </div>
+            <p class="rp-kpi-value"><?= htmlspecialchars($val, ENT_QUOTES, 'UTF-8') ?></p>
+            <p class="rp-kpi-detail"><?= htmlspecialchars($det, ENT_QUOTES, 'UTF-8') ?></p>
+        </article>
+    <?php endforeach; ?>
+</section>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow border border-outline-muted">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="font-headline-sm text-headline-sm text-primary">Ingresos</h3>
-            <span class="text-xs text-secondary">30 días</span>
-        </div>
-        <div class="relative" style="max-height:260px">
-            <canvas id="ingresosBarChart"></canvas>
-        </div>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow border border-outline-muted">
-        <h3 class="font-headline-sm text-headline-sm text-primary mb-4">Distribución de Fondos</h3>
-        <div class="relative" style="max-height:260px">
-            <canvas id="distribucionDonutChart"></canvas>
-        </div>
-    </div>
+<div class="rp-grid rp-grid-2 mt-6">
+    <article class="rp-card">
+        <header class="rp-card-head"><div><h4>Ingresos</h4><p>Cobros recibidos, últimos 30 días</p></div></header>
+        <div class="rp-chart rp-h260"><canvas id="ingresosBarChart"></canvas></div>
+    </article>
+    <article class="rp-card">
+        <header class="rp-card-head"><div><h4>Distribución de fondos</h4><p>Cómo se reparte lo cobrado</p></div></header>
+        <div class="rp-donut"><div class="rp-chart rp-h180"><canvas id="distribucionDonutChart"></canvas></div><ul class="rp-legend" id="legDistribucion"></ul></div>
+    </article>
+    <article class="rp-card">
+        <header class="rp-card-head"><div><h4>Pagos vs pendientes</h4><p>Lo pagado y lo que falta por pagar</p></div></header>
+        <div class="rp-chart rp-h180"><canvas id="pagosVsPendientesChart"></canvas></div>
+    </article>
+    <article class="rp-card">
+        <header class="rp-card-head"><div><h4>Métodos de pago</h4><p>Preferencia de los consumidores</p></div></header>
+        <div class="rp-donut"><div class="rp-chart rp-h180"><canvas id="metodosDonutChart"></canvas></div><ul class="rp-legend" id="legMetodos"></ul></div>
+    </article>
 </div>
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow border border-outline-muted">
-        <h3 class="font-headline-sm text-headline-sm text-primary mb-4">Pagos vs Pendientes</h3>
-        <div class="relative" style="max-height:240px">
-            <canvas id="pagosVsPendientesChart"></canvas>
-        </div>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow border border-outline-muted">
-        <h3 class="font-headline-sm text-headline-sm text-primary mb-4">Métodos de Pago</h3>
-        <div class="relative" style="max-height:240px">
-            <canvas id="metodosDonutChart"></canvas>
-        </div>
-    </div>
-</div>
-
+<div class="rp-tablas">
 <div class="bg-surface-lowest rounded-[24px] botanical-shadow border border-outline-muted mb-stack-lg overflow-hidden">
     <div class="px-6 py-5 border-b border-outline-muted flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -140,7 +130,7 @@
                                     <?= htmlspecialchars($p['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </td>
-                            <td class="px-6 py-4 text-xs text-secondary"><?= htmlspecialchars($p['fecha_pago'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="px-6 py-4 text-xs text-secondary"><?= !empty($p["fecha_pago"]) ? htmlspecialchars(date("d/m/Y", strtotime($p["fecha_pago"])), ENT_QUOTES, "UTF-8") : "-" ?></td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -194,7 +184,7 @@
                                         <?= htmlspecialchars($t['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-xs text-secondary"><?= htmlspecialchars($t['fecha'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="px-4 py-3 text-xs text-secondary"><?= !empty($t['fecha']) ? htmlspecialchars(date('d/m/Y', strtotime($t['fecha'])), ENT_QUOTES, 'UTF-8') : '-' ?></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -247,7 +237,7 @@
                                         <?= htmlspecialchars($pl['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-xs text-secondary"><?= htmlspecialchars($pl['fecha'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="px-4 py-3 text-xs text-secondary"><?= !empty($pl['fecha']) ? htmlspecialchars(date('d/m/Y', strtotime($pl['fecha'])), ENT_QUOTES, 'UTF-8') : '-' ?></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -302,13 +292,15 @@
                                     <?= htmlspecialchars($h['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-xs text-secondary"><?= htmlspecialchars($h['fecha'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="px-4 py-3 text-xs text-secondary"><?= !empty($h['fecha']) ? htmlspecialchars(date('d/m/Y', strtotime($h['fecha'])), ENT_QUOTES, 'UTF-8') : '-' ?></td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </tbody>
         </table>
     </div>
+</div>
+
 </div>
 
 <script>
@@ -328,110 +320,77 @@ var tendenciaLabels = <?= json_encode(array_map(function($d) { return $d['dia'] 
 var tendenciaData = <?= json_encode(array_map(function($d) { return (float)($d['total'] ?? 0); }, $tendencia)) ?>;
 
 document.addEventListener('DOMContentLoaded', function () {
-    var ingresosCtx = document.getElementById('ingresosBarChart');
-    if (ingresosCtx && tendenciaLabels.length > 0) {
-        new Chart(ingresosCtx, {
-            type: 'bar',
-            data: {
-                labels: tendenciaLabels,
-                datasets: [{
-                    label: 'Ingresos',
-                    data: tendenciaData,
-                    backgroundColor: '#11663C',
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    x: { grid: { display: false }, ticks: { font: { size: 10, family: 'Plus Jakarta Sans' } } },
-                    y: { grid: { color: 'rgba(113,121,118,0.1)' }, ticks: { font: { size: 10, family: 'Plus Jakarta Sans' }, callback: function(v) { return 'B/.' + v; } } }
-                }
-            }
-        });
-    }
+    if (typeof Chart === 'undefined') return;
+    var FONT = "'DM Sans', system-ui, sans-serif";
+    var dark = document.documentElement.classList.contains('dark');
+    var GRID = dark ? 'rgba(255,255,255,0.07)' : 'rgba(17,40,30,0.07)';
+    var TEXT = dark ? '#a5aea7' : '#6b766f';
+    Chart.defaults.font.family = FONT;
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = TEXT;
+    var tt = Chart.defaults.plugins.tooltip;
+    tt.backgroundColor = '#12231b'; tt.padding = 10; tt.cornerRadius = 10; tt.boxPadding = 4; tt.usePointStyle = true;
+    tt.titleFont = { family: FONT, weight: '700', size: 12 }; tt.bodyFont = { family: FONT, size: 12 };
+    var money = function (v) { return 'B/.' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var base = function (extra) { return Object.assign({ responsive: true, maintainAspectRatio: false }, extra); };
+    var legendBottom = { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 16 } };
 
-    var distribucionCtx = document.getElementById('distribucionDonutChart');
-    if (distribucionCtx) {
-        var dist = <?= json_encode($distribucion) ?>;
-        new Chart(distribucionCtx, {
+    function donut(canvasId, legendId, labels, data, colors) {
+        var el = document.getElementById(canvasId);
+        var total = data.reduce(function (a, b) { return a + b; }, 0);
+        if (!el || total <= 0) return;
+        new Chart(el, {
             type: 'doughnut',
-            data: {
-                labels: ['Productores', 'Logística', 'Comisión DACHI'],
-                datasets: [{
-                    data: [dist.productos - dist.comision, dist.logistica, dist.comision],
-                    backgroundColor: ['#2e7d32', '#0288d1', '#7b1fa2'],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11 } } }
-                },
-                cutout: '60%'
-            }
+            data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth: 3, borderColor: dark ? '#18211c' : '#fff', hoverOffset: 4 }] },
+            options: base({ cutout: '68%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + (legendId === 'legMetodos' ? c.parsed : money(c.parsed)); } } } } })
         });
+        var ul = document.getElementById(legendId);
+        if (ul) {
+            ul.innerHTML = labels.map(function (l, i) {
+                var pct = Math.round(data[i] * 100 / total);
+                var val = legendId === 'legMetodos' ? data[i] : money(data[i]);
+                return '<li><span class="dot" style="background:' + colors[i % colors.length] + '"></span><span class="nm">' + l + '</span><strong>' + val + '</strong><em>' + pct + '%</em></li>';
+            }).join('');
+        }
     }
 
-    var pvpCtx = document.getElementById('pagosVsPendientesChart');
-    if (pvpCtx) {
-        var pvp = <?= json_encode($pagos_vs_pendientes) ?>;
-        new Chart(pvpCtx, {
-            type: 'bar',
-            data: {
-                labels: ['Productores', 'Logística'],
-                datasets: [
-                    { label: 'Pagado', data: [pvp.productores_pagado, pvp.logistica_pagado], backgroundColor: '#2e7d32', borderRadius: 4 },
-                    { label: 'Pendiente', data: [pvp.productores_pendiente, pvp.logistica_pendiente], backgroundColor: '#e6a700', borderRadius: 4 }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                indexAxis: 'y',
-                scales: {
-                    x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10, family: 'Plus Jakarta Sans' }, callback: function(v) { return 'B/.' + v; } } },
-                    y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11, family: 'Plus Jakarta Sans' } } }
-                },
-                plugins: {
-                    legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11 } } }
-                }
-            }
-        });
+    // Ingresos (30 días)
+    var c1 = document.getElementById('ingresosBarChart');
+    if (c1 && tendenciaLabels.length > 0) {
+        new Chart(c1, { type: 'bar', data: { labels: tendenciaLabels, datasets: [{ label: 'Ingresos', data: tendenciaData, backgroundColor: '#11663C', borderRadius: 6, borderSkipped: false, maxBarThickness: 28 }] },
+            options: base({ scales: { x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } }, y: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { padding: 8, callback: function (v) { return 'B/.' + v; } } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + money(c.parsed.y); } } } } }) });
     }
 
-    var metodosCtx = document.getElementById('metodosDonutChart');
-    if (metodosCtx) {
-        var metodos = <?= json_encode($metodos_data) ?>;
-        var metColors = ['#11663C', '#0288d1', '#e6a700', '#7b1fa2', '#f97316', '#0d9488'];
-        new Chart(metodosCtx, {
-            type: 'doughnut',
-            data: {
-                labels: metodos.map(function(m) { return m.metodo; }),
-                datasets: [{
-                    data: metodos.map(function(m) { return parseInt(m.cantidad); }),
-                    backgroundColor: metColors.slice(0, metodos.length),
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11 } } }
-                },
-                cutout: '60%'
-            }
-        });
+    // Distribución de fondos
+    var dist = <?= json_encode($distribucion) ?>;
+    donut('distribucionDonutChart', 'legDistribucion', ['Productores', 'Logística', 'Comisión DACHI'],
+        [Math.max(0, dist.productos - dist.comision), dist.logistica, dist.comision], ['#2e7d32', '#0288d1', '#7b1fa2']);
+
+    // Pagos vs pendientes
+    var pvp = <?= json_encode($pagos_vs_pendientes) ?>;
+    var c3 = document.getElementById('pagosVsPendientesChart');
+    if (c3 && (pvp.productores_pagado + pvp.logistica_pagado + pvp.productores_pendiente + pvp.logistica_pendiente) > 0) {
+        new Chart(c3, { type: 'bar', data: { labels: ['Productores', 'Logística'], datasets: [
+            { label: 'Pagado', data: [pvp.productores_pagado, pvp.logistica_pagado], backgroundColor: '#2e7d32', borderRadius: 6, borderSkipped: false, maxBarThickness: 26 },
+            { label: 'Pendiente', data: [pvp.productores_pendiente, pvp.logistica_pendiente], backgroundColor: '#e6a700', borderRadius: 6, borderSkipped: false, maxBarThickness: 26 }
+        ] }, options: base({ indexAxis: 'y', scales: { x: { stacked: true, grid: { color: GRID }, border: { display: false }, ticks: { callback: function (v) { return 'B/.' + v; } } }, y: { stacked: true, grid: { display: false }, border: { display: false } } }, plugins: { legend: legendBottom, tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + money(c.parsed.x); } } } } }) });
     }
+
+    // Métodos de pago
+    var metodos = <?= json_encode($metodos_data) ?>;
+    donut('metodosDonutChart', 'legMetodos', metodos.map(function (m) { return m.metodo; }),
+        metodos.map(function (m) { return parseInt(m.cantidad); }), ['#11663C', '#0288d1', '#e6a700', '#7b1fa2', '#f97316', '#0d9488']);
+
+    // Gráficos sin datos
+    document.querySelectorAll('.rp-chart canvas').forEach(function (cv) {
+        if (Chart.getChart(cv)) return;
+        var card = cv.closest('.rp-donut');
+        var holder = cv.parentElement;
+        holder.classList.add('is-empty');
+        holder.innerHTML = '<div class="rp-nodata"><span class="material-symbols-outlined">insights</span><strong>Sin datos todavía</strong><small>Se mostrarán cuando haya movimientos registrados.</small></div>';
+        if (card) { var lg = card.querySelector('.rp-legend'); if (lg) lg.remove(); }
+    });
 });
-
 function cambiarTipoReporte(tipo) {
     var params = new URLSearchParams(window.location.search);
     params.set('accion', 'pagos_reportes');
@@ -471,7 +430,7 @@ function filtrarPagos() {
                 html += '<td class="px-6 py-4 font-semibold text-primary">B/.' + parseFloat(p.total_pagado).toFixed(2) + '</td>';
                 html += '<td class="px-6 py-4 text-secondary text-sm">' + (p.metodo_pago_nombre || '-') + '</td>';
                 html += '<td class="px-6 py-4"><span class="estado-badge ' + estadoClass + '">' + (p.estado || '') + '</span></td>';
-                html += '<td class="px-6 py-4 text-xs text-secondary">' + (p.fecha_pago || '-') + '</td>';
+                html += '<td class="px-6 py-4 text-xs text-secondary">' + (p.fecha_pago ? p.fecha_pago.substr(0, 10).split('-').reverse().join('/') : '-') + '</td>';
                 html += '</tr>';
             });
             tbody.innerHTML = html;

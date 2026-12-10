@@ -1116,3 +1116,12 @@ html.dachi-reduce-motion *::after {
         min-width: 0;
     }
 }
+
+/* Scroll en el contenido: el diálogo tiene alto fijo y solo el cuerpo se desplaza */
+.cfg-dialog { grid-template-rows: minmax(0, 1fr); max-height: calc(100vh - 48px); }
+.cfg-main { min-height: 0; overflow: hidden; }
+.cfg-main-head { flex: none; }
+.cfg-body { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+@media (max-width: 760px) {
+    .cfg-dialog { grid-template-rows: auto minmax(0, 1fr); }
+}

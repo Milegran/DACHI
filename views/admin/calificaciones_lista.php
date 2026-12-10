@@ -31,67 +31,30 @@ $ESTADOS_REPORTE = ['pendiente' => 'Pendiente', 'investigando' => 'Investigando'
 $ESTADOS_REPORTE_CLASS = ['pendiente' => 'estado-pendiente', 'investigando' => 'estado-pendiente', 'resuelto' => 'estado-aprobado', 'cerrado' => 'estado-inactivo'];
 ?>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid <?= $kpiColor('promedio_global') ?>;">
-        <div class="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-4">
-            <span class="material-symbols-outlined font-bold"><?= $kpiIcon('promedio_global') ?></span>
+<?php
+$nombreKpi = function ($k) use ($kpis) {
+    $p = $kpis[$k] ?? null;
+    return $p ? trim(($p['nombre'] ?? '') . ' ' . ($p['apellido'] ?? '')) : '';
+};
+$tarjetasKpi = [
+    ['promedio_global',     'Promedio global',   number_format((float)($kpis['promedio_global'] ?? 0), 2), false],
+    ['mejor_agricultor',    'Mejor agricultor',  $nombreKpi('mejor_agricultor'), true],
+    ['mejor_logistico',     'Mejor logístico',   $nombreKpi('mejor_logistico'), true],
+    ['consumidor_activo',   'Consumidor activo', $nombreKpi('consumidor_activo'), true],
+    ['total_reportes',      'Reportados',        (string)(int)($kpis['total_reportes'] ?? 0), false],
+    ['reportes_pendientes', 'Pendientes',        (string)(int)($kpis['reportes_pendientes'] ?? 0), false],
+];
+?>
+<div class="kpi-grid mb-stack-lg">
+    <?php foreach ($tarjetasKpi as [$clave, $etiqueta, $valor, $esNombre]): $vacio = $esNombre && $valor === ''; ?>
+    <div class="kpi-card" style="--kpi: <?= $kpiColor($clave) ?>;">
+        <div class="kpi-icon"><span class="material-symbols-outlined"><?= $kpiIcon($clave) ?></span></div>
+        <div>
+            <p class="kpi-label"><?= $etiqueta ?></p>
+            <p class="kpi-value<?= $vacio ? ' is-empty' : '' ?>" title="<?= htmlspecialchars($valor, ENT_QUOTES, 'UTF-8') ?>"><?= $vacio ? 'Sin datos' : htmlspecialchars($valor, ENT_QUOTES, 'UTF-8') ?><?php if ($clave === 'promedio_global'): ?> <small>/ 5</small><?php endif; ?></p>
         </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Promedio Global</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-primary mt-1"><?= number_format((float)($kpis['promedio_global'] ?? 0), 2) ?></h2>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid <?= $kpiColor('mejor_agricultor') ?>;">
-        <div class="w-10 h-10 rounded-2xl bg-green-50 flex items-center justify-center text-green-700 mb-4">
-            <span class="material-symbols-outlined font-bold"><?= $kpiIcon('mejor_agricultor') ?></span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Mejor Agricultor</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-green-700 mt-1 leading-tight">
-            <?php if ($kpis['mejor_agricultor']): ?>
-                <?= htmlspecialchars(trim(($kpis['mejor_agricultor']['nombre'] ?? '') . ' ' . ($kpis['mejor_agricultor']['apellido'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
-            <?php else: ?>
-                —
-            <?php endif; ?>
-        </h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid <?= $kpiColor('mejor_logistico') ?>;">
-        <div class="w-10 h-10 rounded-2xl bg-sky-50 flex items-center justify-center text-sky-700 mb-4">
-            <span class="material-symbols-outlined font-bold"><?= $kpiIcon('mejor_logistico') ?></span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Mejor Logístico</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-sky-700 mt-1 leading-tight">
-            <?php if ($kpis['mejor_logistico']): ?>
-                <?= htmlspecialchars(trim(($kpis['mejor_logistico']['nombre'] ?? '') . ' ' . ($kpis['mejor_logistico']['apellido'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
-            <?php else: ?>
-                —
-            <?php endif; ?>
-        </h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid <?= $kpiColor('consumidor_activo') ?>;">
-        <div class="w-10 h-10 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-700 mb-4">
-            <span class="material-symbols-outlined font-bold"><?= $kpiIcon('consumidor_activo') ?></span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Consumidor Activo</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-purple-700 mt-1 leading-tight">
-            <?php if ($kpis['consumidor_activo']): ?>
-                <?= htmlspecialchars(trim(($kpis['consumidor_activo']['nombre'] ?? '') . ' ' . ($kpis['consumidor_activo']['apellido'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
-            <?php else: ?>
-                —
-            <?php endif; ?>
-        </h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid <?= $kpiColor('total_reportes') ?>;">
-        <div class="w-10 h-10 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-700 mb-4">
-            <span class="material-symbols-outlined font-bold"><?= $kpiIcon('total_reportes') ?></span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Reportados</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-orange-700 mt-1"><?= (int)($kpis['total_reportes'] ?? 0) ?></h2>
-    </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid <?= $kpiColor('reportes_pendientes') ?>;">
-        <div class="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600 mb-4">
-            <span class="material-symbols-outlined font-bold"><?= $kpiIcon('reportes_pendientes') ?></span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pendientes</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-amber-600 mt-1"><?= (int)($kpis['reportes_pendientes'] ?? 0) ?></h2>
-    </div>
+    <?php endforeach; ?>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-5 gap-gutter mb-stack-lg">
@@ -383,147 +346,118 @@ $ESTADOS_REPORTE_CLASS = ['pendiente' => 'estado-pendiente', 'investigando' => '
     </div>
 <?php endif; ?>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter mt-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow" style="border-top:3px solid #d32f2f;">
-        <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-[#d32f2f]">gavel</span>
-            <h3 class="font-headline-sm text-headline-sm text-[#d32f2f]">Casos en investigación</h3>
-        </div>
+<?php
+$nombreCompleto = static fn (array $f): string => trim(($f['nombre'] ?? '') . ' ' . ($f['apellido'] ?? ''));
+$tiempoCaso = static function (int $horas): string {
+    return $horas < 24 ? $horas . ' h' : floor($horas / 24) . ' d ' . ($horas % 24) . ' h';
+};
+?>
+<div class="rep-grid mt-stack-lg">
+    <!-- Casos en investigación -->
+    <section class="rep-card" style="--accent:#d32f2f;">
+        <header class="rep-head">
+            <span class="rep-icon"><span class="material-symbols-outlined">gavel</span></span>
+            <div class="rep-title">
+                <h3>Casos en investigación</h3>
+                <p>Reportes que requieren una decisión</p>
+            </div>
+            <?php if (count($casos) > 0): ?><span class="rep-count"><?= count($casos) ?></span><?php endif; ?>
+        </header>
         <?php if (count($casos) === 0): ?>
-            <div class="text-center py-8">
-                <span class="material-symbols-outlined text-[40px] text-outline/30">check_circle</span>
-                <p class="text-sm text-secondary mt-2">No hay casos pendientes</p>
+            <div class="rep-empty">
+                <span class="material-symbols-outlined">task_alt</span>
+                <strong>Todo al día</strong>
+                <small>No hay casos pendientes.</small>
             </div>
         <?php else: ?>
-            <table class="w-full text-left">
-                <thead>
-                    <tr class="font-label-sm text-label-sm text-outline uppercase tracking-wider">
-                        <th class="pb-2">Usuario</th>
-                        <th class="pb-2 text-right">Prioridad</th>
-                        <th class="pb-2 text-right">Estado</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-outline-muted">
-                    <?php foreach ($casos as $caso): ?>
-                        <tr>
-                            <td class="py-2.5">
-                                <p class="font-label-bold text-label-bold text-on-surface">
-                                    <?= htmlspecialchars(trim(($caso['reportado_nombre'] ?? '') . ' ' . ($caso['reportado_apellido'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
-                                </p>
-                                <p class="text-body-sm text-secondary line-clamp-1"><?= htmlspecialchars($caso['motivo'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
-                            </td>
-                            <td class="py-2.5 text-right">
-                                <span class="estado-badge <?= $caso['prioridad'] === 'alta' ? 'estado-rechazado' : ($caso['prioridad'] === 'media' ? 'estado-pendiente' : 'estado-inactivo') ?>">
-                                    <?= ucfirst($caso['prioridad'] ?? 'media') ?>
-                                </span>
-                            </td>
-                            <td class="py-2.5 text-right">
-                                <span class="text-xs text-outline">
-                                    <?php $horas = (int)($caso['horas_transcurridas'] ?? 0); ?>
-                                    <?php if ($horas < 24): ?><?= $horas ?>h<?php else: ?><?= floor($horas / 24) ?>d <?= $horas % 24 ?>h<?php endif; ?>
-                                </span>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            <ul class="rep-list">
+                <?php foreach ($casos as $caso): $prio = $caso['prioridad'] ?? 'media'; ?>
+                    <li class="rep-item">
+                        <span class="rep-dot is-<?= htmlspecialchars($prio, ENT_QUOTES, 'UTF-8') ?>" title="Prioridad <?= htmlspecialchars($prio, ENT_QUOTES, 'UTF-8') ?>"></span>
+                        <div class="rep-main">
+                            <p class="rep-name"><?= htmlspecialchars($nombreCompleto(['nombre' => $caso['reportado_nombre'] ?? '', 'apellido' => $caso['reportado_apellido'] ?? '']), ENT_QUOTES, 'UTF-8') ?></p>
+                            <p class="rep-meta"><?= htmlspecialchars($caso['motivo'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+                        </div>
+                        <div class="rep-side">
+                            <span class="estado-badge <?= $prio === 'alta' ? 'estado-rechazado' : ($prio === 'media' ? 'estado-pendiente' : 'estado-inactivo') ?>"><?= ucfirst($prio) ?></span>
+                            <span class="rep-time"><span class="material-symbols-outlined">schedule</span><?= $tiempoCaso((int)($caso['horas_transcurridas'] ?? 0)) ?></span>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
         <?php endif; ?>
-    </div>
+    </section>
 
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow" style="border-top:3px solid #e65100;">
-        <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-[#e65100]">sentiment_very_dissatisfied</span>
-            <h3 class="font-headline-sm text-headline-sm text-[#e65100]">Peor reputación</h3>
-        </div>
+    <!-- Peor reputación -->
+    <section class="rep-card" style="--accent:#e65100;">
+        <header class="rep-head">
+            <span class="rep-icon"><span class="material-symbols-outlined">sentiment_dissatisfied</span></span>
+            <div class="rep-title">
+                <h3>Peor reputación</h3>
+                <p>Agricultores con menor promedio</p>
+            </div>
+        </header>
         <?php if (count($peorReputacion) === 0): ?>
-            <div class="text-center py-8">
-                <span class="material-symbols-outlined text-[40px] text-outline/30">sentiment_satisfied</span>
-                <p class="text-sm text-secondary mt-2">Todo en orden</p>
+            <div class="rep-empty">
+                <span class="material-symbols-outlined">sentiment_satisfied</span>
+                <strong>Todo en orden</strong>
+                <small>Nadie con mala reputación por ahora.</small>
             </div>
         <?php else: ?>
-            <table class="w-full text-left">
-                <thead>
-                    <tr class="font-label-sm text-label-sm text-outline uppercase tracking-wider">
-                        <th class="pb-2">#</th>
-                        <th class="pb-2">Agricultor</th>
-                        <th class="pb-2 text-right">Prom.</th>
-                        <th class="pb-2 text-right">Estado</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-outline-muted">
-                    <?php foreach ($peorReputacion as $i => $usr): ?>
-                        <tr>
-                            <td class="py-2.5 w-8">
-                                <span class="w-6 h-6 rounded-full bg-[#e65100]/10 text-[#e65100] flex items-center justify-center text-xs font-bold"><?= $i + 1 ?></span>
-                            </td>
-                            <td class="py-2.5">
-                                <p class="font-label-bold text-label-bold text-on-surface truncate">
-                                    <?= htmlspecialchars(trim(($usr['nombre'] ?? '') . ' ' . ($usr['apellido'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
-                                </p>
-                                <span class="text-xs text-secondary"><?= (int)($usr['total_reportes'] ?? 0) ?> reportes</span>
-                            </td>
-                            <td class="py-2.5 text-right font-bold text-[#e6a700]">★ <?= number_format((float)($usr['promedio'] ?? 0), 1) ?></td>
-                            <td class="py-2.5 text-right">
-                                <?php $estadoCuenta = $usr['estado_cuenta'] ?? 'activo'; ?>
-                                <span class="estado-badge <?= $estadoCuenta === 'inactivo' ? 'estado-inactivo' : 'estado-aprobado' ?>">
-                                    <?= ucfirst($estadoCuenta) ?>
-                                </span>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            <ol class="rep-list">
+                <?php foreach ($peorReputacion as $i => $usr): $estadoCuenta = $usr['estado_cuenta'] ?? 'activo'; $nRep = (int)($usr['total_reportes'] ?? 0); ?>
+                    <li class="rep-item">
+                        <span class="rep-rank"><?= $i + 1 ?></span>
+                        <div class="rep-main">
+                            <p class="rep-name"><?= htmlspecialchars($nombreCompleto($usr), ENT_QUOTES, 'UTF-8') ?></p>
+                            <p class="rep-meta"><?= $nRep ?> <?= $nRep === 1 ? 'reporte' : 'reportes' ?></p>
+                        </div>
+                        <div class="rep-side">
+                            <span class="rep-score"><span class="material-symbols-outlined">star</span><?= number_format((float)($usr['promedio'] ?? 0), 1) ?></span>
+                            <span class="estado-badge <?= $estadoCuenta === 'inactivo' ? 'estado-inactivo' : 'estado-aprobado' ?>"><?= ucfirst($estadoCuenta) ?></span>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
         <?php endif; ?>
-    </div>
+    </section>
 
-    <div class="bg-surface-lowest rounded-[24px] p-5 botanical-shadow" style="border-top:3px solid #0288d1;">
-        <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-[#0288d1]">emoji_events</span>
-            <h3 class="font-headline-sm text-headline-sm text-[#0288d1]">Mejores agricultores</h3>
-        </div>
+    <!-- Mejores agricultores -->
+    <section class="rep-card" style="--accent:#0288d1;">
+        <header class="rep-head">
+            <span class="rep-icon"><span class="material-symbols-outlined">emoji_events</span></span>
+            <div class="rep-title">
+                <h3>Mejores agricultores</h3>
+                <p>Los mejor valorados por los clientes</p>
+            </div>
+        </header>
         <?php if (count($mejoresAgricultores) === 0): ?>
-            <div class="text-center py-8">
-                <span class="material-symbols-outlined text-[40px] text-outline/30">agriculture</span>
-                <p class="text-sm text-secondary mt-2">Sin datos aún</p>
+            <div class="rep-empty">
+                <span class="material-symbols-outlined">agriculture</span>
+                <strong>Sin datos aún</strong>
+                <small>Aparecerán cuando reciban reseñas.</small>
             </div>
         <?php else: ?>
-            <table class="w-full text-left">
-                <thead>
-                    <tr class="font-label-sm text-label-sm text-outline uppercase tracking-wider">
-                        <th class="pb-2">#</th>
-                        <th class="pb-2">Agricultor</th>
-                        <th class="pb-2 text-right">Prom.</th>
-                        <th class="pb-2 text-right">Reseñas</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-outline-muted">
-                    <?php foreach ($mejoresAgricultores as $i => $agr): ?>
-                        <tr>
-                            <td class="py-2.5 w-8">
-                                <span class="w-7 h-7 rounded-full <?= $i === 0 ? 'bg-[#0288d1] text-white' : 'bg-[#0288d1]/10 text-[#0288d1]' ?> flex items-center justify-center text-xs font-bold"><?= $i + 1 ?></span>
-                            </td>
-                            <td class="py-2.5">
-                                <p class="font-label-bold text-label-bold text-on-surface truncate">
-                                    <?= htmlspecialchars(trim(($agr['nombre'] ?? '') . ' ' . ($agr['apellido'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
-                                </p>
-                                <?php if (!empty($agr['ubicacion_finca'])): ?>
-                                    <span class="text-xs text-secondary"><?= htmlspecialchars($agr['ubicacion_finca'], ENT_QUOTES, 'UTF-8') ?></span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="py-2.5 text-right font-bold text-[#e6a700]">★ <?= number_format((float)($agr['promedio'] ?? 0), 1) ?></td>
-                            <td class="py-2.5 text-right">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#0288d1]/10 text-[#0288d1]">
-                                    <?= (int)($agr['total_resenas'] ?? 0) ?>
-                                </span>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            <ol class="rep-list">
+                <?php foreach ($mejoresAgricultores as $i => $agr): $nRes = (int)($agr['total_resenas'] ?? 0); ?>
+                    <li class="rep-item">
+                        <span class="rep-rank<?= $i === 0 ? ' is-top' : '' ?>"><?= $i + 1 ?></span>
+                        <div class="rep-main">
+                            <p class="rep-name"><?= htmlspecialchars($nombreCompleto($agr), ENT_QUOTES, 'UTF-8') ?></p>
+                            <?php if (!empty($agr['ubicacion_finca'])): ?>
+                                <p class="rep-meta"><?= htmlspecialchars($agr['ubicacion_finca'], ENT_QUOTES, 'UTF-8') ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <div class="rep-side">
+                            <span class="rep-score"><span class="material-symbols-outlined">star</span><?= number_format((float)($agr['promedio'] ?? 0), 1) ?></span>
+                            <span class="rep-time"><?= $nRes ?> <?= $nRes === 1 ? 'reseña' : 'reseñas' ?></span>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
         <?php endif; ?>
-    </div>
+    </section>
 </div>
-
 <div class="fixed inset-0 bg-black/40 z-[300] hidden" id="detailsOverlay" onclick="closeDetailsCal()"></div>
 <div class="fixed top-0 right-0 h-full w-full max-w-2xl bg-white z-[310] shadow-2xl translate-x-full transition-transform duration-300 ease-out overflow-y-auto" id="detailsPanel">
     <div class="sticky top-0 bg-white border-b border-outline-variant/50 z-10 px-6 py-4 flex items-center justify-between">

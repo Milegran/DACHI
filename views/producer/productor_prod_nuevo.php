@@ -42,25 +42,26 @@ $estandarizadosJson = json_encode($estandarizadosPorCat, JSON_UNESCAPED_UNICODE 
 $contexto = obtenerContextoProductor($conn, $usuarioActual);
 $conn->close();
 
-$pageTitle = 'Agregar Producto';
+$pageTitle = 'Agregar un producto';
 ?>
 
 <?php require_once __DIR__ . '/producer_layout_start.php'; ?>
 
 <div class="max-w-[82rem] mx-auto">
-    <div class="flex items-end justify-between mb-stack-lg">
+    <header class="pd-head">
         <div>
-            <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Productos</p>
-            <h2 class="font-headline-lg text-headline-lg text-primary">Agregar Producto</h2>
-            <p class="text-body-sm text-secondary mt-1">Publica un nuevo producto para venderlo en DACHI. Pasa por aprobación antes de estar disponible.</p>
+            <p class="pd-head-kicker"><span class="material-symbols-outlined" aria-hidden="true">add_circle</span>Vender algo nuevo</p>
+            <h1>Agregar un producto</h1>
+            <p>Llena los 3 pasos: qué vendes, el precio y la cantidad, y las fotos. Al terminar toca "Guardar producto". DACHI lo revisa antes de mostrarlo en la tienda.</p>
         </div>
-    </div>
+        <a href="productor.php?accion=productos" class="pd-btn pd-btn-claro"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Volver a mis productos</a>
+    </header>
 
     <?php if ($errorMessage): ?>
-        <div class="mb-6 rounded-2xl border border-error-container bg-error-container px-4 py-3 text-sm text-on-error-container"><?= htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') ?></div>
+        <div class="pd-aviso pd-aviso-rojo" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><div class="pd-aviso-txt"><strong>No pudimos guardar el producto</strong><p><?= htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') ?></p></div></div>
     <?php endif; ?>
 
-    <form method="POST" action="productor.php?accion=nuevo_producto" enctype="multipart/form-data" onsubmit="return validarFormulario()">
+    <form method="POST" action="productor.php?accion=nuevo_producto" enctype="multipart/form-data" onsubmit="return validarFormulario()" class="pd-form">
         <input type="hidden" name="id_producto_estandar" id="idProductoEstandar" value="" />
         <input type="file" name="imagenes_fotos[]" id="imagenesFotos" accept="image/jpeg,image/png,image/webp" multiple
             class="sr-only" onchange="previewFotos()" />
@@ -70,7 +71,7 @@ $pageTitle = 'Agregar Producto';
             <div class="step" id="step1">
                 <div class="circle active bg-primary text-primary-fixed" id="step1Circle">1</div>
                 <div class="label">
-                    <div class="title text-on-surface" id="step1Label">Información General</div>
+                    <div class="title text-on-surface" id="step1Label">1. ¿Qué vendes?</div>
                     <div class="status text-muted" id="step1Status">Paso actual</div>
                 </div>
             </div>
@@ -80,7 +81,7 @@ $pageTitle = 'Agregar Producto';
             <div class="step" id="step2">
                 <div class="circle upcoming" id="step2Circle">2</div>
                 <div class="label">
-                    <div class="title text-muted" id="step2Label">Precios e Inventario</div>
+                    <div class="title text-muted" id="step2Label">2. Precio y cantidad</div>
                     <div class="status text-muted" id="step2Status">Pendiente</div>
                 </div>
             </div>
@@ -92,7 +93,7 @@ $pageTitle = 'Agregar Producto';
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>
                 </div>
                 <div class="label">
-                    <div class="title text-primary" id="step3Label">Imágenes y Publicación</div>
+                    <div class="title text-primary" id="step3Label">3. Fotos</div>
                     <div class="status text-muted" id="step3Status">Completado</div>
                 </div>
             </div>
@@ -101,10 +102,10 @@ $pageTitle = 'Agregar Producto';
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
             <div class="lg:col-span-8 flex flex-col gap-gutter">
                 <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
-                    <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">Información General</h3>
+                    <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">1. ¿Qué vendes?</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-stack-md">
                         <div class="space-y-stack-md">
-                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Categoría</label>
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Tipo de producto</label>
                             <select name="id_categoria" id="prodCategoria" onchange="populateProductSelect()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none">
                                 <option value="">Sin categoría</option>
                                 <?php foreach ($categories as $category): ?>
@@ -139,10 +140,10 @@ $pageTitle = 'Agregar Producto';
                 </div>
 
                 <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
-                    <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">Precios e Inventario</h3>
+                    <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">2. Precio y cantidad</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-stack-md">
                         <div class="space-y-stack-md">
-                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Unidad de venta</label>
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">¿Cómo lo vendes?</label>
                             <select name="unidad_vendida" id="prodUnidad" onchange="actualizarPrecioPorUnidad()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required>
                                 <option value="">Selecciona</option>
                                 <option>Kg</option>
@@ -159,7 +160,7 @@ $pageTitle = 'Agregar Producto';
                             <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1" id="precioEjemplo">Precio por unidad: B/. 1.50 por kg</p>
                         </div>
                         <div class="space-y-stack-md">
-                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Cantidad disponible para la venta</label>
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">¿Cuánto tienes para vender?</label>
                             <input type="text" name="cantidad" id="prodCantidad" inputmode="decimal" autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="0" />
                         </div>
                     </div>
@@ -185,8 +186,8 @@ $pageTitle = 'Agregar Producto';
 
                     <div class="flex items-center justify-between py-stack-sm border-t border-outline-variant mt-stack-md">
                         <div>
-                            <span class="block font-label-md text-label-md text-on-surface uppercase tracking-wider">Estado del Producto</span>
-                            <span class="font-body-sm text-body-sm text-on-surface-variant">Visible para los clientes del catálogo.</span>
+                            <span class="block font-label-md text-label-md text-on-surface font-bold">¿Mostrarlo en la tienda?</span>
+                            <span class="font-body-sm text-body-sm text-on-surface-variant">Si lo apagas, se guarda pero los clientes no lo ven.</span>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="hidden" name="estado" value="0" />
@@ -198,11 +199,11 @@ $pageTitle = 'Agregar Producto';
                 </div>
 
                 <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6 lg:hidden">
-                    <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">Imágenes y Publicación</h3>
+                    <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">3. Fotos del producto</h3>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Fotos del producto</label>
                     <label for="imagenesFotos" class="fotos-drop-label w-full border-2 border-dashed border-outline-muted rounded-xl p-stack-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-primary-container/5 transition-colors group">
                         <span class="material-symbols-outlined text-primary text-4xl mb-2 group-hover:scale-110 transition-transform">cloud_upload</span>
-                        <span class="font-label-sm text-label-sm text-on-surface mb-1">Arrastra o selecciona</span>
+                        <span class="font-label-sm text-label-sm text-on-surface mb-1">Toca aquí para elegir tus fotos</span>
                         <span class="font-label-sm text-label-sm text-on-surface-variant">Entre 2 y 5 imágenes · JPG, PNG o WEBP · máx. 2 MB c/u</span>
                     </label>
                     <div class="relative mt-4 fotos-carousel">
@@ -232,11 +233,11 @@ $pageTitle = 'Agregar Producto';
             <div class="lg:col-span-4 hidden lg:block">
                 <div class="sticky top-24 flex flex-col gap-gutter">
                     <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
-                        <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">Imágenes del Producto</h3>
+                        <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">3. Fotos del producto</h3>
                         <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Fotos del producto</label>
                         <label for="imagenesFotos" class="fotos-drop-label w-full border-2 border-dashed border-outline-muted rounded-xl p-stack-lg flex flex-col items-center justify-center text-center cursor-pointer hover:bg-primary-container/5 transition-colors group">
                             <span class="material-symbols-outlined text-primary text-4xl mb-2 group-hover:scale-110 transition-transform">cloud_upload</span>
-                            <span class="font-label-sm text-label-sm text-on-surface mb-1">Arrastra o selecciona</span>
+                            <span class="font-label-sm text-label-sm text-on-surface mb-1">Toca aquí para elegir tus fotos</span>
                             <span class="font-label-sm text-label-sm text-on-surface-variant">Entre 2 y 5 imágenes · JPG, PNG o WEBP · máx. 2 MB c/u</span>
                         </label>
                         <div class="relative mt-4 fotos-carousel">
@@ -248,7 +249,7 @@ $pageTitle = 'Agregar Producto';
                     </div>
 
                     <div class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
-                        <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">Vista Previa</h3>
+                        <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">Así lo verán los clientes</h3>
                         <div class="border border-outline-variant rounded-xl overflow-hidden">
                             <div class="w-full aspect-video bg-surface-container relative overflow-hidden">
                                 <img src="" alt="" id="previewImg" class="w-full h-full object-cover hidden" />
@@ -686,6 +687,7 @@ function previewFotos() {
 function validarFotos() {
     const n = contarFotos();
     actualizarAyudaFotos();
+    if (n >= 2 && typeof mostrarErrorFotos === 'function') { mostrarErrorFotos(''); }
     return n >= 2;
 }
 
@@ -721,8 +723,7 @@ function validarNombre() {
         return true;
     }
     if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/.test(valor)) {
-        help.classList.add('text-error');
-        help.textContent = 'Solo puedes usar letras (las tildes sí están bien, por ejemplo "Papáya").';
+        help.textContent = '';
         return false;
     }
     if (valor.length === 20) {
@@ -745,17 +746,11 @@ function validarDescripcion() {
 
     help.classList.remove('text-error', 'text-primary');
     if (desc.value.trim() === '') {
-        help.textContent = 'La descripción necesita al menos ' + MIN + ' palabras (lo ideal son ' + MIN + '–100).';
+        help.textContent = 'Palabras: 0 de ' + MIN + ' como mínimo.';
         return false;
     }
-    if (palabras < MIN) {
-        help.classList.add('text-error');
-        help.textContent = 'Llevas ' + palabras + ' palabras y el mínimo es ' + MIN + '. Cuenta qué es el producto, su origen y una característica importante.';
-        return false;
-    }
-    if (palabras > MAX) {
-        help.classList.add('text-error');
-        help.textContent = 'Tienes ' + palabras + ' palabras y el máximo es ' + MAX + '. Recorta un poco para que sea fácil de leer.';
+    if (palabras < MIN || palabras > MAX) {
+        help.textContent = 'Palabras: ' + palabras + ' (debe tener entre ' + MIN + ' y ' + MAX + ').';
         return false;
     }
     if (palabras <= 59) {
@@ -769,20 +764,41 @@ function validarDescripcion() {
 }
 
 function validarFormulario() {
-    const okNombre = validarNombre();
-    const okDescripcion = validarDescripcion();
+    validarNombre();
+    validarDescripcion();
+    const okCampos = DachiValidar.revisarTodo(document.querySelector('form.pd-form'));
     const okFotos = validarFotos();
-    if (!okNombre) {
-        document.getElementById('prodNombre').focus();
-    } else if (!okDescripcion) {
-        document.getElementById('prodDescripcion').focus();
-    } else if (!okFotos) {
-        alert('Agrega al menos 2 imágenes del producto antes de guardarlo.');
+    if (!okCampos) { return false; }
+    if (!okFotos) {
+        mostrarErrorFotos('Faltan fotos: agrega al menos 2 imágenes del producto (máximo 5).');
+        return false;
     }
-    return okNombre && okDescripcion && okFotos;
+    return true;
 }
-
+function mostrarErrorFotos(msg) {
+    document.querySelectorAll('.fotos-drop-label').forEach(function (l) {
+        if (msg) { DachiValidar.error(l, msg); } else { DachiValidar.ok(l); }
+    });
+    const l = Array.from(document.querySelectorAll('.fotos-drop-label')).find(function (x) { return x.getClientRects().length; });
+    if (l && msg) { l.scrollIntoView({ block: 'center' }); }
+}
 document.addEventListener('DOMContentLoaded', function () {
+    const V = DachiValidar;
+    V.campo('prodCategoria', { requerido: false });
+    V.campo('prodNombre', { tipo: 'letras', etiqueta: 'el nombre del producto', vacio: 'Escribe el nombre del producto. Ejemplo: Mango verde.', minLen: 3, maxLen: 20 });
+    V.campo('prodDescripcion', { etiqueta: 'la descripción', vacio: 'Escribe la descripción: qué es el producto, su origen y una característica importante (mínimo 40 palabras).', palabras: [40, 120] });
+    V.campo('prodUnidad', { vacio: 'Elige cómo lo vendes: kilo, libra, docena, unidad, litro o caja.' });
+    V.campo('prodPrecio', { tipo: 'decimal', etiqueta: 'el precio', vacio: 'Escribe el precio del producto. Ejemplo: 2.50.', min: 0, minExclusivo: true, max: 9999.99, prefijo: 'B/. ' });
+    V.campo('prodCantidad', { tipo: 'entero', etiqueta: 'la cantidad', vacio: 'Escribe cuántas unidades tienes para vender. Ejemplo: 50.', min: 1, max: 99999 });
+    V.campo('prodDescuento', {
+        tipo: 'decimal', etiqueta: 'el descuento', min: 1, max: 90, sufijo: ' %',
+        vacio: 'Escribe el porcentaje de descuento (entre 1 y 90). Ejemplo: 15, o elige "No, conservar el precio".',
+        requerido: function () { const p = document.getElementById('descuentoPanel'); return !!p && !p.classList.contains('hidden'); }
+    });
+    V.campo('compromiso', { vacio: 'Marca la casilla para confirmar que el producto es de tu propia producción.', ancla: function (el) { return el.closest('label'); } });
+    const fotosInput = document.getElementById('imagenesFotos');
+    if (fotosInput) { fotosInput.addEventListener('change', function () { setTimeout(function () { if (validarFotos()) { mostrarErrorFotos(''); } }, 50); }); }
+
     const ids = ['prodNombre', 'prodDescripcion', 'prodPrecio', 'prodDescuento', 'prodCategoria', 'prodProductor'];
     ids.forEach(function (id) {
         const el = document.getElementById(id);
@@ -805,10 +821,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (unidad) unidad.addEventListener('change', updatePreview);
     const compromiso = document.getElementById('compromiso');
     if (compromiso) compromiso.addEventListener('change', updateStepper);
-
-    soloNumerosDecimales(document.getElementById('prodPrecio'), 2);
-    soloNumerosDecimales(document.getElementById('prodCantidad'), 2);
-    soloNumerosDecimales(document.getElementById('prodDescuento'), 2);
 
     document.querySelectorAll('.fotos-drop-label').forEach(function (label) {
         label.addEventListener('dragover', function (e) {

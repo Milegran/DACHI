@@ -422,6 +422,7 @@
     </style>
     <?= Csrf::head('') ?>
     <link href="css/dachi-fuente-catalogo.css?v=20261209" rel="stylesheet" />
+    <link href="css/dachi-admin-moderno.css?v=20261209k" rel="stylesheet" />
 </head>
 <body class="min-h-screen" style="font-family:'DM Sans',system-ui,sans-serif;">
     <script>
@@ -646,35 +647,8 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
         </div>
     </div>
 
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] hidden items-center justify-center p-4 modal-overlay" id="settingsModal">
-        <div class="bg-white rounded-[24px] w-full max-w-md p-6 sm:p-8">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="font-headline-sm text-headline-sm text-primary">Configuración</h3>
-                <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeSettingsModal()"><span class="material-symbols-outlined">close</span></button>
-            </div>
-            <form class="space-y-stack-lg" id="settingsForm">
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2 ml-1">Tamaño de Fuente</label>
-                    <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary outline-none bg-white" id="settingsFontSize">
-                        <option value="pequeno">Pequeño</option>
-                        <option value="mediano" selected>Mediano</option>
-                        <option value="grande">Grande</option>
-                    </select>
-                </div>
-                <div class="flex justify-between items-center">
-                    <div>
-                        <h4 class="font-label-bold text-label-bold text-on-surface mb-1">Modo Oscuro</h4>
-                        <p class="text-on-surface-variant text-label-sm">Reduce el brillo de la interfaz.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input class="sr-only peer" id="settingsDarkMode" type="checkbox" />
-                        <div class="w-12 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                    </label>
-                </div>
-                <button class="w-full bg-primary text-white py-4 rounded-xl font-label-bold text-label-bold hover:bg-primary-dark transition-all active:scale-[0.98]" type="submit">GUARDAR</button>
-            </form>
-        </div>
-    </div>
+<?php require_once __DIR__ . '/../../app/Helpers/AjustesHelper.php'; ?>
+<?= AjustesHelper::render('', 'admin.php?logout=1') ?>
 
     <script>
         const SIDEBAR_STATE_KEY = 'dachiAdminSidebarCollapsed';
@@ -720,8 +694,7 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
             const icon = document.getElementById('darkModeIcon');
             icon.textContent = isDark ? 'light_mode' : 'dark_mode';
             localStorage.setItem('dachiAdminDarkMode', isDark ? '1' : '0');
-            const cb = document.getElementById('settingsDarkMode');
-            if (cb) cb.checked = isDark;
+            if (window.dachiSetDark) window.dachiSetDark(isDark);
         }
 
         const SESSION = {
@@ -765,35 +738,6 @@ if(localStorage.getItem('dachiAdminDarkMode')==='1')document.documentElement.cla
                 location.reload();
             } catch { alert('Error al guardar'); }
         });
-
-        function openSettingsModal() {
-            document.getElementById('userMenu').classList.remove('open');
-            const saved = JSON.parse(localStorage.getItem('dachiAdminSettings') || '{}');
-            document.getElementById('settingsFontSize').value = saved.fontSize || 'mediano';
-            document.getElementById('settingsDarkMode').checked = document.documentElement.classList.contains('dark');
-            document.getElementById('settingsModal').classList.remove('hidden');
-            document.getElementById('settingsModal').classList.add('flex');
-        }
-        function closeSettingsModal() {
-            document.getElementById('settingsModal').classList.add('hidden');
-            document.getElementById('settingsModal').classList.remove('flex');
-        }
-        document.getElementById('settingsForm')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const fs = document.getElementById('settingsFontSize').value;
-            const dm = document.getElementById('settingsDarkMode').checked;
-            const sizes = { pequeno: '14px', mediano: '16px', grande: '18px' };
-            document.documentElement.style.fontSize = sizes[fs] || '16px';
-            if (dm !== document.documentElement.classList.contains('dark')) toggleDarkMode();
-            localStorage.setItem('dachiAdminSettings', JSON.stringify({ fontSize: fs }));
-            closeSettingsModal();
-        });
-
-        (function applySavedSettings() {
-            const saved = JSON.parse(localStorage.getItem('dachiAdminSettings') || '{}');
-            const sizes = { pequeno: '14px', mediano: '16px', grande: '18px' };
-            if (saved.fontSize) document.documentElement.style.fontSize = sizes[saved.fontSize] || '16px';
-        })();
 
         document.addEventListener('click', function(e) {
             ['userMenu', 'notificationMenu'].forEach(id => {

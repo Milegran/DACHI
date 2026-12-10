@@ -325,6 +325,7 @@ class ProductorContextoService
                     ped.fecha,
                     ped.total_compra,
                     ped.estado,
+                    ped.estado_detallado,
                     ped.fecha_limite_entrega,
                     u.nombre AS comprador_nombre,
                     u.apellido AS comprador_apellido
@@ -347,6 +348,7 @@ class ProductorContextoService
                     'fecha' => $fila['fecha'],
                     'total_compra' => (float) $fila['total_compra'],
                     'estado' => (int) $fila['estado'],
+                    'estado_detallado' => (string) ($fila['estado_detallado'] ?? ''),
                     'fecha_limite_entrega' => $fila['fecha_limite_entrega'],
                     'comprador_nombre' => $fila['comprador_nombre'],
                     'comprador_apellido' => $fila['comprador_apellido'],
@@ -535,7 +537,7 @@ class ProductorContextoService
 
         // Comisiones generadas por pedidos de este productor.
         $stmt = $conn->prepare(
-            "SELECT c.id, c.id_pedido, c.monto, c.fecha
+            "SELECT DISTINCT c.id, c.id_pedido, c.monto, c.fecha
              FROM comisiones c
              JOIN info_pedidos ip ON ip.id_pedidos = c.id_pedido
              JOIN productos pr ON ip.id_productos = pr.id

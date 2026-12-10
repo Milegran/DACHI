@@ -14,6 +14,13 @@
     try { ctx = JSON.parse(document.getElementById('cfgContext').textContent) || {}; } catch (e) { ctx = {}; }
     var prefs = Object.assign({ fontSize: 'mediano', darkMode: false, reduceMotion: false, sortDefault: 'relevancia', cartAutoOpen: true }, ctx.ajustes || {});
     window.DACHI_PREFS = prefs;
+    // Rutas: panel.php/seguridad.php en la tienda; admin y productor usan public/api/cuenta.php.
+    var ENDPOINT = ctx.endpoint || 'panel.php';
+    var SEGURIDAD = ctx.seguridad || 'public/seguridad.php';
+    // En admin/productor el modo oscuro tambien se cambia desde el boton de la barra superior:
+    // el estado real del documento manda sobre la cookie.
+    if (ctx.rol === 'admin' || ctx.rol === 'productor') prefs.darkMode = document.documentElement.classList.contains('dark');
+    if (typeof window.logout !== 'function' && ctx.logout) window.logout = function () { window.location.href = ctx.logout; };
 
     var TITLES = { cuenta: 'Mi cuenta', seguridad: 'Seguridad', apariencia: 'Apariencia', compras: 'Compras', privacidad: 'Privacidad y ayuda' };
     var SIZES = { pequeno: '14px', mediano: '16px', grande: '18px' };
@@ -21,6 +28,12 @@
     var devicesLoaded = false;
 
     function $(id) { return document.getElementById(id); }
+
+    // Avatar con la inicial (panel.php la pone por su cuenta; admin/productor no).
+    (function () {
+        var n = (document.getElementById('cfgSideName') || {}).textContent || '';
+        modal.querySelectorAll('.avatar-initial').forEach(function (el) { if (el.textContent.trim() === '?' && n.trim()) el.textContent = n.trim().charAt(0).toUpperCase(); });
+    })();
 
     function esc(value) {
         return String(value == null ? '' : value).replace(/[&<>'"]/g, function (c) {
@@ -40,6 +53,9 @@
         var html = document.documentElement;
         html.style.fontSize = SIZES[prefs.fontSize] || '16px';
         html.classList.toggle('dark', !!prefs.darkMode);
+        try { localStorage.setItem('dachiAdminDarkMode', prefs.darkMode ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+        var darkIcon = document.getElementById('darkModeIcon');
+        if (darkIcon) darkIcon.textContent = prefs.darkMode ? 'light_mode' : 'dark_mode';
         html.classList.toggle('dachi-reduce-motion', !!prefs.reduceMotion);
     }
 
@@ -155,7 +171,7 @@
         btn.disabled = true;
         setMsg(msg, 'Guardando…');
         try {
-            var res = await fetch('panel.php', { method: 'POST', body: new URLSearchParams({ accion: 'guardar_perfil', nombre: nombre, apellido: apellido, telefono: telefono }) });
+            var res = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams({ accion: 'guardar_perfil', nombre: nombre, apellido: apellido, telefono: telefono }) });
             var text = (await res.text()).trim();
             if (!res.ok) {
                 var m = text;
@@ -220,7 +236,7 @@
     $('cfgPassConfirm').addEventListener('input', updateMeter);
 
     async function postJson(params) {
-        var res = await fetch('panel.php', { method: 'POST', body: new URLSearchParams(params) });
+        var res = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(params) });
         var data = {};
         try { data = await res.json(); } catch (e) { data = {}; }
         return { ok: res.ok, status: res.status, data: data };
@@ -411,7 +427,7 @@
             btn.disabled = true;
             setMsg(msg, 'Verificando…');
             try {
-                var res = await fetch('public/seguridad.php', { method: 'POST', body: new URLSearchParams({ accion: accion, codigo: codigo }) });
+                var res = await fetch(SEGURIDAD, { method: 'POST', body: new URLSearchParams({ accion: accion, codigo: codigo }) });
                 var data = {};
                 try { data = await res.json(); } catch (e) { data = {}; }
                 if (!res.ok || data.status !== 'success') {

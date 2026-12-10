@@ -16,9 +16,22 @@ class ProductorPerfilService
             return ['status' => 'error', 'message' => 'No se ha podido identificar al productor'];
         }
 
+        $nombre = trim($post['nombre'] ?? '');
+        $apellido = trim($post['apellido'] ?? '');
+        $telefono = trim($post['telefono'] ?? '');
+        if ($nombre === '' || mb_strlen($nombre) > 60 || !preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\' ]+$/u', $nombre)) {
+            return ['status' => 'error', 'message' => 'El nombre es obligatorio y solo puede tener letras.'];
+        }
+        if ($apellido !== '' && (mb_strlen($apellido) > 60 || !preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\' ]+$/u', $apellido))) {
+            return ['status' => 'error', 'message' => 'El apellido solo puede tener letras.'];
+        }
+        if (!preg_match('/^\d{8,9}$/', $telefono)) {
+            return ['status' => 'error', 'message' => 'El teléfono debe tener 8 o 9 números, sin espacios ni guiones.'];
+        }
+
         $pedidoMinimo = filter_var(trim($post['pedido_minimo'] ?? ''), FILTER_VALIDATE_FLOAT);
-        if ($pedidoMinimo === false || $pedidoMinimo < 0) {
-            $pedidoMinimo = 0.00;
+        if ($pedidoMinimo === false || $pedidoMinimo < 0 || $pedidoMinimo > 9999.99) {
+            return ['status' => 'error', 'message' => 'El pedido mínimo debe ser un número entre 0 y 9,999.99.'];
         }
 
         $direccion = mb_substr(trim($post['finca_direccion'] ?? ''), 0, 250);

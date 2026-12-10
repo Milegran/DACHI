@@ -20,149 +20,173 @@ $contexto = obtenerContextoProductor($conn, $usuarioActual);
 $pedidosData = obtenerPedidosProductor($conn, $usuarioActual);
 $conn->close();
 
-$estadosLabel = [
-    0 => 'Nuevo',
-    1 => 'En Preparación',
-    2 => 'Enviado',
-    3 => 'Completado',
-    4 => 'Cancelado',
-];
+/**
+ * Etapa de un pedido en palabras sencillas.
+ * 0 nuevo · 1 preparando · 2 en camino · 3 entregado · cancelado (estado_detallado).
+ */
+function pdEtapaPedido(array $pedido): array
+{
+    if (($pedido['estado_detallado'] ?? '') === 'cancelado' || (int) ($pedido['estado'] ?? 0) === 4) {
+        return ['cancelado', -1, 'pd-tag-rojo', 'cancel', 'Cancelado'];
+    }
+    return match ((int) ($pedido['estado'] ?? 0)) {
+        1 => ['atender', 1, 'pd-tag-ambar', 'inventory', 'Preparando'],
+        2 => ['camino', 2, 'pd-tag-azul', 'local_shipping', 'En camino'],
+        3 => ['entregado', 3, 'pd-tag-verde', 'check_circle', 'Entregado'],
+        default => ['atender', 0, 'pd-tag-ambar', 'fiber_new', 'Nuevo'],
+    };
+}
 
-$estadosClase = [
-    0 => 'estado-pendiente',
-    1 => 'estado-pendiente',
-    2 => 'estado-aprobado',
-    3 => 'estado-aprobado',
-    4 => 'estado-rechazado',
-];
+$pedidos = $pedidosData['pedidos'];
+$conteo = ['todos' => count($pedidos), 'atender' => 0, 'camino' => 0, 'entregado' => 0, 'cancelado' => 0];
+foreach ($pedidos as $p) {
+    $conteo[pdEtapaPedido($p)[0]]++;
+}
 
-$totalPedidos = count($pedidosData['pedidos']);
-
-$pageTitle = 'Gestión de Pedidos';
+$pageTitle = 'Mis pedidos';
 ?>
 
 <?php require_once __DIR__ . '/producer_layout_start.php'; ?>
 
-<div class="flex items-end justify-between mb-stack-lg">
+<header class="pd-head">
     <div>
-        <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider mb-1">Gestión de Pedidos</p>
-        <h2 class="font-headline-lg text-headline-lg text-primary">Pedidos de <?= htmlspecialchars(($contexto['usuario']['nombre'] ?? 'Productor') . ' ' . ($contexto['usuario']['apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></h2>
+        <p class="pd-head-kicker"><span class="material-symbols-outlined">shopping_bag</span>Lo que te compraron</p>
+        <h1>Mis pedidos</h1>
+        <p>Cada tarjeta es una compra de un cliente. Revisa qué productos pidió y para cuándo hay que entregarlos.</p>
     </div>
-</div>
+</header>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter mb-stack-lg">
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #11663C;">
-        <div class="w-10 h-10 rounded-2xl bg-success-badge-bg flex items-center justify-center text-primary mb-4">
-            <span class="material-symbols-outlined font-bold">shopping_basket</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pedidos Hoy</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-primary mt-1"><?= (int) $pedidosData['pedidosHoy'] ?></h2>
+<section class="pd-cifras" style="margin-bottom:22px;">
+    <div class="pd-cifra" style="--c:#8a5300;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined">pending_actions</span></span>
+        <div><b><?= (int) $pedidosData['pendientes'] ?></b><small>Por preparar</small></div>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #5f2f00;">
-        <div class="w-10 h-10 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-700 mb-4">
-            <span class="material-symbols-outlined font-bold">pending_actions</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Pendientes</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-tertiary mt-1"><?= (int) $pedidosData['pendientes'] ?></h2>
-        <p class="text-label-sm text-secondary mt-1">Requieren atención</p>
+    <div class="pd-cifra" style="--c:#1f5f99;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined">today</span></span>
+        <div><b><?= (int) $pedidosData['pedidosHoy'] ?></b><small>Pedidos de hoy</small></div>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #2e7d32;">
-        <div class="w-10 h-10 rounded-2xl bg-green-50 flex items-center justify-center text-green-700 mb-4">
-            <span class="material-symbols-outlined font-bold">payments</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Ingresos Mes</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-green-700 mt-1">$<?= number_format($pedidosData['ingresosMes'], 2, ',', '.') ?></h2>
+    <div class="pd-cifra" style="--c:#11663C;">
+        <span class="pd-cifra-ico"><span class="material-symbols-outlined">payments</span></span>
+        <div><b><?= pdDinero($pedidosData['ingresosMes']) ?></b><small>Vendido este mes</small></div>
     </div>
-    <div class="bg-surface-lowest rounded-[24px] p-6 botanical-shadow" style="border-left:4px solid #ba1a1a;">
-        <div class="w-10 h-10 rounded-2xl bg-error-container flex items-center justify-center text-error mb-4">
-            <span class="material-symbols-outlined font-bold">warning</span>
-        </div>
-        <p class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Incidencias</p>
-        <h2 class="font-headline-md text-headline-md font-bold text-error mt-1"><?= (int) $pedidosData['incidencias'] ?></h2>
-    </div>
-</div>
+</section>
 
-<div class="bg-surface-lowest botanical-shadow rounded-2xl overflow-hidden border border-outline-muted">
-    <div class="overflow-x-auto">
-        <table class="w-full text-left">
-            <thead class="bg-surface-container-low/50">
-                <tr>
-                    <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">ID Pedido</th>
-                    <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Fecha</th>
-                    <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Cliente</th>
-                    <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Productos</th>
-                    <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Entrega</th>
-                    <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase text-right">Total</th>
-                    <th class="px-6 py-4 font-label-bold text-label-bold text-outline tracking-wider uppercase">Estado</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-outline-muted">
-                <?php if (empty($pedidosData['pedidos'])): ?>
-                    <tr>
-                        <td colspan="7" class="px-6 py-12 text-center">
-                            <span class="material-symbols-outlined text-[64px] text-outline/40">shopping_bag</span>
-                            <p class="text-lg font-semibold text-muted mt-4">No hay pedidos registrados</p>
-                            <p class="text-sm text-muted/60 mt-1">Cuando los clientes compren tus productos, sus pedidos aparecerán aquí.</p>
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($pedidosData['pedidos'] as $pedido): ?>
-                        <?php
-                        $estado = (int) ($pedido['estado'] ?? 0);
-                        $label = $estadosLabel[$estado] ?? 'Desconocido';
-                        $clase = $estadosClase[$estado] ?? 'estado-inactivo';
-                        $iniciales = strtoupper(substr($pedido['comprador_nombre'] ?? '', 0, 1) . substr($pedido['comprador_apellido'] ?? '', 0, 1));
-                        $listaProductos = [];
-                        foreach ($pedido['productos'] as $prod) {
-                            $listaProductos[] = htmlspecialchars($prod['producto_nombre'], ENT_QUOTES, 'UTF-8') . ' (' . $prod['cantidad'] . ')';
-                        }
-                        $productosTexto = implode(', ', $listaProductos);
-                        if (strlen($productosTexto) > 80) {
-                            $productosTexto = mb_substr($productosTexto, 0, 80, 'UTF-8') . '...';
-                        }
-                        ?>
-                        <?php
-                        $fechaLimite = $pedido['fecha_limite_entrega'] ?? null;
-                        $entregaBadge = null;
-                        if ($fechaLimite === null || $fechaLimite === '') {
-                            $entregaBadge = '<span class="text-secondary text-body-sm">—</span>';
-                        } else {
-                            $diasEntrega = (int) ((strtotime($fechaLimite) - strtotime(date('Y-m-d'))) / 86400);
-                            if ($diasEntrega < 0) {
-                                $entregaBadge = '<span class="estado-badge estado-rechazado">Atrasado ' . abs($diasEntrega) . ' día' . (abs($diasEntrega) !== 1 ? 's' : '') . '</span>';
-                            } elseif ($diasEntrega === 0) {
-                                $entregaBadge = '<span class="estado-badge estado-pendiente">Vence hoy</span>';
-                            } elseif ($diasEntrega <= 3) {
-                                $entregaBadge = '<span class="estado-badge estado-pendiente">Vence en ' . $diasEntrega . ' día' . ($diasEntrega !== 1 ? 's' : '') . '</span>';
-                            } else {
-                                $entregaBadge = '<span class="estado-badge estado-aprobado">' . htmlspecialchars(date('d M Y', strtotime($fechaLimite)), ENT_QUOTES, 'UTF-8') . '</span>';
-                            }
-                        }
-                        ?>
-                        <tr class="hover:bg-surface transition-colors">
-                            <td class="px-6 py-stack-md font-label-bold text-label-bold text-primary">#<?= (int) $pedido['id'] ?></td>
-                            <td class="px-6 py-stack-md text-body-sm text-on-surface"><?= htmlspecialchars(date('d M Y, H:i', strtotime($pedido['fecha'])), ENT_QUOTES, 'UTF-8') ?></td>
-                            <td class="px-6 py-stack-md">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-9 h-9 rounded-full bg-success-badge-bg flex items-center justify-center text-primary font-bold text-label-sm flex-none"><?= $iniciales ?></div>
-                                    <p class="font-label-bold text-label-bold text-on-surface"><?= htmlspecialchars(($pedido['comprador_nombre'] ?? '') . ' ' . ($pedido['comprador_apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
-                                </div>
-                            </td>
-                            <td class="px-6 py-stack-md text-body-sm text-on-surface"><?= $productosTexto ?></td>
-                            <td class="px-6 py-stack-md"><?= $entregaBadge ?></td>
-                            <td class="px-6 py-stack-md text-right font-label-bold text-label-bold text-on-surface">$<?= number_format($pedido['total_compra'], 2, ',', '.') ?></td>
-                            <td class="px-6 py-stack-md">
-                                <span class="estado-badge <?= $clase ?>"><?= $label ?></span>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
+<?php if ($conteo['todos'] > 0): ?>
+<div class="pd-chips" role="group" aria-label="Filtrar pedidos">
+    <?php
+    $chips = [
+        'todos' => ['apps', 'Todos'],
+        'atender' => ['pending_actions', 'Por preparar'],
+        'camino' => ['local_shipping', 'En camino'],
+        'entregado' => ['check_circle', 'Entregados'],
+        'cancelado' => ['cancel', 'Cancelados'],
+    ];
+    ?>
+    <?php foreach ($chips as $clave => [$ico, $txt]): ?>
+        <button type="button" class="pd-chip <?= $clave === 'todos' ? 'is-on' : '' ?>" data-filtro="<?= $clave ?>" aria-pressed="<?= $clave === 'todos' ? 'true' : 'false' ?>">
+            <span class="material-symbols-outlined" style="font-size:19px;" aria-hidden="true"><?= $ico ?></span><?= $txt ?> <em><?= $conteo[$clave] ?></em>
+        </button>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
+<?php if (empty($pedidos)): ?>
+    <div class="pd-card pd-vacio">
+        <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+        <strong>Todavía no tienes pedidos</strong>
+        <p>Cuando un cliente compre tus productos, su pedido aparecerá aquí y te llegará un aviso.</p>
+        <a href="productor.php?accion=productos" class="pd-btn pd-btn-claro"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>Revisar mis productos</a>
+    </div>
+<?php else: ?>
+    <section class="pd-pedidos" id="listaPedidos" aria-live="polite">
+        <?php foreach ($pedidos as $pedido): ?>
+            <?php
+            [$grupo, $paso, $tagClase, $tagIco, $tagTxt] = pdEtapaPedido($pedido);
+            $cliente = trim(($pedido['comprador_nombre'] ?? '') . ' ' . ($pedido['comprador_apellido'] ?? ''));
+            $limite = $pedido['fecha_limite_entrega'] ?? null;
+            $avisoEntrega = null;
+            if ($limite && $paso >= 0 && $paso < 3) {
+                // "Hoy" en hora de Panamá (PHP del servidor está configurado en otra zona horaria).
+                $hoyPa = new DateTimeImmutable('today', new DateTimeZone('America/Panama'));
+                $dias = (int) $hoyPa->diff(new DateTimeImmutable(substr((string) $limite, 0, 10), new DateTimeZone('America/Panama')))->format('%r%a');
+                if ($dias < 0) {
+                    $avisoEntrega = ['pd-aviso-rojo', 'error', 'Entrega atrasada ' . abs($dias) . ' día' . (abs($dias) !== 1 ? 's' : '')];
+                } elseif ($dias === 0) {
+                    $avisoEntrega = ['pd-aviso-ambar', 'alarm', 'Hay que entregarlo hoy'];
+                } elseif ($dias <= 3) {
+                    $avisoEntrega = ['pd-aviso-ambar', 'schedule', 'Entregar en ' . $dias . ' día' . ($dias !== 1 ? 's' : '')];
+                }
+            }
+            $pasos = ['Nuevo', 'Preparando', 'En camino', 'Entregado'];
+            ?>
+            <article class="pd-card pd-pedido <?= $grupo === 'cancelado' ? 'is-cancelado' : '' ?>" data-grupo="<?= $grupo ?>" aria-labelledby="ped<?= (int) $pedido['id'] ?>">
+                <div class="pd-pedido-top">
+                    <div>
+                        <h2 class="pd-pedido-num" id="ped<?= (int) $pedido['id'] ?>">Pedido #<?= (int) $pedido['id'] ?></h2>
+                        <p class="pd-pedido-fecha">Comprado el <?= pdFecha($pedido['fecha']) ?></p>
+                    </div>
+                    <span class="pd-tag <?= $tagClase ?>"><span class="material-symbols-outlined" aria-hidden="true"><?= $tagIco ?></span><?= $tagTxt ?></span>
+                </div>
+
+                <?php if ($paso >= 0): ?>
+                    <ol class="pd-pasos" aria-label="Avance del pedido: <?= $tagTxt ?>">
+                        <?php foreach ($pasos as $i => $nombrePaso): ?>
+                            <li class="pd-paso <?= $i < $paso || $paso === 3 ? 'is-hecho' : ($i === $paso ? 'is-actual' : '') ?>" <?= $i === $paso ? 'aria-current="step"' : '' ?>>
+                                <i aria-hidden="true"></i><span><?= $nombrePaso ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
                 <?php endif; ?>
-            </tbody>
-        </table>
+
+                <div class="pd-pedido-cuerpo">
+                    <div>
+                        <p class="mb-2 font-bold" style="color:var(--pd-tinta);">Productos que pidió</p>
+                        <ul class="pd-pedido-lista">
+                            <?php foreach ($pedido['productos'] as $prod): ?>
+                                <li class="pd-pedido-item">
+                                    <span><b><?= pdEsc(rtrim(rtrim(number_format((float) $prod['cantidad'], 2), '0'), '.')) ?> ×</b> <?= pdEsc($prod['producto_nombre']) ?></span>
+                                    <span><?= pdDinero($prod['subtotal'] ?? 0) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                    <div class="pd-pedido-lado">
+                        <p class="pd-pedido-fila"><span class="material-symbols-outlined" aria-hidden="true">person</span><span>Cliente: <b style="color:var(--pd-tinta);"><?= pdEsc($cliente !== '' ? $cliente : '—') ?></b></span></p>
+                        <?php if ($limite): ?>
+                            <p class="pd-pedido-fila"><span class="material-symbols-outlined" aria-hidden="true">event</span><span>Entregar a más tardar el <b style="color:var(--pd-tinta);"><?= pdFecha($limite) ?></b></span></p>
+                        <?php endif; ?>
+                        <?php if ($avisoEntrega): ?>
+                            <div class="pd-aviso <?= $avisoEntrega[0] ?>" style="margin:0;padding:12px 14px;">
+                                <span class="material-symbols-outlined" aria-hidden="true"><?= $avisoEntrega[1] ?></span>
+                                <div class="pd-aviso-txt"><strong><?= $avisoEntrega[2] ?></strong></div>
+                            </div>
+                        <?php endif; ?>
+                        <div class="pd-pedido-total"><small>Total para ti</small><b><?= pdDinero($pedido['total_compra']) ?></b></div>
+                    </div>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </section>
+    <div class="pd-card pd-vacio hidden" id="pedidosSinFiltro">
+        <span class="material-symbols-outlined" aria-hidden="true">filter_alt_off</span>
+        <strong>No hay pedidos en este grupo</strong>
+        <p>Toca "Todos" para ver todos tus pedidos.</p>
     </div>
-    <div class="p-6 flex items-center justify-between border-t border-outline-muted bg-surface-container-low/30">
-        <p class="text-body-sm text-secondary">Mostrando <?= $totalPedidos ?> pedido<?= $totalPedidos !== 1 ? 's' : '' ?></p>
-    </div>
-</div>
+    <script>
+    (function () {
+        var chips = document.querySelectorAll('.pd-chip[data-filtro]');
+        var tarjetas = document.querySelectorAll('#listaPedidos [data-grupo]');
+        var vacio = document.getElementById('pedidosSinFiltro');
+        chips.forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                var f = chip.dataset.filtro, visibles = 0;
+                chips.forEach(function (c) { var on = c === chip; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+                tarjetas.forEach(function (t) { var ver = f === 'todos' || t.dataset.grupo === f; t.hidden = !ver; if (ver) visibles++; });
+                vacio.classList.toggle('hidden', visibles > 0);
+            });
+        });
+    })();
+    </script>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/producer_layout_end.php'; ?>
