@@ -292,7 +292,8 @@ a {
 }
 
 .auth-input::placeholder {
-    color: var(--dachi-surface-dim);
+    color: #737b73;
+    opacity: 1;
 }
 
 .auth-input:focus {
@@ -1138,6 +1139,52 @@ a {
     resize: vertical;
     min-height: 96px;
 }
+
+.auth-description-guide {
+    margin-top: 10px;
+    color: var(--dachi-on-surface-variant);
+}
+
+.auth-description-marks {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.auth-description-marks span {
+    position: relative;
+    padding-top: 8px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--dachi-outline);
+}
+
+.auth-description-marks span::before {
+    position: absolute;
+    content: "";
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--dachi-outline-variant);
+}
+
+.auth-description-marks span.is-reached::before { background: var(--dachi-primary-container); }
+.auth-description-marks span.is-minimum { color: var(--dachi-primary); font-weight: 700; }
+
+.auth-description-info {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.auth-description-info strong { flex: none; color: var(--dachi-on-surface); }
 
 /* Barra de pasos del wizard */
 .rg-steps {

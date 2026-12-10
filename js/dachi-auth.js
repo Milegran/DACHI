@@ -584,6 +584,10 @@
 
     function validarPasoProductor(paso) {
         hideAlert("rg-prod-error");
+        var panelValidar = document.querySelector('.rg-pane[data-pane="' + paso + '"]');
+        if (window.DachiValidar && panelValidar && !DachiValidar.revisarTodo(panelValidar)) {
+            return false;
+        }
         if (paso === 1) {
             if (!validarCampoNombre("rp-nombre", "Escribe tu nombre")) return false;
             if (!validarCampoNombre("rp-apellido", "Escribe tu apellido")) return false;
@@ -624,7 +628,12 @@
             if (!validarCampoText("rp-tipo-productor", "Selecciona tu tipo de productor")) return false;
             var chips = document.querySelectorAll('.auth-chip input:checked');
             if (chips.length === 0) {
-                showAlert("rg-prod-error", "Selecciona al menos un tipo de producto");
+                var grid = document.querySelector('.auth-chip-grid');
+                if (window.DachiValidar && grid) {
+                    DachiValidar.error(grid, 'Selecciona al menos un tipo de producto.', { ancla: function (el) { return el; } });
+                } else {
+                    showAlert("rg-prod-error", "Selecciona al menos un tipo de producto");
+                }
                 return false;
             }
             return true;
@@ -890,6 +899,10 @@
         var errorBox = "rg-error";
         hideAlert(errorBox);
 
+        if (window.DachiValidar && !DachiValidar.revisarTodo($("rg-form"))) {
+            return;
+        }
+
         var nombre = $("rg-nombre").value.trim();
         var apellido = $("rg-apellido").value.trim();
         var correo = $("rg-email").value.trim();
@@ -1055,8 +1068,139 @@
         }
     }
 
+    function configurarValidacionRegistro() {
+        if (!window.DachiValidar) { return; }
+        var V = window.DachiValidar;
+        var correo = function (valor) {
+            return isValidEmail(valor) ? '' : 'Escribe un correo electrónico válido.';
+        };
+        var nombre = function (valor) {
+            return esNombreValido(valor) ? '' : 'Usa solo letras y hasta 15 caracteres.';
+        };
+        var nombreConMinimo = function (etiqueta) {
+            return function (valor) {
+                return valor.length < 2 ? 'El ' + etiqueta + ' debe tener mínimo 2 caracteres.' : nombre(valor);
+            };
+        };
+        var contrasena = function (valor) {
+            return isValidPassword(valor) ? '' : 'Usa mínimo 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.';
+        };
+        var confirmar = function (id) {
+            return function (valor) {
+                return valor === $(id).value ? '' : 'Las contraseñas no coinciden.';
+            };
+        };
+        var terminos = function (el) { return el.closest('.auth-check'); };
+
+        ['rg', 'rp'].forEach(function (prefijo) {
+            var segundoNombre = prefijo + '-nombre2';
+            var segundoApellido = prefijo + '-apellido2';
+            V.campo(prefijo + '-nombre', { etiqueta: 'el nombre', vacio: 'Escribe tu nombre.', maxLen: 15, validar: nombreConMinimo('nombre') });
+            V.campo(prefijo + '-apellido', { etiqueta: 'el apellido', vacio: 'Escribe tu apellido.', maxLen: 15, validar: nombreConMinimo('apellido') });
+            V.campo(segundoNombre, { requerido: false, etiqueta: 'el segundo nombre', maxLen: 15, validar: nombre });
+            V.campo(segundoApellido, { requerido: false, etiqueta: 'el segundo apellido', maxLen: 15, validar: nombre });
+            V.campo(prefijo + '-email', { etiqueta: 'el correo electrónico', vacio: 'Escribe tu correo electrónico.', maxLen: 150, validar: correo });
+            V.campo(prefijo + '-password', { etiqueta: 'la contraseña', vacio: 'Escribe tu contraseña.', validar: contrasena });
+            V.campo(prefijo + '-password2', {
+                etiqueta: 'la confirmación de contraseña', vacio: 'Confirma tu contraseña.',
+                validar: confirmar(prefijo + '-password')
+            });
+            var clave = $(prefijo + '-password');
+            var confirmarClave = $(prefijo + '-password2');
+            if (clave && confirmarClave) {
+                clave.addEventListener('input', function () {
+                    if (confirmarClave.getAttribute('aria-invalid') === 'true') { V.revisar(confirmarClave); }
+                });
+            }
+            var checkTerminos = $(prefijo + '-terms');
+            if (checkTerminos) {
+                V.campo(checkTerminos, {
+                    vacio: 'Acepta los términos y la política de privacidad para continuar.',
+                    ancla: terminos
+                });
+            }
+        });
+
+        V.campo('rg-telefono', {
+            requerido: false, etiqueta: 'el teléfono',
+            validar: function (valor) {
+                var digitos = valor.replace(/\D/g, '');
+                return !valor || /^\d{8,9}$/.test(digitos) ? '' : 'Escribe un teléfono válido de 8 o 9 dígitos.';
+            }
+        });
+        V.campo('rp-telefono', {
+            requerido: false, etiqueta: 'el teléfono',
+            validar: function (valor) {
+                var digitos = valor.replace(/\D/g, '');
+                return !valor || /^\d{8,9}$/.test(digitos) ? '' : 'Escribe un teléfono válido de 8 o 9 dígitos.';
+            }
+        });
+        V.campo('rp-cedula', {
+            etiqueta: 'la cédula', vacio: 'Indica tu cédula.',
+            validar: function (valor) {
+                return esCedulaValida(valor) ? '' : 'La cédula admite números y guiones, con máximo 13 dígitos.';
+            }
+        });
+        V.campo('rp-negocio', { etiqueta: 'el nombre del negocio', vacio: 'Indica el nombre de tu negocio.', maxLen: 120 });
+        V.campo('rp-tipo-productor', { etiqueta: 'el tipo de productor', vacio: 'Selecciona tu tipo de productor.' });
+        V.campo('rp-descripcion', {
+            etiqueta: 'la descripción del negocio', vacio: 'Describe tu negocio.',
+            minLen: 20, maxLen: 60
+        });
+        V.campo('rp-finca-prov', { etiqueta: 'la provincia', vacio: 'Selecciona la provincia de tu finca.' });
+        V.campo('rp-finca-dist', { etiqueta: 'el distrito', vacio: 'Selecciona el distrito de tu finca.' });
+        V.campo('rp-finca-corr', { etiqueta: 'el corregimiento', vacio: 'Selecciona el corregimiento de tu finca.' });
+        V.campo('rp-finca-direccion', { requerido: false, etiqueta: 'la dirección de la finca', maxLen: 250 });
+        V.campo('rp-despacho-direccion', { requerido: false, etiqueta: 'la dirección de despacho', maxLen: 250 });
+
+        var grid = document.querySelector('.auth-chip-grid');
+        if (grid) {
+            grid.querySelectorAll('input[type="checkbox"]').forEach(function (chip) {
+                chip.addEventListener('change', function () {
+                    if (grid.querySelector('input:checked')) { V.ok(grid); }
+                });
+            });
+        }
+    }
+
+    function configurarGuiaDescripcionNegocio() {
+        var campo = $('rp-descripcion');
+        var contador = $('rp-descripcion-contador');
+        var sugerencia = $('rp-descripcion-sugerencia');
+        var marcas = document.querySelectorAll('#rp-descripcion-marks [data-meta]');
+        if (!campo || !contador || !sugerencia) { return; }
+
+        function actualizar() {
+            var cantidad = Array.from(campo.value.trim()).length;
+            contador.textContent = String(cantidad);
+            marcas.forEach(function (marca) {
+                var meta = Number(marca.getAttribute('data-meta'));
+                marca.classList.toggle('is-reached', cantidad >= meta);
+                marca.classList.toggle('is-minimum', meta === 20);
+            });
+
+            if (cantidad === 0) {
+                sugerencia.textContent = 'Mínimo 20 caracteres. Cada marca te guía de 10 en 10.';
+            } else if (cantidad < 10) {
+                sugerencia.textContent = 'Escribe hasta la primera meta de 10 caracteres; el mínimo para continuar es 20.';
+            } else if (cantidad < 20) {
+                sugerencia.textContent = '¡Meta de 10 alcanzada! Agrega ' + (20 - cantidad) + ' caracteres más para cumplir el mínimo.';
+            } else if (cantidad >= 60) {
+                sugerencia.textContent = '¡Llegaste al máximo de 60 caracteres! La descripción está lista.';
+            } else {
+                var siguienteMeta = Math.min(60, (Math.floor(cantidad / 10) + 1) * 10);
+                sugerencia.textContent = '¡Mínimo cumplido! Próxima recomendación: ' + siguienteMeta + ' caracteres; puedes continuar hasta 60.';
+            }
+        }
+
+        campo.addEventListener('input', actualizar);
+        actualizar();
+    }
+
     function initFiltroRol() {
         enlazarFiltrosCampos();
+        configurarValidacionRegistro();
+        configurarGuiaDescripcionNegocio();
         enlazarMedidorContrasena("rg-password", "rg-strength-fill", "rg-strength-label");
         enlazarMedidorContrasena("rp-password", "rp-strength-fill", "rp-strength-label");
         enlazarChecksPassword("rg-password", "rg-pass-checks");

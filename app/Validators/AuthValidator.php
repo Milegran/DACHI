@@ -80,6 +80,12 @@ class AuthValidator
             return "Indique su tipo de productor";
         }
 
+        $descripcionNegocio = trim((string) ($datos['descripcion_negocio'] ?? ''));
+        $longitudDescripcion = mb_strlen($descripcionNegocio);
+        if ($longitudDescripcion < 20 || $longitudDescripcion > 60) {
+            return "La descripcion del negocio debe tener entre 20 y 60 caracteres";
+        }
+
         // PASO 3 - Ubicacion de produccion
         foreach (['finca_provincia', 'finca_distrito', 'finca_corregimiento'] as $campo) {
             $valor = trim((string) ($datos[$campo] ?? ''));

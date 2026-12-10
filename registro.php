@@ -65,7 +65,8 @@ $conn->close();
         rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css"
         integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ" crossorigin="anonymous" rel="stylesheet" />
-    <link href="css/dachi-auth.css" rel="stylesheet" />
+    <link href="css/dachi-auth.css?v=20261209b" rel="stylesheet" />
+    <link href="css/dachi-validar.css?v=20261209a" rel="stylesheet" />
 </head>
 
 <body class="auth-page auth-page--split">
@@ -406,7 +407,18 @@ $conn->close();
                             <div class="auth-field">
                                 <label class="auth-field-label" for="rp-descripcion">Descripción del negocio</label>
                                 <textarea class="auth-input auth-textarea" id="rp-descripcion" rows="4"
-                                    maxlength="500" placeholder="Cuéntanos sobre tu producción y prácticas"></textarea>
+                                    maxlength="60" placeholder="Cuéntanos qué produces y qué distingue tu negocio"></textarea>
+                                <div class="auth-description-guide">
+                                    <div class="auth-description-marks" id="rp-descripcion-marks" aria-hidden="true">
+                                        <span data-meta="10">10</span><span data-meta="20">20</span>
+                                        <span data-meta="30">30</span><span data-meta="40">40</span>
+                                        <span data-meta="50">50</span><span data-meta="60">60</span>
+                                    </div>
+                                    <div class="auth-description-info">
+                                        <span id="rp-descripcion-sugerencia" aria-live="polite" aria-atomic="true">Mínimo 20 caracteres. Cada marca te guía de 10 en 10.</span>
+                                        <strong><span id="rp-descripcion-contador">0</span>/60 caracteres</strong>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="rg-nav row">
@@ -508,7 +520,8 @@ $conn->close();
             'corregimientos' => $__geo_corregimientos,
         ]); ?>;
     </script>
-    <script src="js/dachi-auth.js?v=2026081101"></script>
+    <script src="js/dachi-validar.js?v=20261209a"></script>
+    <script src="js/dachi-auth.js?v=20261209c"></script>
 </body>
 
 </html>
