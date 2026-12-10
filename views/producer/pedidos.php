@@ -117,6 +117,7 @@ $pageTitle = 'Mis pedidos';
         <?php foreach ($pedidos as $pedido): ?>
             <?php
             [$grupo, $paso, $tagClase, $tagIco, $tagTxt] = pdEtapaPedido($pedido);
+            if ($grupo === 'entregado') { continue; }
             $cliente = trim(($pedido['comprador_nombre'] ?? '') . ' ' . ($pedido['comprador_apellido'] ?? ''));
             $limite = $pedido['fecha_limite_entrega'] ?? null;
             $avisoEntrega = null;
@@ -221,6 +222,33 @@ $pageTitle = 'Mis pedidos';
                 <?php endif; ?>
             </article>
         <?php endforeach; ?>
+        <?php $entregados = array_values(array_filter($pedidos, static fn($p) => pdEtapaPedido($p)[0] === 'entregado')); ?>
+        <?php if ($entregados): ?>
+            <div class="pd-entregados" data-grupo="entregado">
+                <h2 class="pd-entregados-titulo"><span class="pd-punto" aria-hidden="true"></span>Entregados <em><?= count($entregados) ?></em></h2>
+                <div class="pd-entregados-grid">
+                    <?php foreach ($entregados as $pedido): ?>
+                        <?php
+                        $cli = trim(($pedido['comprador_nombre'] ?? '') . ' ' . ($pedido['comprador_apellido'] ?? ''));
+                        $resumen = implode(', ', array_map(static fn($pr) => pdEsc($pr['producto_nombre']) . ' x' . rtrim(rtrim(number_format((float) $pr['cantidad'], 2), '0'), '.'), $pedido['productos']));
+                        ?>
+                        <article class="pd-card pd-ent-card" aria-labelledby="ent<?= (int) $pedido['id'] ?>">
+                            <div class="pd-ent-top">
+                                <b class="pd-ent-num" id="ent<?= (int) $pedido['id'] ?>">#<?= (int) $pedido['id'] ?></b>
+                                <b class="pd-ent-total"><?= pdDinero($pedido['total_compra']) ?></b>
+                            </div>
+                            <p class="pd-ent-cliente"><?= pdEsc($cli !== '' ? $cli : 'Cliente') ?></p>
+                            <p class="pd-ent-fecha"><span class="material-symbols-outlined" aria-hidden="true">event</span>Comprado el <?= pdFecha($pedido['fecha']) ?></p>
+                            <p class="pd-ent-prods"><?= $resumen ?></p>
+                            <div class="pd-ent-pie">
+                                <span class="pd-tag pd-tag-verde"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Entregado</span>
+                                <button type="button" class="pd-btn pd-btn-claro" onclick="DachiFactura.abrir(<?= (int) $pedido['id'] ?>)"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Ver factura</button>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endif; ?>
     </section>
     <div class="pd-card pd-vacio hidden" id="pedidosSinFiltro">
         <span class="material-symbols-outlined" aria-hidden="true">filter_alt_off</span>

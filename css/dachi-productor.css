@@ -433,3 +433,24 @@ html.dark .pd-chip.is-on { background: #1f8a52; border-color: #1f8a52; }
 .pd-sin-scroll { scrollbar-width: none; -ms-overflow-style: none; }
 .pd-sin-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
 #profileModal .pd-sin-scroll { scrollbar-width: none; }
+
+/* Pedidos entregados: tarjetas compactas como el tablero de logística */
+.pd-entregados { margin-top: 10px; }
+.pd-entregados-titulo { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; font-size: .95rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pd-tinta); }
+.pd-entregados-titulo em { font-style: normal; font-size: .85rem; padding: 2px 10px; border-radius: 999px; background: var(--pd-verde-suave); color: var(--pd-verde); }
+.pd-punto { width: 11px; height: 11px; border-radius: 50%; background: var(--pd-verde); }
+.pd-entregados-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.pd-ent-card { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 20px; }
+.pd-ent-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pd-ent-num { font-family: 'Outfit', 'DM Sans', sans-serif; font-size: 1.25rem; color: var(--pd-verde); }
+.pd-ent-total { font-size: 1.1rem; color: var(--pd-tinta); }
+.pd-ent-cliente { margin: 6px 0 0; font-weight: 700; color: var(--pd-tinta); }
+.pd-ent-fecha { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .9rem; color: var(--pd-tenue); }
+.pd-ent-fecha .material-symbols-outlined { font-size: 18px; }
+.pd-ent-prods { margin: 4px 0 0; font-size: .92rem; line-height: 1.4; color: var(--pd-texto); }
+.pd-ent-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; flex-wrap: wrap; }
+
+/* Botones de acción del pedido: dentro de la tarjeta, con aire abajo */
+.pd-pedido-acciones { padding-bottom: 20px; margin-top: 4px; }
+.pd-pedido-acciones.pd-pedido-factura { padding-bottom: 12px; }
+.pd-pedido-acciones.pd-pedido-factura + .pd-pedido-acciones { margin-top: 0; padding-top: 14px; }
