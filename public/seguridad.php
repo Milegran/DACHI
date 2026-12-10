@@ -6,6 +6,14 @@
 // ============================================================
 require_once __DIR__ . '/../app/Security/Bootstrap.php';
 SecurityBootstrap::sessionStart();
+
+// Permite cerrar la sesión desde esta pantalla incluso si el MFA es obligatorio.
+if (isset($_GET['logout'])) {
+    SecurityBootstrap::destroy();
+    header('Location: ../index.php');
+    exit;
+}
+
 require_once __DIR__ . '/../app/Security/MfaService.php';
 
 if (empty($_SESSION['usuario']['id'])) {
@@ -115,7 +123,7 @@ $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
         <?php if (!$obligatorio || $habilitado): ?>
             <a class="sec-back" href="<?= $e($destinoPanel) ?>"><span class="material-symbols-outlined">arrow_back</span>Volver a mi panel</a>
         <?php else: ?>
-            <a class="sec-back" href="../panel.php?logout=1"><span class="material-symbols-outlined">logout</span>Cerrar sesi&oacute;n</a>
+            <a class="sec-back" href="?logout=1"><span class="material-symbols-outlined">logout</span>Cerrar sesi&oacute;n</a>
         <?php endif; ?>
     </header>
 
