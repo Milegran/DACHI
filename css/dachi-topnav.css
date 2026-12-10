@@ -1,0 +1,710 @@
+/* ==========================================================================
+   DACHI - Menu superior del consumidor (reemplaza al menu lateral).
+   Solo actua con body.dachi-topnav; admin, productor y logistica no cambian.
+   ========================================================================== */
+
+body.dachi-topnav {
+    --topnav-primary: #003118;
+    --topnav-primary-2: #16482b;
+    --topnav-tint: #e8f3ea;
+    --topnav-ink-2: #414942;
+    --topnav-line: #dfe5dc;
+    --topnav-amber: #ffc641;
+}
+
+html.dark body.dachi-topnav {
+    --topnav-primary: #8fd6a3;
+    --topnav-primary-2: #8fd6a3;
+    --topnav-tint: rgba(143, 214, 163, 0.1);
+    --topnav-ink-2: #b4bfb0;
+    --topnav-line: #2a3228;
+}
+
+/* Fuera el menu lateral, su capa oscura y el boton hamburguesa. */
+body.dachi-topnav #sidebar,
+body.dachi-topnav #dachiSidebar,
+body.dachi-topnav #sidebarOverlay,
+body.dachi-topnav #dachiSidebarOverlay,
+body.dachi-topnav .dachi-sidebar-toggle {
+    display: none !important;
+}
+
+/* El contenido vuelve a ocupar todo el ancho, centrado. */
+body.dachi-app.dachi-topnav > nav,
+body.dachi-app.dachi-topnav > main,
+body.dachi-app.dachi-topnav > footer {
+    width: 100% !important;
+    margin-left: 0 !important;
+}
+
+body.dachi-app.dachi-topnav > nav > div,
+body.dachi-app.dachi-topnav > footer > div {
+    max-width: 1440px !important;
+    margin-right: auto !important;
+    margin-left: auto !important;
+}
+
+body.dachi-app.dachi-topnav > main {
+    max-width: 1440px !important;
+    margin-right: auto !important;
+    margin-left: auto !important;
+}
+
+body.dachi-app.dachi-topnav .dachi-topbar-logo,
+body.dachi-app.dachi-topnav .dachi-mobile-brand {
+    display: flex !important;
+}
+
+/* Logo recortado (sin margen transparente) y mas grande para que se lea. */
+body.dachi-app.dachi-topnav .dachi-topbar-logo {
+    display: block !important;
+    width: auto;
+    height: 44px;
+    max-width: 180px;
+    object-fit: contain;
+}
+
+@media (max-width: 767px) {
+    body.dachi-app.dachi-topnav .dachi-topbar-logo {
+        height: 36px;
+        max-width: 132px;
+    }
+}
+
+/* ---------- Barra de enlaces ---------- */
+.dachi-topnav-bar {
+    border-top: 1px solid var(--topnav-line);
+}
+
+.dachi-topnav-list {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 1440px;
+    height: 52px;
+    margin: 0 auto;
+    padding: 0 24px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.dachi-topnav-list::-webkit-scrollbar {
+    display: none;
+}
+
+.dachi-topnav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    color: var(--topnav-ink-2);
+    font-family: "DM Sans", system-ui, sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dachi-topnav-link .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.dachi-topnav-link::after {
+    position: absolute;
+    right: 16px;
+    bottom: -6px;
+    left: 16px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--topnav-primary-2);
+    content: "";
+    transform: scaleX(0);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dachi-topnav-link:hover {
+    background: var(--topnav-tint);
+    color: var(--topnav-primary);
+}
+
+.dachi-topnav-link.is-active {
+    color: var(--topnav-primary);
+}
+
+.dachi-topnav-link.is-active::after {
+    transform: scaleX(1);
+}
+
+.dachi-topnav-link:focus-visible {
+    outline: 3px solid var(--topnav-amber);
+    outline-offset: 2px;
+}
+
+.dachi-topnav-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--topnav-amber);
+    color: #261a00;
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 20px;
+    text-align: center;
+}
+
+/* La barra de filtros del catalogo queda debajo de las dos filas fijas. */
+@media (min-width: 901px) {
+    body.dachi-topnav .shop-toolbar {
+        top: 136px;
+    }
+}
+
+body.dachi-topnav .shop-catalog,
+body.dachi-topnav #ofertas,
+body.dachi-topnav #consumer-dashboard {
+    scroll-margin-top: 140px;
+}
+
+/* ---------- Movil ---------- */
+@media (max-width: 767px) {
+    .dachi-topnav-list {
+        justify-content: flex-start;
+        height: 50px;
+        padding: 0 12px;
+        scroll-snap-type: x proximity;
+    }
+
+    .dachi-topnav-link {
+        height: 38px;
+        padding: 0 12px;
+        font-size: 0.86rem;
+        scroll-snap-align: start;
+    }
+
+    .dachi-topnav-link::after {
+        bottom: -5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dachi-topnav-link,
+    .dachi-topnav-link::after {
+        transition: none;
+    }
+}
+
+/* ---------- Tipografia de tienda (solo consumidor) ----------
+   Outfit en titulares y precios; DM Sans en textos y botones.
+   Sustituye la serif del panel general dentro de la vista de compra. */
+body.dachi-app.dachi-topnav {
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.dachi-topnav .font-body-md,
+body.dachi-topnav .font-body-lg,
+body.dachi-topnav .font-label-md,
+body.dachi-topnav .font-label-sm,
+body.dachi-topnav .font-sans {
+    font-family: "DM Sans", system-ui, sans-serif !important;
+}
+
+body.dachi-topnav h1,
+body.dachi-topnav h2,
+body.dachi-topnav h3,
+body.dachi-topnav .font-headline-sm,
+body.dachi-topnav .font-headline-md,
+body.dachi-topnav .font-display-lg,
+body.dachi-topnav .font-serif {
+    font-family: "Outfit", "DM Sans", system-ui, sans-serif !important;
+    font-weight: 700;
+    letter-spacing: -0.02em !important;
+}
+
+body.dachi-topnav .dachi-topnav-link {
+    font-family: "DM Sans", system-ui, sans-serif;
+    letter-spacing: -0.005em !important;
+}
+
+/* ---------- Boton "Carrito" del header (pastilla verde clara) ---------- */
+.dachi-cart-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 10px 0 14px;
+    border-radius: 999px;
+    background: #e3f1e6;
+    color: #0f3a22;
+    font-family: "DM Sans", system-ui, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.dachi-cart-pill:hover {
+    background: #d2e9d8;
+}
+
+.dachi-cart-pill:active {
+    transform: scale(0.97);
+}
+
+.dachi-cart-pill:focus-visible {
+    outline: 3px solid #ffc641;
+    outline-offset: 2px;
+}
+
+.dachi-cart-pill .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.dachi-cart-pill-badge {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ffc641;
+    color: #261a00;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 22px;
+    text-align: center;
+}
+
+.dachi-cart-pill-badge.hidden {
+    display: none;
+}
+
+.dachi-cart-pill-badge.is-bump {
+    animation: pill-bump 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pill-bump {
+    40% { transform: scale(1.3); }
+}
+
+html.dark .dachi-cart-pill {
+    background: rgba(143, 214, 163, 0.14);
+    color: #b9efc7;
+}
+
+@media (max-width: 520px) {
+    .dachi-cart-pill {
+        padding: 0 8px 0 10px;
+    }
+
+    .dachi-cart-pill-label {
+        display: none;
+    }
+}
+
+/* ---------- Menu "Categorias" (panel desplegable) ---------- */
+.dachi-topnav-bar {
+    position: relative;
+}
+
+button.dachi-topnav-link {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.dachi-topnav-caret {
+    margin-left: -2px;
+    font-size: 18px !important;
+    transition: transform 0.25s ease;
+}
+
+.dachi-topnav-link.is-open {
+    background: var(--topnav-tint);
+    color: var(--topnav-primary);
+}
+
+.dachi-topnav-link.is-open .dachi-topnav-caret {
+    transform: rotate(180deg);
+}
+
+.dachi-cat-menu {
+    position: absolute;
+    z-index: 60;
+    top: 100%;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--topnav-line);
+    border-bottom: 1px solid var(--topnav-line);
+    background: #fff;
+    box-shadow: 0 24px 48px -24px rgba(0, 49, 24, 0.35);
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dachi-cat-menu.is-open {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+html.dark .dachi-cat-menu {
+    background: #161b15;
+}
+
+.dachi-cat-menu-inner {
+    max-width: 1280px;
+    max-height: min(70vh, 620px);
+    margin: 0 auto;
+    padding: 22px 24px 26px;
+    overflow-y: auto;
+}
+
+.dachi-cat-menu-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 20px;
+    margin-bottom: 18px;
+}
+
+.dachi-cat-menu-title {
+    margin: 0;
+    color: var(--topnav-primary);
+    font-family: "Outfit", "DM Sans", sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.dachi-cat-menu-sub {
+    margin: 2px 0 0;
+    color: var(--topnav-ink-2);
+    font-size: 0.9rem;
+}
+
+.dachi-cat-menu-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--topnav-primary-2);
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.dachi-cat-menu-all:hover {
+    text-decoration: underline;
+}
+
+.dachi-cat-menu-all .material-symbols-outlined {
+    font-size: 18px;
+}
+
+.dachi-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 14px;
+}
+
+.dachi-cat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 14px 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    background: transparent;
+    color: inherit;
+    font-family: "DM Sans", system-ui, sans-serif;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.dachi-cat-card:hover {
+    border-color: var(--topnav-line);
+    background: var(--topnav-tint);
+    transform: translateY(-2px);
+}
+
+.dachi-cat-card:focus-visible {
+    outline: 3px solid var(--topnav-amber);
+    outline-offset: 2px;
+}
+
+.dachi-cat-img {
+    display: block;
+    width: 84px;
+    height: 84px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    border-radius: 50%;
+    box-shadow: 0 10px 20px -14px rgba(0, 49, 24, 0.6);
+}
+
+.dachi-cat-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dachi-cat-name {
+    color: #191c1a;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+html.dark .dachi-cat-name {
+    color: #dfe5dc;
+}
+
+.dachi-cat-count {
+    color: var(--topnav-ink-2);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.dachi-cat-card.is-empty .dachi-cat-img {
+    filter: saturate(0.6);
+    opacity: 0.8;
+}
+
+.dachi-cat-card.is-empty .dachi-cat-count {
+    color: #b7791f;
+}
+
+.dachi-cat-loading {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 24px 0;
+    color: var(--topnav-ink-2);
+    text-align: center;
+}
+
+@media (max-width: 767px) {
+    .dachi-cat-menu-inner {
+        padding: 18px 14px 20px;
+    }
+
+    .dachi-cat-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .dachi-cat-img {
+        width: 68px;
+        height: 68px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dachi-cat-menu,
+    .dachi-cat-card,
+    .dachi-topnav-caret {
+        transition: none;
+    }
+}
+
+/* ---------- Header estandarizado (todas las paginas del consumidor) ----------
+   Mismo alto (42px) para Carrito, iconos y avatar; mismo espaciado y
+   bloque de cuenta (nombre + rol) alineado a la derecha. */
+body.dachi-topnav .dachi-topbar-actions {
+    align-items: center;
+    gap: 6px !important;
+}
+
+body.dachi-topnav .dachi-topbar-actions .dachi-icon-button {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 50%;
+    color: var(--topnav-ink-2);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+body.dachi-topnav .dachi-topbar-actions .dachi-icon-button:hover {
+    background: var(--topnav-tint);
+    color: var(--topnav-primary);
+}
+
+body.dachi-topnav .dachi-topbar-actions .dachi-icon-button .material-symbols-outlined {
+    font-size: 24px;
+}
+
+body.dachi-topnav .dachi-action-badge {
+    top: 3px;
+    right: 3px;
+}
+
+body.dachi-topnav .dachi-cart-pill {
+    margin-right: 4px;
+}
+
+body.dachi-topnav .dachi-topbar-divider {
+    width: 1px;
+    height: 28px;
+    margin: 0 8px;
+    background: var(--topnav-line);
+}
+
+body.dachi-topnav .dachi-account-text {
+    margin-right: 4px;
+    line-height: 1.15;
+    text-align: right;
+}
+
+body.dachi-topnav .dachi-account-name {
+    display: block;
+    color: #191c1a;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+html.dark body.dachi-topnav .dachi-account-name {
+    color: #dfe5dc;
+}
+
+body.dachi-topnav .dachi-account-role {
+    display: block;
+    margin-top: 2px;
+    color: var(--topnav-ink-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+body.dachi-topnav .dachi-account-avatar {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    font-size: 1rem;
+    transition: background-color 0.2s ease;
+}
+
+body.dachi-topnav .dachi-account-avatar:hover {
+    background: var(--topnav-tint);
+}
+
+/* ---------- Menu inferior con mas aire (5 secciones repartidas) ---------- */
+.dachi-topnav-list {
+    justify-content: center;
+    gap: clamp(12px, 4.5vw, 72px);
+    max-width: 1180px;
+    height: 58px;
+}
+
+.dachi-topnav-link {
+    gap: 10px;
+    padding: 0 18px;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 767px) {
+    .dachi-topnav-list {
+        justify-content: flex-start;
+        gap: 6px;
+        height: 52px;
+    }
+
+    .dachi-topnav-link {
+        padding: 0 14px;
+        font-size: 0.9rem;
+    }
+}
+
+/* ---------- Buscador superior con "Ordenar" integrado ---------- */
+body.dachi-topnav .dachi-global-search.has-sort input {
+    padding-right: 190px !important;
+}
+
+.dachi-search-sort {
+    position: absolute;
+    z-index: 2;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px 0 12px;
+    border-left: 1px solid var(--topnav-line);
+    border-radius: 0 999px 999px 0;
+    color: var(--topnav-ink-2);
+    cursor: pointer;
+}
+
+.dachi-search-sort .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.dachi-search-sort select {
+    height: 100%;
+    max-width: 150px;
+    padding: 0 26px 0 2px !important;
+    border: 0 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    color: #191c1a;
+    font-family: "DM Sans", system-ui, sans-serif;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+html.dark .dachi-search-sort select {
+    color: #dfe5dc;
+}
+
+.dachi-search-sort select:focus-visible {
+    outline: 2px solid var(--topnav-amber);
+    outline-offset: 2px;
+    border-radius: 999px;
+}
+
+.dachi-search-results .dachi-search-all {
+    justify-content: center;
+    gap: 6px;
+    margin-top: 4px;
+    border-top: 1px solid var(--topnav-line);
+    border-radius: 0 0 14px 14px;
+    color: var(--topnav-primary-2);
+    font-weight: 800;
+}
+
+.dachi-search-results .dachi-search-all .material-symbols-outlined {
+    font-size: 18px;
+}
+
+@media (max-width: 640px) {
+    body.dachi-topnav .dachi-global-search.has-sort input {
+        padding-right: 58px !important;
+    }
+
+    .dachi-search-sort {
+        padding: 0 4px 0 8px;
+    }
+
+    /* En movil solo el icono; el select invisible ocupa el boton. */
+    .dachi-search-sort select {
+        position: absolute;
+        inset: 0;
+        max-width: none;
+        opacity: 0;
+    }
+}
+
+.dachi-search-results button.dachi-search-all {
+    display: flex !important;
+    grid-template-columns: none !important;
+    width: 100%;
+    padding: 12px;
+    white-space: nowrap;
+}

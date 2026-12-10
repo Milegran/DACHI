@@ -6,7 +6,7 @@ $producerUserRole = 'Productor';
 $producerUserInicial = strtoupper(mb_substr(trim(($contexto['usuario']['nombre'] ?? 'P')), 0, 1));
 $producerSubmenu = null;
 ?>
-<body class="min-h-screen" style="font-family:'Plus Jakarta Sans',sans-serif;">
+<body class="min-h-screen" style="font-family:'DM Sans',system-ui,sans-serif;">
     <script>
 if(localStorage.getItem('dachiProducerSidebarCollapsed')==='1')document.body.classList.add('sidebar-collapsed');
 </script>
@@ -68,7 +68,7 @@ if(localStorage.getItem('dachiProducerSidebarCollapsed')==='1')document.body.cla
                     <button class="w-10 h-10 inline-flex items-center justify-center rounded-full hover:bg-surface-container-low transition-colors lg:hidden flex-none" onclick="toggleSidebarMobile()" title="Abrir menú" type="button">
                         <span class="material-symbols-outlined text-primary">menu</span>
                     </button>
-                    <img src="../../img/LG.png" alt="DACHI" class="topbar-logo h-[64px] w-auto object-contain flex-none" />
+                    <img src="../../img/LG-recortado.png" alt="DACHI" class="topbar-logo h-[46px] w-auto object-contain flex-none" />
                 </div>
 
                 <div class="relative flex-1 max-w-2xl mx-auto hidden md:block">
@@ -110,12 +110,12 @@ if(localStorage.getItem('dachiProducerSidebarCollapsed')==='1')document.body.cla
                     </div>
 
                     <div class="relative">
-                        <button class="w-10 h-10 rounded-full border-2 border-primary overflow-hidden flex items-center justify-center font-bold text-primary cursor-pointer" onclick="toggleUserMenu()" title="Abrir perfil" type="button">
+                        <button class="w-10 h-10 rounded-full border-2 border-primary overflow-hidden flex items-center justify-center font-bold text-primary cursor-pointer" data-foto-host onclick="toggleUserMenu()" title="Abrir perfil" type="button">
                             <span><?= $producerUserInicial ?></span>
                         </button>
                         <div class="user-menu absolute right-0 top-12 w-72 bg-white rounded-2xl border border-outline-variant/50 shadow-xl p-2 z-[200]" id="userMenu">
                             <div class="flex items-center gap-3 p-3 border-b border-outline-variant/30 mb-2">
-                                <div class="w-12 h-12 rounded-full bg-primary-fixed overflow-hidden border border-outline-variant flex items-center justify-center font-bold text-primary flex-none">
+                                <div class="w-12 h-12 rounded-full bg-primary-fixed overflow-hidden border border-outline-variant flex items-center justify-center font-bold text-primary flex-none" data-foto-host>
                                     <span><?= $producerUserInicial ?></span>
                                 </div>
                                 <div class="min-w-0">

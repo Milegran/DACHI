@@ -14,11 +14,17 @@ class AdminPagoService
         $hoy = date('Y-m-d');
         $mes = date('Y-m');
 
-        $r = $this->conn->query("SELECT COALESCE(SUM(total_pagado),0) AS total FROM pagos WHERE DATE(fecha_pago) = '$hoy' AND estado = 'recibido'");
-        $resumen['ventas_hoy'] = (float)$r->fetch_assoc()['total'];
+        $stmt = $this->conn->prepare("SELECT COALESCE(SUM(total_pagado),0) AS total FROM pagos WHERE DATE(fecha_pago) = ? AND estado = 'recibido'");
+        $stmt->bind_param('s', $hoy);
+        $stmt->execute();
+        $resumen['ventas_hoy'] = (float)$stmt->get_result()->fetch_assoc()['total'];
+        $stmt->close();
 
-        $r = $this->conn->query("SELECT COALESCE(SUM(total_pagado),0) AS total FROM pagos WHERE DATE_FORMAT(fecha_pago,'%Y-%m') = '$mes' AND estado = 'recibido'");
-        $resumen['ventas_mes'] = (float)$r->fetch_assoc()['total'];
+        $stmt = $this->conn->prepare("SELECT COALESCE(SUM(total_pagado),0) AS total FROM pagos WHERE DATE_FORMAT(fecha_pago,'%Y-%m') = ? AND estado = 'recibido'");
+        $stmt->bind_param('s', $mes);
+        $stmt->execute();
+        $resumen['ventas_mes'] = (float)$stmt->get_result()->fetch_assoc()['total'];
+        $stmt->close();
 
         $r = $this->conn->query("SELECT COALESCE(SUM(total_pagado),0) AS total FROM pagos WHERE estado = 'recibido'");
         $resumen['total_procesado'] = (float)$r->fetch_assoc()['total'];

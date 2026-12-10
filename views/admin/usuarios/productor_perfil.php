@@ -412,7 +412,17 @@ function openProductDetails(prod) {
                                     </div>
                                 </td>
                                 <td class="py-4 px-6 text-body-sm text-secondary"><?= htmlspecialchars($prod['categoria'] ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
-                                <td class="py-4 px-6 text-right font-bold text-on-surface">$<?= htmlspecialchars($prod['precio'] ?? '0.00', ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="py-4 px-6 text-right">
+                                    <?php $descAdmin = (float) ($prod['descuento'] ?? 0); ?>
+                                    <?php if ($descAdmin > 0): ?>
+                                        <span class="block font-bold text-error">$<?= htmlspecialchars($prod['precio_final'] ?? $prod['precio'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="block text-xs text-secondary"><s>$<?= htmlspecialchars($prod['precio'] ?? '0.00', ENT_QUOTES, 'UTF-8') ?></s>
+                                            <span class="ml-1 inline-flex items-center rounded-full bg-error px-1.5 py-0.5 text-[10px] font-bold text-white">-<?= rtrim(rtrim(number_format($descAdmin, 2, '.', ''), '0'), '.') ?>%</span>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="font-bold text-on-surface">$<?= htmlspecialchars($prod['precio'] ?? '0.00', ENT_QUOTES, 'UTF-8') ?></span>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="py-4 px-6 text-center">
                                     <span class="font-bold text-sm <?= (int)($prod['stock'] ?? 0) <= 0 ? 'text-error' : ((int)($prod['stock'] ?? 0) <= 5 ? 'text-secondary' : 'text-on-surface') ?>">
                                         <?= (int)($prod['stock'] ?? 0) ?>
@@ -442,23 +452,20 @@ function openProductDetails(prod) {
                                             class="p-2 rounded-lg hover:bg-primary/90 text-primary hover:text-white transition-all" title="Detalles">
                                             <span class="material-symbols-outlined text-[20px]">visibility</span>
                                         </button>
+                                        <label class="relative inline-flex items-center cursor-pointer align-middle"
+                                            title="<?= $estado !== 'inactivo' ? 'Deshabilitar producto' : 'Habilitar producto' ?>"
+                                            onclick="event.stopPropagation();">
+                                            <input type="checkbox" class="sr-only peer" <?= $estado !== 'inactivo' ? 'checked' : '' ?>
+                                                onchange='event.stopPropagation(); this.checked = <?= $estado !== 'inactivo' ? 'true' : 'false' ?>; cambiarEstadoProducto(<?= (int)$prod['id'] ?>, "<?= $estado !== 'inactivo' ? 'inactivo' : 'aprobado' ?>");' />
+                                            <div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:bg-green-600"></div>
+                                        </label>
                                         <?php if ($estado !== 'aprobado'): ?>
                                             <button onclick="event.stopPropagation(); cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'aprobado')"
-                                                class="p-2 rounded-lg hover:bg-primary/90 text-white transition-colors" title="Aprobar">
-                                                <span class="material-symbols-outlined text-[20px]">check_circle</span>
-                                            </button>
+                                                class="px-3 py-1.5 rounded-lg bg-surface-container text-primary font-label-bold text-label-sm hover:bg-green-700 hover:text-white transition-all inline-flex items-center gap-1">Aprobar</button>
                                         <?php endif; ?>
                                         <?php if ($estado !== 'rechazado'): ?>
                                             <button onclick="event.stopPropagation(); cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'rechazado')"
-                                                class="p-2 rounded-lg hover:bg-error-container/40 text-error transition-colors" title="Rechazar">
-                                                <span class="material-symbols-outlined text-[20px]">cancel</span>
-                                            </button>
-                                        <?php endif; ?>
-                                        <?php if ($estado !== 'inactivo'): ?>
-                                            <button onclick="event.stopPropagation(); cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'inactivo')"
-                                                class="p-2 rounded-lg hover:bg-surface-container-low text-muted transition-colors" title="Deshabilitar">
-                                                <span class="material-symbols-outlined text-[20px]">visibility_off</span>
-                                            </button>
+                                                class="px-3 py-1.5 rounded-lg bg-surface-container text-error font-label-bold text-label-sm hover:bg-red-600 hover:text-white transition-all inline-flex items-center gap-1">Desaprobar</button>
                                         <?php endif; ?>
                                         <?php if ($estado === 'inactivo' || $estado === 'rechazado'): ?>
                                             <button onclick="event.stopPropagation(); cambiarEstadoProducto(<?= (int)$prod['id'] ?>, 'pendiente')"
@@ -520,6 +527,11 @@ $estandarizadosJson = json_encode($estandarizadosModal ?? [], JSON_UNESCAPED_UNI
                 <div class="space-y-2">
                     <label class="block text-label-bold text-label-bold text-secondary uppercase tracking-wider">Precio ($)</label>
                     <input type="number" name="precio" id="eppPrecio" min="0.01" step="0.01" required class="w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-body-md text-on-surface focus:border-primary focus:outline-none" />
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-label-bold text-label-bold text-secondary uppercase tracking-wider" for="eppDescuento">Descuento en tienda (%)</label>
+                    <input type="number" name="descuento" id="eppDescuento" min="0" max="90" step="0.01" class="w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-body-md text-on-surface focus:border-primary focus:outline-none" placeholder="0 = sin oferta" />
+                    <p class="text-xs text-secondary" id="eppPrecioFinal"></p>
                 </div>
                 <div class="space-y-2">
                     <label class="block text-label-bold text-label-bold text-secondary uppercase tracking-wider">Cantidad</label>
@@ -642,6 +654,8 @@ function openEditProdProductorModal(prod) {
     eppFillEstandares();
     document.getElementById('eppDescripcion').value = prod.descripcion || '';
     document.getElementById('eppPrecio').value = prod.precio || 0;
+    document.getElementById('eppDescuento').value = Number(prod.descuento || 0);
+    eppPreviewDescuento();
     document.getElementById('eppCantidad').value = prod.stock ?? prod.cantidad ?? 0;
     document.getElementById('eppUnidad').value = prod.unidad_vendida || '';
     document.getElementById('eppEstadoAprobacion').value = prod.estado_aprobacion || 'pendiente';
@@ -711,4 +725,15 @@ document.getElementById('eppForm').addEventListener('submit', function (e) {
         })
         .catch(function () { alert('Error de conexión al guardar'); });
 });
+// Vista previa del precio que vera el consumidor con el descuento.
+function eppPreviewDescuento() {
+    const precio = parseFloat(document.getElementById('eppPrecio').value) || 0;
+    const desc = Math.min(90, Math.max(0, parseFloat(document.getElementById('eppDescuento').value) || 0));
+    const out = document.getElementById('eppPrecioFinal');
+    out.textContent = desc > 0
+        ? `Precio en tienda: $${(Math.round(precio * (1 - desc / 100) * 100) / 100).toFixed(2)} (oferta -${desc}%)`
+        : 'Sin oferta: se vende a precio normal.';
+}
+document.getElementById('eppDescuento')?.addEventListener('input', eppPreviewDescuento);
+document.getElementById('eppPrecio')?.addEventListener('input', eppPreviewDescuento);
 </script>

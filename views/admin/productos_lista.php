@@ -143,7 +143,6 @@ input[type=number] { -moz-appearance: textfield; }
                 </thead>
                 <tbody class="divide-y divide-outline-muted">
                     <?php foreach ($productos as $prod): ?>
-                        <?php $prod['imagen'] = urlImagen($prod['imagen'] ?? ''); ?>
                         <?php $estado = $prod['estado'] ?? 'activo'; ?>
                         <tr class="cursor-pointer group hover:bg-surface transition-colors" onclick='openDetailsModal(<?= json_encode($prod, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                             <td class="px-6 py-stack-md">

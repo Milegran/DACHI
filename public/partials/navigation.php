@@ -12,13 +12,16 @@ if ($rolNavegacion === 'consumidor') {
     $itemsNavegacion[] = ['id' => 'seguimiento', 'href' => 'seguimiento.php', 'label' => 'Mis pedidos', 'icon' => 'package_2'];
 }
 ?>
+<?php if ($rolNavegacion === 'consumidor'): ?>
+<script>document.body.classList.add('dachi-topnav');</script>
+<?php endif; ?>
 <div class="fixed inset-0 bg-black/50 z-[60] hidden" id="dachiSidebarOverlay" onclick="toggleDachiSidebar()"></div>
 
 <aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest border-r border-outline-variant z-[70] -translate-x-full dachi-sidebar-transition flex flex-col dachi-shell-surface dachi-shell-border"
     id="dachiSidebar">
     <div class="h-16 px-6 flex items-center justify-between border-b border-outline-variant dachi-shell-border">
         <div class="dachi-sidebar-brand">
-            <img src="../img/LG.png" alt="DACHI" />
+            <img src="../img/LG-recortado.png" alt="DACHI" />
             <span>Gesti&oacute;n agr&iacute;cola</span>
         </div>
         <button class="dachi-sidebar-close w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-surface-container-low dark-surface-low" onclick="toggleDachiSidebar()" title="Compactar menu" type="button">
@@ -49,7 +52,7 @@ if ($rolNavegacion === 'consumidor') {
             <button class="dachi-sidebar-toggle w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-surface-container-low dark-surface-low" onclick="toggleDachiSidebar()" title="Abrir menu" type="button">
                 <span class="material-symbols-outlined text-primary dachi-shell-brand dachi-sidebar-toggle-icon">menu</span>
             </button>
-            <img alt="DACHI" class="dachi-topbar-logo" src="../img/LG.png" />
+            <img alt="DACHI" class="dachi-topbar-logo" src="../img/LG-recortado.png" />
         </div>
 
         <?php if ($rolNavegacion === 'consumidor'): ?>
@@ -63,9 +66,10 @@ if ($rolNavegacion === 'consumidor') {
 
         <div class="dachi-topbar-actions relative flex items-center gap-1 sm:gap-2 flex-none">
             <?php if ($rolNavegacion === 'consumidor'): ?>
-                <a class="dachi-icon-button relative" href="carrito.php" title="Ver carrito">
-                    <span class="material-symbols-outlined">shopping_cart</span>
-                    <span class="<?= $totalCarritoNavegacion > 0 ? '' : 'hidden ' ?>dachi-action-badge" id="contadorNav"><?= $totalCarritoNavegacion ?></span>
+                <a class="dachi-cart-pill" href="carrito.php" aria-label="Abrir carrito">
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                    <span class="dachi-cart-pill-label">Carrito</span>
+                    <span class="<?= $totalCarritoNavegacion > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="contadorNav"><?= $totalCarritoNavegacion ?></span>
                 </a>
             <?php endif; ?>
             <div class="relative">
@@ -86,10 +90,11 @@ if ($rolNavegacion === 'consumidor') {
             </div>
             <a class="dachi-icon-button" href="../panel.php?config=1" title="Configuraci&oacute;n"><span class="material-symbols-outlined">settings</span></a>
             <span class="dachi-topbar-divider hidden sm:block"></span>
-            <span class="hidden md:inline text-sm font-semibold text-on-surface-variant dachi-shell-muted">
-                <?= htmlspecialchars($usuarioActual['nombre'] ?? 'Usuario', ENT_QUOTES, 'UTF-8') ?>
-            </span>
-            <button class="w-10 h-10 rounded-full border-2 border-primary text-primary dark:text-primary-fixed font-bold inline-flex items-center justify-center" id="dachiUserButton" onclick="toggleDachiUserMenu()" type="button">
+            <div class="dachi-account-text hidden md:block">
+                <span class="dachi-account-name"><?= htmlspecialchars($usuarioActual['nombre'] ?? 'Usuario', ENT_QUOTES, 'UTF-8') ?></span>
+                <small class="dachi-account-role"><?= htmlspecialchars(ucfirst($rolNavegacion), ENT_QUOTES, 'UTF-8') ?></small>
+            </div>
+            <button class="dachi-account-avatar w-10 h-10 rounded-full border-2 border-primary text-primary dark:text-primary-fixed font-bold inline-flex items-center justify-center" id="dachiUserButton" onclick="toggleDachiUserMenu()" type="button">
                 <?= htmlspecialchars($inicialNavegacion, ENT_QUOTES, 'UTF-8') ?>
             </button>
             <div class="dachi-user-menu absolute right-0 top-12 w-72 bg-surface-container-lowest rounded-lg border border-outline-variant shadow-xl p-2 z-50 dachi-shell-surface dachi-shell-border" id="dachiUserMenu">
@@ -108,6 +113,9 @@ if ($rolNavegacion === 'consumidor') {
             </div>
         </div>
     </div>
+    <?php if ($rolNavegacion === 'consumidor'): ?>
+        <?php $baseMenu = '../'; $totalCarritoMenu = $totalCarritoNavegacion; require __DIR__ . '/menu_superior.php'; ?>
+    <?php endif; ?>
 </nav>
 
 <script>

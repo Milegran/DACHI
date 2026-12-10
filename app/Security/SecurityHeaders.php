@@ -30,7 +30,7 @@ class SecurityHeaders
         header('X-Frame-Options: DENY');
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
-        header('Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()');
+        header('Permissions-Policy: geolocation=(self), microphone=(), camera=(), payment=()');
         header('Content-Security-Policy: ' . self::csp());
 
         // HSTS solo tiene sentido bajo HTTPS.
@@ -66,8 +66,8 @@ class SecurityHeaders
             "frame-ancestors 'none'",
             "object-src 'none'",
             "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://challenges.cloudflare.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com",
-            "font-src 'self' https://fonts.gstatic.com data:",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net",
+            "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:",
             "img-src 'self' data: blob: https://lh3.googleusercontent.com",
             "connect-src 'self' https://challenges.cloudflare.com",
             "frame-src https://challenges.cloudflare.com",

@@ -101,7 +101,7 @@ class PedidoRepository
 
             ksort($carrito);
             $stmtProducto = $this->conn->prepare(
-                "SELECT p.id, p.nombre, p.precio, p.cantidad, p.estado, p.id_usuario,
+                "SELECT p.id, p.nombre, p.precio, p.descuento, p.cantidad, p.estado, p.id_usuario,
                         COALESCE(u.pedido_minimo, 0) AS pedido_minimo
                  FROM productos p
                  LEFT JOIN usuarios u ON u.id = p.id_usuario
@@ -123,7 +123,9 @@ class PedidoRepository
                     throw new RuntimeException("El stock de " . $producto['nombre'] . " cambio. Actualiza el carrito");
                 }
 
-                $precio = (float) $producto['precio'];
+                // Precio con el descuento vigente del productor (mismo calculo que el carrito).
+                $descuento = max(0.0, min(100.0, (float) ($producto['descuento'] ?? 0)));
+                $precio = round((float) $producto['precio'] * (1 - $descuento / 100), 2);
                 $subtotal = round($precio * $cantidad, 2);
                 $total += $subtotal;
 

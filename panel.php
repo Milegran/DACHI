@@ -6,6 +6,7 @@
 require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/app/Facades/SistemaDachiFacade.php';
 require_once __DIR__ . '/app/Controllers/PanelController.php';
+require_once __DIR__ . '/app/Helpers/FotoPerfilHelper.php';
 
 // BLOQUE SESION (bootstrap de seguridad: cookies + headers)
 require_once __DIR__ . '/app/Security/Bootstrap.php';
@@ -62,9 +63,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
 
     switch ($accion) {
         case 'guardar_perfil':
-            $nombre = trim($_POST['nombre'] ?? '');
-            $apellido = trim($_POST['apellido'] ?? '');
-            $telefono = trim($_POST['telefono'] ?? '');
+            $perfil = Validador::perfil($_POST);
+            if (!$perfil['ok']) {
+                http_response_code(422);
+                echo $perfil['error'];
+                break;
+            }
+            ['nombre' => $nombre, 'apellido' => $apellido, 'telefono' => $telefono] = $perfil['datos'];
             $stmt = $conn->prepare("UPDATE usuarios SET nombre=?, apellido=?, telefono=? WHERE id=?");
             $stmt->bind_param('sssi', $nombre, $apellido, $telefono, $usuarioActual['id']);
             $stmt->execute();
@@ -80,8 +85,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                 http_response_code(403);
                 die('No autorizado');
             }
-            $id = (int) ($_POST['id'] ?? 0);
-            $estado = (int) ($_POST['estado'] ?? 0);
+            $id = Validador::entero($_POST['id'] ?? null);
+            $estado = Validador::entero($_POST['estado'] ?? null, 0, 1);
+            if ($id === null || $estado === null) {
+                http_response_code(422);
+                die('Datos invalidos');
+            }
             $stmt = $conn->prepare("UPDATE productos SET estado=? WHERE id=?");
             $stmt->bind_param('ii', $estado, $id);
             $stmt->execute();
@@ -167,6 +176,104 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
             echo json_encode(['status' => 'success']);
             break;
 
+        // Configuracion > Seguridad: cambio de contrasena desde la sesion.
+        // Es accion sensible (security.php): exige re-verificacion reciente,
+        // y ademas se comprueba la contrasena actual.
+        case 'cambiar_contrasena':
+            header('Content-Type: application/json');
+            require_once __DIR__ . '/app/Validators/AuthValidator.php';
+            $actual = (string) ($_POST['actual'] ?? '');
+            $nueva = (string) ($_POST['nueva'] ?? '');
+            $idUsuarioPass = (int) $usuarioActual['id'];
+            $stmt = $conn->prepare("SELECT `contraseña` FROM usuarios WHERE id = ?");
+            $stmt->bind_param('i', $idUsuarioPass);
+            $stmt->execute();
+            $hashActual = (string) ($stmt->get_result()->fetch_column() ?? '');
+            $stmt->close();
+            if ($hashActual === '' || !password_verify($actual, $hashActual)) {
+                http_response_code(422);
+                echo json_encode(['status' => 'error', 'message' => 'La contraseña actual no es correcta']);
+                break;
+            }
+            if (!(new AuthValidator())->contrasenaValida($nueva)) {
+                http_response_code(422);
+                echo json_encode(['status' => 'error', 'message' => 'La nueva contraseña debe tener 8 caracteres o más, mayúscula, minúscula, número y un símbolo (!@#$%&*_-)']);
+                break;
+            }
+            if (password_verify($nueva, $hashActual)) {
+                http_response_code(422);
+                echo json_encode(['status' => 'error', 'message' => 'La nueva contraseña debe ser distinta a la actual']);
+                break;
+            }
+            $nuevoHash = password_hash($nueva, PASSWORD_DEFAULT);
+            $stmt = $conn->prepare("UPDATE usuarios SET `contraseña` = ?, contrasena_cambiada_en = NOW() WHERE id = ?");
+            $stmt->bind_param('si', $nuevoHash, $idUsuarioPass);
+            $stmt->execute();
+            $stmt->close();
+            // Este dispositivo sigue conectado; los demas se cierran por seguridad.
+            SecuritySession::cerrarOtrasSesiones();
+            try {
+                (new SecurityRepository())->eventoRegistrar($idUsuarioPass, 'contrasena_cambiada', 'Cambio desde Configuracion | ' . SecuritySession::detectarDispositivo());
+                Notificador::notificarCambioContrasena((string) $usuarioActual['correo'], (string) ($_SERVER['REMOTE_ADDR'] ?? ''), SecuritySession::detectarDispositivo());
+            } catch (\Throwable $e) {
+                // El aviso por correo es best-effort.
+            }
+            echo json_encode(['status' => 'success', 'message' => 'Contraseña actualizada. Cerramos tu sesión en los demás dispositivos.']);
+            break;
+
+        // Configuracion > Seguridad: estado de la verificacion en dos pasos.
+        // Si no esta activa devuelve un secreto de enrolamiento (en sesion, 15 min)
+        // para mostrar el QR; activar/desactivar se hace en public/seguridad.php.
+        case 'mfa_estado':
+            header('Content-Type: application/json');
+            header('Cache-Control: no-store');
+            require_once __DIR__ . '/app/Security/MfaService.php';
+            $mfaSvc = new MfaService();
+            $idMfa = (int) $usuarioActual['id'];
+            $mfaOn = $mfaSvc->estaHabilitado($idMfa);
+            $respMfa = [
+                'status' => 'success',
+                'habilitado' => $mfaOn,
+                'obligatorio' => MfaService::rolObligatorio($rolActual),
+                'restantes' => $mfaOn ? $mfaSvc->codigosRestantes($idMfa) : 0,
+            ];
+            if (!$mfaOn) {
+                $secretoMfa = $mfaSvc->secretoEnrolamiento();
+                $respMfa['secreto'] = $secretoMfa;
+                $respMfa['uri'] = Totp::uri($secretoMfa, (string) ($usuarioActual['correo'] ?? 'usuario'));
+            }
+            echo json_encode($respMfa);
+            break;
+
+        // Configuracion > Seguridad: dispositivos con sesion abierta.
+        case 'listar_sesiones':
+            header('Content-Type: application/json');
+            $sesiones = [];
+            try {
+                $repoSes = new SecurityRepository();
+                $hashActualSesion = hash('sha256', session_id());
+                $filaActual = $repoSes->sesionActivaBuscar($hashActualSesion);
+                $idActualSesion = $filaActual !== null ? (int) $filaActual['id'] : 0;
+                foreach ($repoSes->sesionesActivasPorUsuario((int) $usuarioActual['id']) as $fila) {
+                    if ((int) $fila['revocada'] === 1 || strtotime((string) $fila['expira_en']) < time()) {
+                        continue;
+                    }
+                    $ipSes = (string) $fila['ip'];
+                    // IP parcial: suficiente para reconocer la conexion sin exponerla completa.
+                    $ipSes = preg_replace('/\.\d+$/', '.***', $ipSes) ?? '';
+                    $sesiones[] = [
+                        'dispositivo' => (string) $fila['dispositivo'],
+                        'ip' => $ipSes,
+                        'ultima' => (string) $fila['ultima_actividad'],
+                        'actual' => (int) $fila['id'] === $idActualSesion,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                $sesiones = [];
+            }
+            echo json_encode(['status' => 'success', 'sesiones' => array_slice($sesiones, 0, 10)]);
+            break;
+
         default:
             http_response_code(400);
             echo 'Accion no reconocida';
@@ -179,11 +286,41 @@ $ajustes = isset($_COOKIE['dachi_ajustes']) ? json_decode($_COOKIE['dachi_ajuste
 $fontSize = $ajustes['fontSize'] ?? 'mediano';
 $darkMode = !empty($ajustes['darkMode']);
 $fontSizesPx = ['pequeno' => '14px', 'mediano' => '16px', 'grande' => '18px'];
+$reduceMotion = !empty($ajustes['reduceMotion']);
+
+// BLOQUE DATOS: CUENTA Y SEGURIDAD (para Configuracion)
+$cuentaInfo = ['mfa' => false, 'pass_cambiada' => null, 'registro' => null, 'google' => false];
+{
+    $idCuenta = (int) $usuarioActual['id'];
+    $stmt = $conn->prepare("SELECT mfa_habilitado, contrasena_cambiada_en, fecha_registro, google_id FROM usuarios WHERE id = ?");
+    $stmt->bind_param('i', $idCuenta);
+    $stmt->execute();
+    $filaCuenta = $stmt->get_result()->fetch_assoc() ?: [];
+    $stmt->close();
+    $cuentaInfo = [
+        'mfa' => !empty($filaCuenta['mfa_habilitado']),
+        'pass_cambiada' => $filaCuenta['contrasena_cambiada_en'] ?? null,
+        'registro' => $filaCuenta['fecha_registro'] ?? null,
+        'google' => !empty($filaCuenta['google_id']),
+    ];
+}
 
 // BLOQUE DATOS: PRODUCTOS
 $productos = [];
 {
-    $resProd = $conn->query("SELECT id, nombre, descripcion, precio, imagen, nom_productor, cantidad, estado FROM productos ORDER BY id ASC");
+    // Minimizacion de datos: el consumidor solo recibe productos activos y
+    // aprobados (antes se enviaba el inventario completo al navegador).
+    $sqlProductos = "SELECT p.id, p.nombre, p.descripcion, p.precio, p.descuento, p.imagen_id, p.imagen,
+            p.nom_productor, p.cantidad, p.unidad_vendida, p.estado, p.created_at,
+            COALESCE(c.nombre, 'Otros') AS categoria
+        FROM productos p
+        LEFT JOIN categorias c ON c.id = p.id_categoria";
+    if ($rolActual === 'consumidor') {
+        // Mismos filtros que el admin controla: producto visible, aprobado y
+        // categoria activa (si el admin desactiva una categoria, sale de la tienda).
+        $sqlProductos .= " WHERE p.estado = 1 AND p.estado_aprobacion = 'aprobado' AND (c.id IS NULL OR c.estado = 'activo')";
+    }
+    $resProd = $conn->query($sqlProductos . " ORDER BY p.id ASC");
     while ($p = $resProd->fetch_assoc()) {
         $stmtCal = $conn->prepare("SELECT calificacion.calificacion, calificacion.comentario, usuarios.nombre AS nombre_consumer
             FROM calificacion JOIN usuarios ON calificacion.id_consumer = usuarios.id WHERE calificacion.id_producto = ?");
@@ -277,7 +414,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
 }
 ?>
 <!DOCTYPE html>
-<html class="light<?= $darkMode ? ' dark' : '' ?>" lang="es" style="font-size:<?= $fontSizesPx[$fontSize] ?>">
+<html class="light<?= $darkMode ? ' dark' : '' ?><?= $reduceMotion ? ' dachi-reduce-motion' : '' ?>" lang="es" style="font-size:<?= $fontSizesPx[$fontSize] ?>">
 
 <head>
     <meta charset="utf-8" />
@@ -636,9 +773,17 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         }
     </style>
     <link href="css/dachi-botanical.css" rel="stylesheet" />
+    <?php if ($rolActual === 'consumidor'): ?>
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
+        <link href="css/dachi-catalogo.css?v=20261209g" rel="stylesheet" />
+        <link href="css/dachi-topnav.css?v=20261209g" rel="stylesheet" />
+    <link href="css/dachi-ajustes.css?v=20261209c" rel="stylesheet" />
+    <?php endif; ?>
+    <?= Csrf::head('') ?>
+    <?= FotoPerfilHelper::head((int) ($usuarioActual['id'] ?? 0), '') ?>
 </head>
 
-<body class="dachi-app bg-background text-on-background font-body-md min-h-screen glass-container">
+<body class="<?= $rolActual === 'consumidor' ? 'dachi-topnav ' : '' ?>dachi-app bg-background text-on-background font-body-md min-h-screen glass-container">
     <!-- BLOQUE SIDEBAR OVERLAY -->
     <div class="fixed inset-0 bg-black/50 z-[60] hidden transition-opacity" id="sidebarOverlay"
         onclick="toggleSidebar()"></div>
@@ -648,7 +793,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         id="sidebar">
         <div class="p-gutter flex items-center justify-between border-b border-outline-variant h-16">
             <div class="dachi-sidebar-brand">
-                <img src="img/LG.png" alt="DACHI" />
+                <img src="img/LG-recortado.png" alt="DACHI" />
                 <span>Gesti&oacute;n agr&iacute;cola</span>
             </div>
             <button class="dachi-sidebar-close p-2 hover:bg-surface-container-low rounded-full" onclick="toggleSidebar()" title="Compactar men&uacute;" type="button">
@@ -673,15 +818,27 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                     onclick="toggleSidebar()" title="Abrir men&uacute;" type="button">
                     <span class="material-symbols-outlined text-primary dachi-sidebar-toggle-icon">menu</span>
                 </button>
-                <img alt="DACHI" class="dachi-topbar-logo" src="img/LG.png" />
+                <img alt="DACHI" class="dachi-topbar-logo" src="img/LG-recortado.png" />
             </div>
 
             <?php if ($rolActual === 'consumidor'): ?>
-                <div class="dachi-global-search relative flex-1 max-w-2xl mx-auto">
-                    <span class="material-symbols-outlined">search</span>
-                    <input autocomplete="off" id="globalProductSearch" maxlength="60"
+                <div class="dachi-global-search has-sort relative flex-1 max-w-2xl mx-auto" role="search">
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                    <input aria-label="Buscar productos o productores" autocomplete="off" id="globalProductSearch" maxlength="60"
                         oninput="filterConsumerProducts(this.value)"
-                        placeholder="Buscar productos o productores..." type="search" />
+                        placeholder="Buscar productos o productores..." spellcheck="false" type="search" />
+                    <label class="dachi-search-sort" title="Ordenar productos">
+                        <span class="material-symbols-outlined" aria-hidden="true">swap_vert</span>
+                        <span class="sr-only">Ordenar productos</span>
+                        <select id="shopSort">
+                            <option value="relevancia">M&aacute;s relevantes</option>
+                            <option value="precio-asc">Menor precio</option>
+                            <option value="precio-desc">Mayor precio</option>
+                            <option value="valoracion">Mejor valorados</option>
+                            <option value="descuento">Mayor descuento</option>
+                            <option value="nombre">Nombre (A-Z)</option>
+                        </select>
+                    </label>
                     <div class="dachi-search-results hidden" id="globalSearchResults"></div>
                 </div>
             <?php else: ?>
@@ -690,9 +847,10 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
 
             <div class="dachi-topbar-actions flex items-center gap-1 sm:gap-2 relative flex-none">
                 <?php if ($rolActual === 'consumidor'): ?>
-                    <a class="dachi-icon-button relative" href="public/carrito.php" title="Ver carrito">
-                        <span class="material-symbols-outlined">shopping_cart</span>
-                        <span class="<?= $totalCarrito > 0 ? '' : 'hidden ' ?>dachi-action-badge" id="panelCartCount"><?= $totalCarrito ?></span>
+                    <a class="dachi-cart-pill" href="public/carrito.php" aria-label="Abrir carrito">
+                        <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                        <span class="dachi-cart-pill-label">Carrito</span>
+                        <span class="<?= $totalCarrito > 0 ? '' : 'hidden ' ?>dachi-cart-pill-badge" id="panelCartCount"><?= $totalCarrito ?></span>
                     </a>
                 <?php endif; ?>
 
@@ -743,12 +901,12 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                     <span class="material-symbols-outlined">settings</span>
                 </button>
                 <span class="dachi-topbar-divider hidden sm:block"></span>
-                <div class="hidden md:block text-right mr-1">
-                    <span class="font-semibold text-sm text-on-surface block" id="panelUserName"></span>
-                    <small class="text-on-surface-variant"><?= htmlspecialchars(ucfirst($rolActual), ENT_QUOTES, 'UTF-8') ?></small>
+                <div class="dachi-account-text hidden md:block">
+                    <span class="dachi-account-name" id="panelUserName"></span>
+                    <small class="dachi-account-role"><?= htmlspecialchars(ucfirst($rolActual), ENT_QUOTES, 'UTF-8') ?></small>
                 </div>
                 <button
-                    class="w-10 h-10 rounded-full border-2 border-primary overflow-hidden flex items-center justify-center font-bold text-primary cursor-pointer"
+                    class="dachi-account-avatar w-10 h-10 rounded-full border-2 border-primary overflow-hidden flex items-center justify-center font-bold text-primary cursor-pointer"
                     id="userAvatarBtn" onclick="toggleUserMenu()" title="Abrir perfil" type="button">
                     <span class="avatar-initial" id="panelUserAvatar">?</span>
                 </button>
@@ -786,6 +944,11 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                         <span class="material-symbols-outlined text-[18px] text-on-surface-variant">person</span> Editar
                         Perfil
                     </button>
+                    <a class="w-full text-left px-3 py-2 rounded-lg hover:bg-surface-container-low text-label-md font-label-md text-on-surface flex items-center gap-3"
+                        href="public/seguridad.php" onclick="event.preventDefault(); openSettingsModal('seguridad')">
+                        <span class="material-symbols-outlined text-[18px] text-on-surface-variant">shield_lock</span>
+                        Seguridad y verificaci&oacute;n
+                    </a>
                     <hr class="border-outline-variant/50 my-1" />
                     <button
                         class="w-full text-left px-3 py-2 rounded-lg hover:bg-surface-container-low text-label-md font-label-md text-error flex items-center gap-3"
@@ -795,22 +958,12 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 </div>
             </div>
         </div>
+        <?php if ($rolActual === 'consumidor'): ?>
+            <?php $baseMenu = ''; $paginaActiva = 'inicio'; $totalCarritoMenu = $totalCarrito; require __DIR__ . '/public/partials/menu_superior.php'; ?>
+        <?php endif; ?>
     </nav>
     <main class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-stack-lg relative z-10">
-        <?php if ($rolActual === 'consumidor' && $direccionIncompleta): ?>
-            <div class="mb-stack-lg flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-2xl border border-secondary-container bg-secondary-fixed/20">
-                <span class="material-symbols-outlined text-3xl text-secondary">location_on</span>
-                <div class="flex-1">
-                    <p class="font-body-md font-semibold text-on-surface">Completa tu direccion de entrega</p>
-                    <p class="text-body-sm text-on-surface-variant">Para poder confirmar tus pedidos y coordinar la entrega, registra tu direccion.</p>
-                </div>
-                <a class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-md font-semibold" href="public/seguimiento.php">
-                    Registrar direccion
-                    <span class="material-symbols-outlined text-lg">arrow_forward</span>
-                </a>
-            </div>
-        <?php endif; ?>
-        <div class="flex flex-col md:flex-row md:justify-between md:items-end mb-stack-lg gap-4">
+        <div class="<?= $rolActual === 'consumidor' ? 'hidden ' : '' ?>flex flex-col md:flex-row md:justify-between md:items-end mb-stack-lg gap-4">
             <div>
                 <h1 class="font-display-lg text-headline-md text-primary" id="panelTitle">Panel de Control</h1>
                 <p class="text-on-surface-variant font-body-md mt-1" id="roleSubtitle"></p>
@@ -1167,63 +1320,104 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         </section>
 
         <!-- BLOQUE CONSUMIDOR: INICIO -->
-        <section class="space-y-stack-lg hidden" id="consumer-dashboard">
-            <div class="consumer-brand-banner" aria-labelledby="dachiCommitmentTitle" role="region">
-                <div class="consumer-brand-banner-content">
-                    <p class="consumer-brand-banner-eyebrow">DACHI &middot; DEL CAMPO A TU MESA</p>
-                    <h2 id="dachiCommitmentTitle">Cultivamos confianza en cada entrega</h2>
-                    <p>Detr&aacute;s de cada producto hay dedicaci&oacute;n, manos expertas y el compromiso de quienes trabajan cada d&iacute;a para llevar calidad paname&ntilde;a hasta tu hogar.</p>
-                    <div class="consumer-brand-values" aria-label="Valores DACHI">
-                        <span><span class="material-symbols-outlined">handshake</span> Compromiso</span>
-                        <span><span class="material-symbols-outlined">verified</span> Calidad</span>
-                        <span><span class="material-symbols-outlined">groups</span> Trabajo en equipo</span>
+        <section class="dachi-shop space-y-stack-lg hidden" id="consumer-dashboard">
+            <!-- HERO (diseno Stitch: bienvenida dentro del banner verde) -->
+            <header class="shop-hero" aria-labelledby="shopHeroTitle">
+                <div class="shop-hero-content">
+                    <p class="shop-hero-eyebrow"><span class="material-symbols-outlined" aria-hidden="true">eco</span>DACHI &middot; Del campo a tu mesa</p>
+                    <h1 class="shop-hero-title" id="shopHeroTitle">&iexcl;Bienvenido de vuelta!</h1>
+                    <p class="shop-hero-sub">Tus productos favoritos est&aacute;n en temporada. Descubre lo fresco del campo paname&ntilde;o hoy.</p>
+                    <div class="shop-hero-actions">
+                        <a class="shop-hero-btn" href="#productos">
+                            <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+                            Explorar cat&aacute;logo
+                        </a>
+                        <a class="shop-hero-btn is-ghost" href="public/seguimiento.php">
+                            <span class="material-symbols-outlined" aria-hidden="true">package_2</span>
+                            Ver mis pedidos
+                        </a>
                     </div>
+                    <?php if ($direccionIncompleta): ?>
+                        <a class="shop-hero-notice" href="public/seguimiento.php">
+                            <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                            <span><strong>Completa tu direcci&oacute;n de entrega</strong> para poder confirmar tus pedidos</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                        </a>
+                    <?php endif; ?>
                 </div>
-            </div>
+                <aside class="shop-hero-card" aria-label="Por qu&eacute; comprar en DACHI">
+                    <div class="shop-hero-stat">
+                        <strong id="shopHeroProducts">&mdash;</strong>
+                        <span>productos frescos</span>
+                    </div>
+                    <div class="shop-hero-stat">
+                        <strong id="shopHeroProducers">&mdash;</strong>
+                        <span>productores locales</span>
+                    </div>
+                    <ul class="shop-hero-values" aria-label="Valores DACHI">
+                        <li><span class="material-symbols-outlined" aria-hidden="true">verified</span>Calidad verificada</li>
+                        <li><span class="material-symbols-outlined" aria-hidden="true">handshake</span>Precio justo al productor</li>
+                        <li><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>Entrega coordinada</li>
+                    </ul>
+                </aside>
+            </header>
 
-            <div class="consumer-offers-section" aria-labelledby="consumerOffersTitle" role="region">
-                <div class="consumer-catalog-heading">
-                    <div>
-                        <p class="consumer-eyebrow">Precios de temporada</p>
-                        <h2 id="consumerOffersTitle">Ofertas para ti</h2>
-                        <p>Descubre productos locales seleccionados a un precio especial.</p>
-                    </div>
-                    <div class="consumer-rail-controls">
-                        <button onclick="changeConsumerOffer(-1)" title="Oferta anterior" type="button">
-                            <span class="material-symbols-outlined">arrow_back</span>
-                        </button>
-                        <button onclick="changeConsumerOffer(1)" title="Siguiente oferta" type="button">
-                            <span class="material-symbols-outlined">arrow_forward</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="consumer-offers-viewport" id="consumerOffersViewport"
-                    onfocusin="pauseConsumerOfferAutoplay()" onfocusout="startConsumerOfferAutoplay()"
-                    onmouseenter="pauseConsumerOfferAutoplay()" onmouseleave="startConsumerOfferAutoplay()">
-                    <div class="consumer-offers-track" id="consumerOffersTrack"
-                        ontransitionend="handleConsumerOfferTransition()"></div>
-                </div>
-            </div>
 
-            <div class="consumer-catalog-section" id="productos">
-                <div class="consumer-catalog-heading">
+            <div class="consumer-offers-section shop-deals" aria-labelledby="consumerOffersTitle" id="ofertas" role="region">
+                <div class="shop-deals-head">
                     <div>
-                        <p class="consumer-eyebrow">Mercado local</p>
-                        <h2>Productos disponibles</h2>
-                        <p>Selecciona productos frescos de productores paname&ntilde;os.</p>
+                        <p class="shop-deals-eyebrow"><span class="material-symbols-outlined" aria-hidden="true">local_fire_department</span>Ofertas de temporada</p>
+                        <h2 class="shop-section-title" id="consumerOffersTitle">Ofertas para ti</h2>
+                        <p class="shop-section-sub">Precios especiales de productores locales, por tiempo limitado.</p>
+                    </div>
+                    <div class="shop-deals-tools">
+                        <span class="shop-deals-max" id="consumerOffersMax"></span>
+                        <div class="shop-deals-arrows">
+                            <button aria-label="Ofertas anteriores" id="consumerOffersPrev" onclick="changeConsumerOffer(-1)" type="button"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+                            <button aria-label="M&aacute;s ofertas" id="consumerOffersNext" onclick="changeConsumerOffer(1)" type="button"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+                        </div>
                     </div>
                 </div>
-                <div class="consumer-cart-message hidden" id="consumerCartMessage" role="status"></div>
-                <div class="consumer-product-grid" id="consumerProductRail"></div>
-                <div class="consumer-product-empty hidden" id="consumerProductEmpty">
-                    <span class="material-symbols-outlined">search_off</span>
-                    <h3>No encontramos productos</h3>
-                    <p>Prueba con otro nombre o productor.</p>
+                <div aria-label="Lista de ofertas" class="shop-deals-rail" id="consumerOffersTrack" tabindex="0"></div>
+            </div>
+            <div class="shop-catalog" id="productos" aria-labelledby="shopTitle" role="region">
+                <header class="shop-head">
+                    <div>
+                        <p class="shop-eyebrow">Mercado local &middot; Cosecha de temporada</p>
+                        <h2 class="shop-title" id="shopTitle">Productos disponibles</h2>
+                        <p class="shop-sub">Compra directo a productores paname&ntilde;os verificados. Frescura de finca, precio justo.</p>
+                    </div>
+                    <ul class="shop-trust" aria-label="Garant&iacute;as DACHI">
+                        <li><span class="material-symbols-outlined">verified_user</span><span><strong>Productores verificados</strong><small>Origen trazable</small></span></li>
+                        <li><span class="material-symbols-outlined">local_shipping</span><span><strong>Entrega coordinada</strong><small>Del campo a tu mesa</small></span></li>
+                        <li><span class="material-symbols-outlined">lock</span><span><strong>Compra protegida</strong><small>Conexi&oacute;n cifrada</small></span></li>
+                    </ul>
+                </header>
+
+                <div class="shop-chips" id="shopCategories" aria-label="Filtrar por categor&iacute;a" role="group"></div>
+
+                <div class="shop-meta">
+                    <p id="consumerProductRange" aria-live="polite"></p>
+                    <button class="shop-reset" id="shopReset" type="button" hidden>
+                        <span class="material-symbols-outlined">filter_alt_off</span> Quitar filtros
+                    </button>
                 </div>
-                <div class="consumer-product-pagination" id="consumerProductPagination">
-                    <p id="consumerProductRange"></p>
+
+                <div class="shop-grid" id="consumerProductRail"></div>
+                <div class="shop-empty hidden" id="consumerProductEmpty">
+                    <span class="material-symbols-outlined">nutrition</span>
+                    <h3 id="consumerProductEmptyTitle">No encontramos productos</h3>
+                    <p id="consumerProductEmptyText">Prueba con otro nombre u otra categor&iacute;a.</p>
+                    <button class="shop-btn-secondary" onclick="resetShopFilters()" type="button">Ver todo el cat&aacute;logo</button>
+                </div>
+                <nav aria-label="Paginaci&oacute;n del cat&aacute;logo" class="shop-pagination" id="consumerProductPagination">
                     <div id="consumerProductPages"></div>
-                </div>
+                </nav>
+            </div>
+            <div class="shop-toast" id="shopToast" role="status" aria-live="polite" hidden>
+                <span class="material-symbols-outlined" id="shopToastIcon">check_circle</span>
+                <p id="shopToastText"></p>
+                <a class="shop-toast-link" href="public/carrito.php" id="shopToastLink">Ver carrito</a>
             </div>
 
             <div class="consumer-home-grid">
@@ -1343,6 +1537,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                         class="material-symbols-outlined">close</span></button>
             </div>
             <form class="space-y-stack-md" id="profileForm">
+                <?php $fotoInicial = $usuarioActual['nombre'] ?? '?'; require __DIR__ . '/public/partials/foto_perfil_campo.php'; ?>
                 <div>
                     <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 ml-1">Nombre</label>
                     <input
@@ -1379,44 +1574,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
     </div>
 
     <!-- BLOQUE MODAL CONFIGURACION -->
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] hidden items-center justify-center p-4 modal-overlay"
-        id="settingsModal">
-        <div class="bg-white rounded-[24px] w-full max-w-md p-6 sm:p-8">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="font-headline-sm text-headline-sm text-primary">Configuración</h3>
-                <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeSettingsModal()"><span
-                        class="material-symbols-outlined">close</span></button>
-            </div>
-            <form class="space-y-stack-lg" id="settingsForm">
-                <div>
-                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2 ml-1">Tamaño de
-                        Fuente</label>
-                    <select
-                        class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary outline-none bg-white"
-                        id="settingsFontSize">
-                        <option value="pequeno">Pequeño</option>
-                        <option value="mediano">Mediano</option>
-                        <option value="grande">Grande</option>
-                    </select>
-                </div>
-                <div class="flex justify-between items-center">
-                    <div>
-                        <h4 class="font-label-md text-label-md text-on-surface mb-1">Modo Oscuro</h4>
-                        <p class="text-on-surface-variant text-label-sm">Reduce el brillo de la interfaz.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input class="sr-only peer" id="settingsDarkMode" type="checkbox" />
-                        <div
-                            class="w-12 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary">
-                        </div>
-                    </label>
-                </div>
-                <button
-                    class="w-full bg-primary text-on-primary py-4 rounded-xl font-label-md text-label-md hover:bg-primary-container transition-all active:scale-[0.98]"
-                    type="submit">GUARDAR</button>
-            </form>
-        </div>
-    </div>
+    <?php require __DIR__ . '/public/partials/ajustes_modal.php'; ?>
 
     <!-- BLOQUE LOGICA JS -->
     <script>
@@ -1432,7 +1590,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         const DB_USUARIOS = <?= json_encode($usuarios) ?>;
         const DB_PEDIDOS = <?= json_encode($pedidos) ?>;
         const DB_COMENTARIOS = <?= json_encode($comentarios) ?>;
-        const AJUSTES_ACTUALES = <?= json_encode(['fontSize' => $fontSize, 'darkMode' => $darkMode]) ?>;
+        const AJUSTES_ACTUALES = <?= json_encode(['fontSize' => $fontSize, 'darkMode' => $darkMode, 'sortDefault' => (string) ($ajustes['sortDefault'] ?? 'relevancia')]) ?>;
         const INITIAL_PRODUCT_SEARCH = <?= json_encode(trim($_GET['buscar'] ?? '')) ?>;
         const ROLE_LABELS = {
             admin: 'PERFIL DE ADMIN',
@@ -1550,7 +1708,10 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
         }
 
         function getProductImage(product) {
-            return product.imagen || 'img/Banner.png';
+            if (product.imagen_id && product.imagen_id > 0) {
+                return 'public/imagen_productor.php?id=' + product.imagen_id;
+            }
+            return product.imagen || 'img/products/placeholder.svg';
         }
 
         function getConsumerProducerProfile(product) {
@@ -1625,23 +1786,257 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 .toLocaleLowerCase('es');
         }
 
-        const CONSUMER_PRODUCTS_PER_PAGE = 9;
-        const CONSUMER_OFFERS = [
-            { id: 1, discount: 15 },
-            { id: 2, discount: 10 },
-            { id: 5, discount: 18 },
-            { id: 7, discount: 12 },
-            { id: 9, discount: 20 }
-        ];
+        const CONSUMER_PRODUCTS_PER_PAGE = 12;
         let consumerFilteredProducts = [];
         let consumerProductPage = 1;
-        let consumerOfferIndex = 0;
-        let consumerOfferTimer = null;
 
-        function renderConsumerProducts(products = availableConsumerProducts(), requestedPage = 1) {
+        // Descuento real del productor (productos.descuento). El carrito y el
+        // pedido cobran este mismo precio final, asi lo mostrado es lo cobrado.
+        function productDiscount(product) {
+            const discount = Number(product?.descuento) || 0;
+            return discount > 0 && discount < 100 ? Math.round(discount) : 0;
+        }
+
+        function productFinalPrice(product) {
+            const base = Number(product?.precio) || 0;
+            return Math.round(base * (1 - productDiscount(product) / 100) * 100) / 100;
+        }
+
+        // ===== CATALOGO (vista de tienda) =====
+        const SHOP_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const SHOP_DEFAULT_SORT = ['relevancia', 'precio-asc', 'precio-desc', 'valoracion', 'descuento', 'nombre'].includes(AJUSTES_ACTUALES.sortDefault) ? AJUSTES_ACTUALES.sortDefault : 'relevancia';
+        const shopState = { term: '', category: 'Todas', sort: SHOP_DEFAULT_SORT };
+        document.addEventListener('DOMContentLoaded', () => {
+            const sortSelect = document.getElementById('shopSort');
+            if (sortSelect) sortSelect.value = shopState.sort;
+        });
+        function formatShopPrice(value) {
+            return '$' + (Number(value) || 0).toFixed(2);
+        }
+
+        function shopStars(value) {
+            const rating = Math.max(0, Math.min(5, Number(value) || 0));
+            const full = Math.round(rating);
+            return Array.from({ length: 5 }, (_, index) =>
+                `<span class="material-symbols-outlined ${index < full ? 'is-on' : ''}" aria-hidden="true">star</span>`).join('');
+        }
+
+        function shopUnit(product) {
+            const unit = String(product.unidad_vendida || '').trim();
+            return unit && unit !== '0' ? unit.toLowerCase() : 'unidad';
+        }
+
+        function shopCategories() {
+            const counts = new Map();
+            availableConsumerProducts().forEach(product => {
+                const name = String(product.categoria || 'Otros');
+                counts.set(name, (counts.get(name) || 0) + 1);
+            });
+            return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'));
+        }
+
+        function renderShopCategories() {
+            const box = document.getElementById('shopCategories');
+            if (!box) return;
+            const total = availableConsumerProducts().length;
+            const chips = [['Todas', total], ...shopCategories()];
+            // Categoria elegida desde el menu sin productos: igual se muestra como filtro activo.
+            if (shopState.category !== 'Todas' && !chips.some(([name]) => name === shopState.category)) {
+                chips.push([shopState.category, 0]);
+            }
+            box.innerHTML = chips.map(([name, count]) => `
+                <button class="shop-chip ${name === shopState.category ? 'is-active' : ''}" aria-pressed="${name === shopState.category}"
+                    data-category="${escapeMarkup(name)}" type="button">
+                    ${escapeMarkup(name)}
+                </button>`).join('');
+        }
+
+        // Si la foto de un producto no carga, se usa la imagen generica de DACHI.
+        document.addEventListener('error', event => {
+            const img = event.target;
+            if (img?.tagName !== 'IMG' || img.dataset.fallback) return;
+            if (!img.closest('.dachi-shop, .consumer-product-drawer, .dachi-search-results')) return;
+            img.dataset.fallback = '1';
+            img.src = 'img/products/placeholder.svg';
+        }, true);
+
+        // Menu superior: resalta Inicio / Catalogo / Ofertas segun la seccion visible.
+        function initTopnavSpy() {
+            const links = [...document.querySelectorAll('.dachi-topnav-link[data-spy]')];
+            if (!links.length) return;
+            const setActive = id => links.forEach(link => {
+                const active = link.dataset.spy === id;
+                link.classList.toggle('is-active', active);
+                if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+            });
+            const pick = () => {
+                const line = 160;
+                const catalog = document.getElementById('productos');
+                const offers = document.getElementById('ofertas');
+                if (catalog && catalog.getBoundingClientRect().top <= line) return setActive('productos');
+                if (offers && !offers.classList.contains('hidden') && offers.getBoundingClientRect().top <= line) return setActive('ofertas');
+                setActive('consumer-dashboard');
+            };
+            let frame = 0;
+            window.addEventListener('scroll', () => {
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(pick);
+            }, { passive: true });
+            pick();
+        }
+
+        function updateTopnavCart(total) {
+            const link = document.querySelector('.dachi-topnav-link[href$="carrito.php"]');
+            if (!link) return;
+            let badge = link.querySelector('[data-cart-count]');
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'dachi-topnav-badge';
+                badge.dataset.cartCount = '';
+                link.appendChild(badge);
+            }
+            badge.textContent = String(total);
+        }
+
+        // Fila de categorias en circulo: todas las categorias activas con la
+        // imagen que define el admin (Admin > Categorias). Al pulsar filtra.
+        function renderShopCategoryCircles() {
+            const row = document.getElementById('shopCatsRow');
+            if (!row) return;
+            const draw = list => {
+                row.innerHTML = list.map(cat => {
+                    const total = Number(cat.total) || 0;
+                    return `
+                        <button class="shop-cat${total ? '' : ' is-empty'}" data-category="${escapeMarkup(cat.nombre)}" type="button">
+                            <span class="shop-cat-img"><img alt="" loading="lazy" src="${escapeMarkup(cat.imagen)}" /></span>
+                            <span class="shop-cat-name">${escapeMarkup(cat.nombre)}</span>
+                            <span class="shop-cat-count">${total ? `${total} producto${total === 1 ? '' : 's'}` : 'Pr&oacute;ximamente'}</span>
+                        </button>`;
+                }).join('');
+            };
+            const fallback = () => shopCategories().map(([nombre, total]) => ({ nombre, total, imagen: 'img/categorias/otros.svg' }));
+            const fromAdmin = () => window.DachiCategorias?.load().then(list => { if (list.length) draw(list); });
+            draw(fallback());
+            // El script del menu se carga con defer: si aun no esta, se espera a que cargue.
+            if (window.DachiCategorias) fromAdmin(); else window.addEventListener('DOMContentLoaded', fromAdmin, { once: true });
+            row.addEventListener('click', event => {
+                const btn = event.target.closest('.shop-cat');
+                if (btn) filterShopCategory(btn.dataset.category);
+            });
+        }
+
+        // Punto unico para filtrar por categoria (circulos, menu superior y ?categoria=).
+        function filterShopCategory(name) {
+            shopState.category = name || 'Todas';
+            consumerProductPage = 1;
+            renderShopCategories();
+            applyShopFilters();
+            const empty = shopState.category !== 'Todas' && !availableConsumerProducts().some(p => String(p.categoria || 'Otros') === shopState.category);
+            document.getElementById('consumerProductEmptyTitle').textContent = empty
+                ? `Pronto tendremos ${shopState.category}`
+                : 'No encontramos productos';
+            document.getElementById('consumerProductEmptyText').textContent = empty
+                ? 'Nuestros productores aún no publican productos en esta categoría. Explora las demás mientras tanto.'
+                : 'Prueba con otro nombre u otra categoría.';
+            document.getElementById('productos')?.scrollIntoView({ behavior: SHOP_REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+        }
+        window.DachiShop = {
+            filterCategory: filterShopCategory,
+            setSort(sort) {
+                const select = document.getElementById('shopSort');
+                if (!select || ![...select.options].some(o => o.value === sort)) return;
+                select.value = sort;
+                shopState.sort = sort;
+                applyShopFilters();
+            }
+        };
+        function shopFilteredProducts() {
+            const term = normalizeProductSearch(shopState.term);
+            let list = availableConsumerProducts().filter(product => {
+                if (shopState.category !== 'Todas' && String(product.categoria || 'Otros') !== shopState.category) return false;
+                if (!term) return true;
+                return normalizeProductSearch(product.nombre).includes(term)
+                    || normalizeProductSearch(product.nom_productor).includes(term)
+                    || normalizeProductSearch(product.categoria).includes(term);
+            });
+            const byStock = (a, b) => (Number(b.cantidad) > 0) - (Number(a.cantidad) > 0);
+            const sorters = {
+                'relevancia': (a, b) => byStock(a, b) || Number(b.promedio || 0) - Number(a.promedio || 0),
+                'precio-asc': (a, b) => productFinalPrice(a) - productFinalPrice(b),
+                descuento: (a, b) => productDiscount(b) - productDiscount(a),
+                'precio-desc': (a, b) => productFinalPrice(b) - productFinalPrice(a),
+                'valoracion': (a, b) => Number(b.promedio || 0) - Number(a.promedio || 0) || (b.ratings || []).length - (a.ratings || []).length,
+                'nombre': (a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')
+            };
+            return list.slice().sort(sorters[shopState.sort] || sorters.relevancia);
+        }
+
+        function applyShopFilters(page = 1) {
+            renderConsumerProducts(shopFilteredProducts(), page);
+            const filtered = shopState.term || shopState.category !== 'Todas' || shopState.sort !== 'relevancia';
+            const reset = document.getElementById('shopReset');
+            if (reset) reset.hidden = !filtered;
+            document.querySelectorAll('#shopCategories .shop-chip').forEach(chip => {
+                const active = chip.dataset.category === shopState.category;
+                chip.classList.toggle('is-active', active);
+                chip.setAttribute('aria-pressed', String(active));
+            });
+        }
+
+        function resetShopFilters() {
+            Object.assign(shopState, { term: '', category: 'Todas', sort: SHOP_DEFAULT_SORT });
+            const global = document.getElementById('globalProductSearch');
+            if (global) global.value = '';
+            document.getElementById('globalSearchResults')?.classList.add('hidden');
+            document.getElementById('shopSort').value = SHOP_DEFAULT_SORT;
+            applyShopFilters();
+        }
+
+        function shopCard(product, index) {
+            const id = Number(product.id);
+            const stock = Number(product.cantidad);
+            const hasStock = stock > 0;
+            const ratingCount = (product.ratings || []).length;
+            const rating = Number(product.promedio || 0);
+            const name = escapeMarkup(product.nombre);
+            const discount = productDiscount(product);
+            let badge = '';
+            if (!hasStock) badge = '<span class="shop-badge is-out">Agotado</span>';
+            else if (discount) badge = `<span class="shop-badge is-deal">-${discount}%</span>`;
+            else if (stock <= 5) badge = `<span class="shop-badge is-low">&Uacute;ltimas unidades</span>`;
+            return `
+                <article class="shop-card ${hasStock ? '' : 'is-out'}" style="--i:${index}">
+                    <button class="shop-card-media" onclick="openConsumerProduct(${id})" type="button" aria-label="Ver detalle de ${name}">
+                        <img alt="" decoding="async" loading="lazy" src="${escapeMarkup(getProductImage(product))}" />
+                        ${badge}
+                        <span class="shop-card-quick" aria-hidden="true"><span class="material-symbols-outlined">visibility</span>Vista r&aacute;pida</span>
+                    </button>
+                    <div class="shop-card-body">
+                        <p class="shop-card-meta">
+                            <span class="shop-card-category">${escapeMarkup(product.categoria || 'Otros')}</span>
+                            <span class="shop-card-producer"><span class="material-symbols-outlined" aria-hidden="true">agriculture</span>${escapeMarkup(product.nom_productor)}</span>
+                        </p>
+                        <h3 class="shop-card-name"><button onclick="openConsumerProduct(${id})" type="button">${name}</button></h3>
+                        <div class="shop-rating" aria-label="Valoraci&oacute;n ${rating.toFixed(1)} de 5">
+                            <span class="shop-stars">${shopStars(rating)}</span>
+                            <span class="shop-rating-count">${ratingCount ? `${rating.toFixed(1)} (${ratingCount})` : 'Nuevo'}</span>
+                        </div>
+                        <div class="shop-card-foot">
+                            <p class="shop-price${discount ? ' is-deal' : ''}"><strong>${formatShopPrice(productFinalPrice(product))}</strong>${discount ? `<del>${formatShopPrice(product.precio)}</del>` : ''}<small>/ ${escapeMarkup(shopUnit(product))}</small></p>
+                            <button class="shop-add" ${hasStock ? '' : 'disabled'} onclick="addConsumerProduct(${id}, this)" type="button" aria-label="A&ntilde;adir ${name} al carrito">
+                                <span class="material-symbols-outlined" aria-hidden="true">${hasStock ? 'add_shopping_cart' : 'remove_shopping_cart'}</span>
+                                <span class="shop-add-label">${hasStock ? 'Agregar' : 'Agotado'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>`;
+        }
+
+        function renderConsumerProducts(products = shopFilteredProducts(), requestedPage = 1) {
             const rail = document.getElementById('consumerProductRail');
             const empty = document.getElementById('consumerProductEmpty');
             const pagination = document.getElementById('consumerProductPagination');
+            const range = document.getElementById('consumerProductRange');
             if (!rail || !empty || !pagination) return;
 
             consumerFilteredProducts = products;
@@ -1651,6 +2046,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 rail.classList.add('hidden');
                 empty.classList.remove('hidden');
                 pagination.classList.add('hidden');
+                if (range) range.textContent = '0 productos';
                 return;
             }
 
@@ -1661,153 +2057,134 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
 
             rail.classList.remove('hidden');
             empty.classList.add('hidden');
-            pagination.classList.remove('hidden');
-            rail.innerHTML = visibleProducts.map(product => {
-                const ratingCount = (product.ratings || []).length;
-                const rating = Number(product.promedio || 0).toFixed(1);
-                const hasStock = Number(product.cantidad) > 0;
-                return `
-                    <article class="consumer-product-card" onclick="openConsumerProduct(${Number(product.id)})">
-                        <img alt="${escapeMarkup(product.nombre)}" loading="lazy" src="${escapeMarkup(getProductImage(product))}" />
-                        <span class="consumer-product-stock ${hasStock ? '' : 'is-empty'}">${hasStock ? `${Number(product.cantidad)} disponibles` : 'Sin stock'}</span>
-                        <div class="consumer-product-card-body">
-                            <small>${escapeMarkup(product.nom_productor)}</small>
-                            <h3 title="${escapeMarkup(product.nombre)}">${escapeMarkup(product.nombre)}</h3>
-                            <div class="consumer-product-rating">
-                                <span class="material-symbols-outlined">star</span>
-                                <strong>${rating}</strong>
-                                <span>${ratingCount ? `(${ratingCount})` : 'Sin rese&ntilde;as'}</span>
-                            </div>
-                            <div class="consumer-product-card-footer">
-                                <strong class="consumer-product-price">$${Number(product.precio).toFixed(2)}</strong>
-                                <button class="consumer-product-add" ${hasStock ? '' : 'disabled'} onclick="event.stopPropagation(); addConsumerProduct(${Number(product.id)}, this)" title="A&ntilde;adir ${escapeMarkup(product.nombre)} al carrito" type="button">
-                                    <span class="material-symbols-outlined">add_shopping_cart</span>
-                                </button>
-                            </div>
-                        </div>
-                    </article>`;
-            }).join('');
+            pagination.classList.toggle('hidden', pageCount <= 1);
+            rail.innerHTML = visibleProducts.map(shopCard).join('');
+            revealShopCards(rail);
 
-            const firstVisible = start + 1;
             const lastVisible = Math.min(start + CONSUMER_PRODUCTS_PER_PAGE, products.length);
-            document.getElementById('consumerProductRange').textContent = `Mostrando ${firstVisible}-${lastVisible} de ${products.length} productos`;
+            if (range) {
+                range.innerHTML = `<strong>${products.length}</strong> producto${products.length === 1 ? '' : 's'}`
+                    + (pageCount > 1 ? ` &middot; mostrando ${start + 1}&ndash;${lastVisible}` : '');
+            }
             document.getElementById('consumerProductPages').innerHTML = `
-                <button ${consumerProductPage === 1 ? 'disabled' : ''} onclick="goToConsumerProductPage(${consumerProductPage - 1})" title="P&aacute;gina anterior" type="button"><span class="material-symbols-outlined">chevron_left</span></button>
+                <button ${consumerProductPage === 1 ? 'disabled' : ''} onclick="goToConsumerProductPage(${consumerProductPage - 1})" aria-label="P&aacute;gina anterior" type="button"><span class="material-symbols-outlined">chevron_left</span></button>
                 ${Array.from({ length: pageCount }, (_, index) => {
                     const page = index + 1;
-                    return `<button class="${page === consumerProductPage ? 'is-active' : ''}" onclick="goToConsumerProductPage(${page})" type="button">${page}</button>`;
+                    return `<button class="${page === consumerProductPage ? 'is-active' : ''}" ${page === consumerProductPage ? 'aria-current="page"' : ''} onclick="goToConsumerProductPage(${page})" type="button">${page}</button>`;
                 }).join('')}
-                <button ${consumerProductPage === pageCount ? 'disabled' : ''} onclick="goToConsumerProductPage(${consumerProductPage + 1})" title="P&aacute;gina siguiente" type="button"><span class="material-symbols-outlined">chevron_right</span></button>`;
+                <button ${consumerProductPage === pageCount ? 'disabled' : ''} onclick="goToConsumerProductPage(${consumerProductPage + 1})" aria-label="P&aacute;gina siguiente" type="button"><span class="material-symbols-outlined">chevron_right</span></button>`;
+        }
+
+        // Aparicion escalonada de tarjetas al entrar en pantalla (una sola vez).
+        let shopRevealObserver = null;
+        function revealShopCards(root) {
+            const cards = root.querySelectorAll('.shop-card');
+            if (SHOP_REDUCED_MOTION || !('IntersectionObserver' in window)) {
+                cards.forEach(card => card.classList.add('is-visible'));
+                return;
+            }
+            shopRevealObserver?.disconnect();
+            shopRevealObserver = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add('is-visible');
+                    shopRevealObserver.unobserve(entry.target);
+                });
+            }, { rootMargin: '0px 0px -40px 0px', threshold: 0.08 });
+            cards.forEach(card => shopRevealObserver.observe(card));
         }
 
         function goToConsumerProductPage(page) {
             renderConsumerProducts(consumerFilteredProducts, page);
-            document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('productos')?.scrollIntoView({ behavior: SHOP_REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
         }
 
+        function initShop() {
+            renderShopCategories();
+            // Buscador superior: Enter (o "Ver todos") lleva a los resultados del catalogo.
+            document.getElementById('globalProductSearch')?.addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                showSearchResultsInCatalog();
+            });
+            document.getElementById('shopSort')?.addEventListener('change', event => {
+                shopState.sort = event.target.value;
+                applyShopFilters();
+                document.getElementById('globalSearchResults')?.classList.add('hidden');
+                document.getElementById('productos')?.scrollIntoView({ behavior: SHOP_REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+            });
+            document.getElementById('shopReset')?.addEventListener('click', resetShopFilters);
+            document.getElementById('shopCategories')?.addEventListener('click', event => {
+                const chip = event.target.closest('.shop-chip');
+                if (!chip) return;
+                shopState.category = chip.dataset.category;
+                applyShopFilters();
+            });
+        }
+
+        // Ofertas: productos con descuento real, ordenados por mayor ahorro.
         function renderConsumerOffers() {
-            const track = document.getElementById('consumerOffersTrack');
-            if (!track) return;
+            const rail = document.getElementById('consumerOffersTrack');
+            if (!rail) return;
+            const offers = availableConsumerProducts()
+                .filter(product => productDiscount(product) > 0 && Number(product.cantidad) > 0)
+                .sort((a, b) => productDiscount(b) - productDiscount(a))
+                .slice(0, 12);
 
-            const products = availableConsumerProducts();
-            const offers = CONSUMER_OFFERS.map(offer => {
-                const product = products.find(item => Number(item.id) === offer.id);
-                return product ? { ...offer, product } : null;
-            }).filter(Boolean);
-
+            const section = document.getElementById('ofertas');
             if (!offers.length) {
-                document.querySelector('.consumer-offers-section')?.classList.add('hidden');
+                section?.classList.add('hidden');
                 return;
             }
+            const best = productDiscount(offers[0]);
+            document.getElementById('consumerOffersMax').textContent = `Hasta -${best}%`;
 
-            const offerCard = ({ product, discount }, clone = false) => {
-                const hasStock = Number(product.cantidad) > 0;
-                const currentPrice = Number(product.precio);
-                const previousPrice = currentPrice / (1 - discount / 100);
+            rail.innerHTML = offers.map((product, index) => {
+                const id = Number(product.id);
+                const name = escapeMarkup(product.nombre);
+                const discount = productDiscount(product);
+                const finalPrice = productFinalPrice(product);
+                const saving = Number(product.precio) - finalPrice;
                 return `
-                    <article class="consumer-offer-card" ${clone ? 'aria-hidden="true"' : ''} onclick="openConsumerProduct(${Number(product.id)})">
-                        <div class="consumer-offer-image">
-                            <img alt="${escapeMarkup(product.nombre)}" loading="lazy" src="${escapeMarkup(getProductImage(product))}" />
-                            <span>-${discount}%</span>
-                        </div>
-                        <div class="consumer-offer-body">
-                            <small>${escapeMarkup(product.nom_productor)}</small>
-                            <h3>${escapeMarkup(product.nombre)}</h3>
-                            <p>${hasStock ? `${Number(product.cantidad)} disponibles` : 'Sin stock'}</p>
-                            <div class="consumer-offer-footer">
-                                <div><del>$${previousPrice.toFixed(2)}</del><strong>$${currentPrice.toFixed(2)}</strong></div>
-                                <button ${clone ? 'tabindex="-1"' : ''} ${hasStock ? '' : 'disabled'} onclick="event.stopPropagation(); addConsumerProduct(${Number(product.id)}, this)" title="A&ntilde;adir ${escapeMarkup(product.nombre)} al carrito" type="button">
-                                    <span class="material-symbols-outlined">add_shopping_cart</span>
-                                </button>
-                            </div>
+                    <article class="deal-card" style="--i:${index}">
+                        <button class="deal-media" onclick="openConsumerProduct(${id})" type="button" aria-label="Ver detalle de ${name}">
+                            <img alt="" decoding="async" loading="lazy" src="${escapeMarkup(getProductImage(product))}" />
+                            <span class="deal-badge">-${discount}%</span>
+                        </button>
+                        <div class="deal-body">
+                            <p class="deal-producer"><span class="material-symbols-outlined" aria-hidden="true">agriculture</span>${escapeMarkup(product.nom_productor)}</p>
+                            <h3 class="deal-name"><button onclick="openConsumerProduct(${id})" type="button">${name}</button></h3>
+                            <p class="deal-price"><strong>${formatShopPrice(finalPrice)}</strong><del>${formatShopPrice(product.precio)}</del><small>/ ${escapeMarkup(shopUnit(product))}</small></p>
+                            <p class="deal-save">Ahorras ${formatShopPrice(saving)}</p>
+                            <button class="shop-add deal-add" onclick="addConsumerProduct(${id}, this)" type="button" aria-label="A&ntilde;adir ${name} al carrito">
+                                <span class="material-symbols-outlined" aria-hidden="true">add_shopping_cart</span>
+                                <span class="shop-add-label">Agregar</span>
+                            </button>
                         </div>
                     </article>`;
-            };
-
-            track.innerHTML = offers.map(offer => offerCard(offer)).join('')
-                + offers.map(offer => offerCard(offer, true)).join('');
-            consumerOfferIndex = 0;
-            setConsumerOfferPosition(false);
-            startConsumerOfferAutoplay();
+            }).join('');
+            updateConsumerOfferArrows();
+            rail.addEventListener('scroll', () => requestAnimationFrame(updateConsumerOfferArrows), { passive: true });
         }
 
-        function consumerOfferStep() {
-            const track = document.getElementById('consumerOffersTrack');
-            const card = track?.querySelector('.consumer-offer-card');
-            if (!track || !card) return 0;
-            return card.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
-        }
-
-        function setConsumerOfferPosition(animate = true) {
-            const track = document.getElementById('consumerOffersTrack');
-            if (!track) return;
-            track.style.transition = animate ? 'transform 560ms cubic-bezier(0.4, 0, 0.2, 1)' : 'none';
-            track.style.transform = `translate3d(${-consumerOfferIndex * consumerOfferStep()}px, 0, 0)`;
-        }
-
-        function moveConsumerOffer(direction) {
-            if (direction < 0 && consumerOfferIndex === 0) {
-                consumerOfferIndex = CONSUMER_OFFERS.length;
-                setConsumerOfferPosition(false);
-                requestAnimationFrame(() => {
-                    consumerOfferIndex -= 1;
-                    setConsumerOfferPosition(true);
-                });
-                return;
-            }
-            consumerOfferIndex += direction;
-            setConsumerOfferPosition(true);
-        }
-
-        function handleConsumerOfferTransition() {
-            if (consumerOfferIndex < CONSUMER_OFFERS.length) return;
-            consumerOfferIndex = 0;
-            setConsumerOfferPosition(false);
-        }
-
-        function pauseConsumerOfferAutoplay() {
-            clearInterval(consumerOfferTimer);
-            consumerOfferTimer = null;
-        }
-
-        function startConsumerOfferAutoplay() {
-            pauseConsumerOfferAutoplay();
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            consumerOfferTimer = setInterval(() => moveConsumerOffer(1), 4200);
+        function updateConsumerOfferArrows() {
+            const rail = document.getElementById('consumerOffersTrack');
+            if (!rail) return;
+            const max = rail.scrollWidth - rail.clientWidth - 4;
+            document.getElementById('consumerOffersPrev')?.toggleAttribute('disabled', rail.scrollLeft <= 4);
+            document.getElementById('consumerOffersNext')?.toggleAttribute('disabled', rail.scrollLeft >= max);
         }
 
         function changeConsumerOffer(direction) {
-            moveConsumerOffer(direction);
-            startConsumerOfferAutoplay();
+            const rail = document.getElementById('consumerOffersTrack');
+            if (!rail) return;
+            rail.scrollBy({ left: direction * rail.clientWidth * 0.85, behavior: SHOP_REDUCED_MOTION ? 'auto' : 'smooth' });
         }
-
         function filterConsumerProducts(value) {
-            const term = normalizeProductSearch(value);
-            const products = availableConsumerProducts().filter(product =>
-                normalizeProductSearch(product.nombre).includes(term)
-                || normalizeProductSearch(product.nom_productor).includes(term)
-            );
-            renderConsumerProducts(products);
+            shopState.term = String(value || '').slice(0, 60);
+            const term = normalizeProductSearch(shopState.term);
+            applyShopFilters();
+            const products = shopFilteredProducts();
 
             const results = document.getElementById('globalSearchResults');
             if (!results) return;
@@ -1823,9 +2200,18 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                     <button onclick="selectGlobalProduct(${Number(product.id)})" type="button">
                         <img alt="" src="${escapeMarkup(getProductImage(product))}" />
                         <span><strong>${escapeMarkup(product.nombre)}</strong><small>${escapeMarkup(product.nom_productor)}</small></span>
-                        <b>$${Number(product.precio).toFixed(2)}</b>
-                    </button>`).join('')
+                        <b>${formatShopPrice(productFinalPrice(product))}</b>
+                    </button>`).join('') + `
+                    <button class="dachi-search-all" onclick="showSearchResultsInCatalog()" type="button">
+                        Ver ${products.length === 1 ? 'el resultado' : `los ${products.length} resultados`} en el cat&aacute;logo
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                    </button>`
                 : '<p>No hay coincidencias.</p>';
+        }
+
+        function showSearchResultsInCatalog() {
+            document.getElementById('globalSearchResults')?.classList.add('hidden');
+            document.getElementById('productos')?.scrollIntoView({ behavior: SHOP_REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
         }
 
         function selectGlobalProduct(id) {
@@ -1840,14 +2226,17 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
 
             const ratings = product.ratings || [];
             const hasStock = Number(product.cantidad) > 0;
-            const price = `$${Number(product.precio).toFixed(2)}`;
+            const productDeal = productDiscount(product);
+            const price = formatShopPrice(productFinalPrice(product));
             const producer = getConsumerProducerProfile(product);
             const cultivation = getConsumerCultivation(product);
             renderConsumerGallery(product);
             document.getElementById('consumerDrawerName').textContent = product.nombre;
             document.getElementById('consumerDrawerOrigin').textContent = `Producido por ${product.nom_productor} - ${producer.location}`;
             document.getElementById('consumerDrawerDescription').textContent = product.descripcion;
-            document.getElementById('consumerDrawerPrice').textContent = price;
+            document.getElementById('consumerDrawerPrice').innerHTML = productDeal
+                ? `${price} <del class="consumer-drawer-old">${formatShopPrice(product.precio)}</del> <span class="consumer-drawer-deal">-${productDeal}%</span>`
+                : price;
             document.getElementById('consumerDrawerFooterPrice').textContent = price;
             document.getElementById('consumerDrawerRating').textContent = Number(product.promedio || 0).toFixed(1);
             document.getElementById('consumerDrawerProducerName').textContent = product.nom_productor;
@@ -1862,7 +2251,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             document.getElementById('consumerDrawerReviewTotal').textContent = `${ratings.length} reseña${ratings.length === 1 ? '' : 's'}`;
 
             const stock = document.getElementById('consumerDrawerStock');
-            stock.textContent = hasStock ? `${Number(product.cantidad)} unidades disponibles` : 'Sin stock';
+            stock.textContent = hasStock ? 'Disponible' : 'Agotado';
             stock.classList.toggle('is-empty', !hasStock);
 
             document.getElementById('consumerDrawerReviews').innerHTML = ratings.length
@@ -1897,34 +2286,72 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
 
         let consumerMessageTimer;
         function showConsumerCartMessage(message, isError = false) {
-            const box = document.getElementById('consumerCartMessage');
-            if (!box) return;
+            const toast = document.getElementById('shopToast');
+            if (!toast) return;
             clearTimeout(consumerMessageTimer);
-            box.textContent = message;
-            box.classList.toggle('is-error', isError);
-            box.classList.remove('hidden');
-            consumerMessageTimer = setTimeout(() => box.classList.add('hidden'), 4200);
+            document.getElementById('shopToastText').textContent = String(message || '');
+            document.getElementById('shopToastIcon').textContent = isError ? 'error' : 'check_circle';
+            document.getElementById('shopToastLink').hidden = isError;
+            toast.classList.toggle('is-error', isError);
+            toast.hidden = false;
+            requestAnimationFrame(() => toast.classList.add('is-open'));
+            consumerMessageTimer = setTimeout(() => {
+                toast.classList.remove('is-open');
+                setTimeout(() => { toast.hidden = true; }, 260);
+            }, 3600);
         }
 
         async function addConsumerProduct(id, button) {
-            if (button) button.disabled = true;
-            const body = new URLSearchParams({ accion: 'agregar', id_producto: id, cantidad: 1 });
+            const productId = Number(id);
+            if (!Number.isInteger(productId) || productId <= 0) return;
+            if (button) {
+                button.disabled = true;
+                button.classList.add('is-loading');
+            }
+            const body = new URLSearchParams({ accion: 'agregar', id_producto: String(productId), cantidad: '1' });
+            let ok = false;
             try {
                 const response = await fetch('public/carrito.php', { method: 'POST', body });
                 const data = await response.json();
-                showConsumerCartMessage(data.message, data.status !== 'success');
-                if (data.status === 'success') {
+                ok = data.status === 'success';
+                // Exito: se abre el carrito lateral; el aviso queda solo para errores.
+                const autoOpen = window.DACHI_PREFS ? window.DACHI_PREFS.cartAutoOpen !== false : true;
+                if (!ok || !window.DachiCart || !autoOpen) showConsumerCartMessage(ok && !autoOpen ? 'Producto agregado al carrito' : data.message, !ok);
+                if (ok) {
+                    if (autoOpen) window.DachiCart?.open({ highlight: productId });
+                    else window.DachiCart?.refresh?.();
                     const badge = document.getElementById('panelCartCount');
                     if (badge) {
-                        badge.textContent = data.total_unidades;
+                        badge.textContent = Number(data.total_unidades) || 0;
                         badge.classList.remove('hidden');
+                        badge.classList.remove('is-bump');
+                        void badge.offsetWidth;
+                        badge.classList.add('is-bump');
                     }
+                    updateTopnavCart(Number(data.total_unidades) || 0);
                     closeConsumerProduct();
                 }
             } catch (_error) {
                 showConsumerCartMessage('No se pudo conectar con el carrito.', true);
             } finally {
-                if (button) button.disabled = false;
+                if (button) {
+                    button.classList.remove('is-loading');
+                    if (ok && button.classList.contains('shop-add')) {
+                        const label = button.querySelector('.shop-add-label');
+                        const icon = button.querySelector('.material-symbols-outlined');
+                        button.classList.add('is-added');
+                        if (label) label.textContent = 'Agregado';
+                        if (icon) icon.textContent = 'check';
+                        setTimeout(() => {
+                            button.classList.remove('is-added');
+                            if (label) label.textContent = 'Agregar';
+                            if (icon) icon.textContent = 'add_shopping_cart';
+                            button.disabled = false;
+                        }, 1600);
+                    } else {
+                        button.disabled = false;
+                    }
+                }
             }
         }
 
@@ -2002,27 +2429,13 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 apellido: document.getElementById('profileApellido').value.trim(),
                 telefono: document.getElementById('profileTelefono').value.trim()
             });
-            await fetch('panel.php', { method: 'POST', body });
+            const response = await fetch('panel.php', { method: 'POST', body });
+            if (!response.ok) {
+                const mensaje = (await response.text()).trim();
+                alert(mensaje.startsWith('{') ? (JSON.parse(mensaje).message || 'No se pudo guardar.') : (mensaje || 'No se pudo guardar.'));
+                return;
+            }
             location.reload();
-        });
-
-        function openSettingsModal() {
-            document.getElementById('userMenu').classList.remove('open');
-            document.getElementById('settingsFontSize').value = AJUSTES_ACTUALES.fontSize || 'mediano';
-            document.getElementById('settingsDarkMode').checked = !!AJUSTES_ACTUALES.darkMode;
-            document.getElementById('settingsModal').classList.remove('hidden');
-            document.getElementById('settingsModal').classList.add('flex');
-        }
-        function closeSettingsModal() {
-            document.getElementById('settingsModal').classList.add('hidden');
-            document.getElementById('settingsModal').classList.remove('flex');
-        }
-        document.getElementById('settingsForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const a = { fontSize: document.getElementById('settingsFontSize').value, darkMode: document.getElementById('settingsDarkMode').checked };
-            guardarAjustesCookie(a);
-            applyAjustes(a);
-            closeSettingsModal();
         });
 
         // BLOQUE NAVEGACION SIDEBAR
@@ -2129,7 +2542,7 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 applySavedSidebarState();
             }
             if (SESSION.rol === 'consumidor') {
-                setConsumerOfferPosition(false);
+                updateConsumerOfferArrows();
             }
         });
 
@@ -2173,22 +2586,33 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                     .join(' ');
                 document.getElementById('panelTitle').textContent = `Le damos la bienvenida, ${customerName}`;
                 document.getElementById('roleSubtitle').textContent = 'Productos locales, compras y pedidos en un solo lugar.';
+                const firstName = customerName.split(' ')[0] || '';
+                document.getElementById('shopHeroTitle').textContent = firstName ? `¡Bienvenido de vuelta, ${firstName}!` : '¡Bienvenido de vuelta!';
                 buildSidebar(NAV_CONSUMIDOR);
                 showSection('consumer-dashboard');
-                renderConsumerProducts();
+                initShop();
+    
+                const heroProducts = availableConsumerProducts();
+                document.getElementById('shopHeroProducts').textContent = heroProducts.length;
+                document.getElementById('shopHeroProducers').textContent = new Set(heroProducts.map(p => p.nom_productor)).size;
+                initTopnavSpy();
+                applyShopFilters();
                 renderConsumerOffers();
                 const searchInput = document.getElementById('globalProductSearch');
                 if (searchInput && INITIAL_PRODUCT_SEARCH) {
                     searchInput.value = INITIAL_PRODUCT_SEARCH;
                     filterConsumerProducts(INITIAL_PRODUCT_SEARCH);
                 }
-                if (window.location.hash === '#productos' || INITIAL_PRODUCT_SEARCH) {
+                const initialCategory = new URLSearchParams(window.location.search).get('categoria');
+                if (initialCategory) {
+                    filterShopCategory(initialCategory.slice(0, 40));
+                } else if (window.location.hash === '#productos' || INITIAL_PRODUCT_SEARCH) {
                     setTimeout(() => document.getElementById('productos')?.scrollIntoView({ block: 'start' }), 0);
                 }
             }
 
             if (new URLSearchParams(window.location.search).get('config') === '1') {
-                openSettingsModal();
+                openSettingsModal(new URLSearchParams(window.location.search).get('tab') || 'cuenta');
             }
         }
 
@@ -2488,6 +2912,11 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
 
         window.onload = init;
     </script>
+<?php if ($rolActual === 'consumidor'): ?>
+    <?php $baseCarrito = ''; require __DIR__ . '/public/partials/carrito_drawer.php'; ?>
+<?php endif; ?>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js" integrity="sha384-o5vdFlIHJf1L/hUFEtj8tgNVtCT+02DKNT3MPA47wJ9Eo5HocC7qCL2YL+sWNsk8" crossorigin="anonymous"></script>
+    <script src="js/dachi-ajustes.js?v=20261209"></script>
 </body>
 
 </html>

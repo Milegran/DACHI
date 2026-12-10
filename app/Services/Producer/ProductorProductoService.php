@@ -107,34 +107,36 @@ class ProductorProductoService
             } elseif ($totalFotos > 5) {
                 $errorArchivo = 'Máximo 5 imágenes por producto.';
             } else {
-                $dirImg = __DIR__ . '/../../../img/productos';
-                if (!is_dir($dirImg)) {
-                    @mkdir($dirImg, 0775, true);
-                }
+                $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
                 for ($i = 0; $i < $totalFotos; $i++) {
                     if (($archivos['error'][$i] ?? UPLOAD_ERR_OK) === UPLOAD_ERR_NO_FILE) {
                         continue;
                     }
-                    $extension = strtolower(pathinfo((string) ($archivos['name'][$i] ?? ''), PATHINFO_EXTENSION));
-                    $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
                     if (($archivos['error'][$i] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
                         $errorArchivo = 'No se pudo subir una de las fotos del producto.';
                         break;
-                    } elseif (!in_array($extension, $permitidas, true)) {
+                    }
+                    $extension = strtolower(pathinfo((string) ($archivos['name'][$i] ?? ''), PATHINFO_EXTENSION));
+                    if (!in_array($extension, $permitidas, true)) {
                         $errorArchivo = 'Las fotos deben ser JPG, PNG o WEBP.';
                         break;
-                    } elseif (($archivos['size'][$i] ?? 0) > 2 * 1024 * 1024) {
+                    }
+                    if (($archivos['size'][$i] ?? 0) > 2 * 1024 * 1024) {
                         $errorArchivo = 'Cada foto no puede superar los 2 MB.';
                         break;
-                    } else {
-                        $nombreFoto = 'prod_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
-                        if (move_uploaded_file($archivos['tmp_name'][$i], $dirImg . '/' . $nombreFoto)) {
-                            $fotosSubidas[] = 'img/productos/' . $nombreFoto;
-                        } else {
-                            $errorArchivo = 'No se pudo subir una de las fotos del producto.';
-                            break;
-                        }
                     }
+                    $bytes = @file_get_contents($archivos['tmp_name'][$i]);
+                    if ($bytes === false) {
+                        $errorArchivo = 'No se pudo leer una de las fotos del producto.';
+                        break;
+                    }
+                    $mime = mime_content_type($archivos['tmp_name'][$i]) ?: 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension);
+                    $fotosSubidas[] = [
+                        'bytes'  => $bytes,
+                        'mime'   => $mime,
+                        'nombre' => (string) ($archivos['name'][$i] ?? ''),
+                        'tamano' => strlen($bytes),
+                    ];
                 }
             }
         }
@@ -154,10 +156,6 @@ class ProductorProductoService
             return ['status' => 'error', 'message' => $errorMessage];
         }
 
-        if (count($fotosSubidas) > 0) {
-            $imagen = $fotosSubidas[0];
-        }
-
         $referencia = $nombre;
         if ($idProductoEstandar !== null) {
             $qRef = $conn->prepare("SELECT nombre FROM productos_estandarizados WHERE id = ?");
@@ -174,22 +172,22 @@ class ProductorProductoService
             if ($idProductoEstandar !== null) {
                 $stmt = $conn->prepare(
                     "INSERT INTO productos (nombre, descripcion, precio, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
+                     VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
                 );
-                $stmt->bind_param('ssddssisisiiis', $nombre, $descripcion, $precio, $descuento, $imagen, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idProductoEstandar, $idUsuario, $codigo);
+                $stmt->bind_param('ssddssisisiiis', $nombre, $descripcion, $precio, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idProductoEstandar, $idUsuario, $codigo);
             } else {
                 $stmt = $conn->prepare(
                     "INSERT INTO productos (nombre, descripcion, precio, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, NOW())"
+                     VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, NULL, ?, ?, NOW())"
                 );
-                $stmt->bind_param('ssddssisisiis', $nombre, $descripcion, $precio, $descuento, $imagen, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idUsuario, $codigo);
+                $stmt->bind_param('ssddssisisiis', $nombre, $descripcion, $precio, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idCategoria, $idUsuario, $codigo);
             }
         } else {
             $stmt = $conn->prepare(
                 "INSERT INTO productos (nombre, descripcion, precio, descuento, imagen, nom_productor, cantidad, unidad_vendida, estado, estado_aprobacion, id_categoria, id_producto_estandar, id_usuario, codigo, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NOW())"
+                 VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, NULL, NULL, ?, ?, NOW())"
             );
-            $stmt->bind_param('ssddssisisis', $nombre, $descripcion, $precio, $descuento, $imagen, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idUsuario, $codigo);
+            $stmt->bind_param('ssddssisisis', $nombre, $descripcion, $precio, $descuento, $nomProductor, $cantidad, $unidadVendida, $estado, $estadoAprobacion, $idUsuario, $codigo);
         }
 
         if ($stmt) {
@@ -197,16 +195,35 @@ class ProductorProductoService
                 $nuevoIdProducto = (int) $stmt->insert_id;
                 $stmt->close();
 
-                if ($nuevoIdProducto > 0 && count($fotosSubidas) > 1) {
-                    $resto = array_slice($fotosSubidas, 1, 4);
-                    $galStmt = $conn->prepare("INSERT INTO imagenes (id_producto, ruta, orden) VALUES (?, ?, ?)");
-                    $orden = 1;
-                    foreach ($resto as $ruta) {
-                        $galStmt->bind_param('isi', $nuevoIdProducto, $ruta, $orden);
-                        $galStmt->execute();
+                // Insertar imagenes como BLOB en imagenes_prod_productores
+                if ($nuevoIdProducto > 0 && count($fotosSubidas) > 0) {
+                    $insImg = $conn->prepare(
+                        "INSERT INTO imagenes_prod_productores (id_usuario, imagen, tipo_mime, nombre_original, tamano_bytes, es_principal, id_producto, orden)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                    );
+                    $orden = 0;
+                    $imagenIdPrincipal = 0;
+                    foreach ($fotosSubidas as $idx => $foto) {
+                        $esPrincipal = $idx === 0 ? 1 : 0;
+                        $insImg->bind_param(
+                            'isbsiiii',
+                            $idUsuario, $foto['bytes'], $foto['mime'], $foto['nombre'], $foto['tamano'], $esPrincipal, $nuevoIdProducto, $orden
+                        );
+                        $insImg->execute();
+                        if ($idx === 0) {
+                            $imagenIdPrincipal = (int) $insImg->insert_id;
+                        }
                         $orden++;
                     }
-                    $galStmt->close();
+                    $insImg->close();
+
+                    // Vincular imagen principal al producto
+                    if ($imagenIdPrincipal > 0) {
+                        $updProd = $conn->prepare("UPDATE productos SET imagen_id = ? WHERE id = ?");
+                        $updProd->bind_param('ii', $imagenIdPrincipal, $nuevoIdProducto);
+                        $updProd->execute();
+                        $updProd->close();
+                    }
                 }
 
                 if ($nuevoIdProducto > 0) {

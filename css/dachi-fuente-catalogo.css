@@ -1,0 +1,55 @@
+/*
+ * DACHI - Tipografia unica.
+ * Administracion y productor usan la misma fuente que el catalogo de
+ * productos de la tienda (css/dachi-catalogo.css): DM Sans para el texto y
+ * Outfit para los titulares. No se toca la fuente de los iconos
+ * (Material Symbols), por eso no se usa un selector universal.
+ */
+:root {
+    --font-shop-ui: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-shop-display: "Outfit", "DM Sans", system-ui, sans-serif;
+}
+
+body,
+.font-body,
+.font-body-md,
+.font-body-lg,
+.font-body-sm,
+.font-label-md,
+.font-label-sm,
+.font-label-bold,
+.font-pill-text,
+.font-sans {
+    font-family: var(--font-shop-ui) !important;
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+}
+
+input,
+select,
+textarea,
+button,
+table {
+    font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-headline,
+.font-headline-lg,
+.font-headline-md,
+.font-headline-sm,
+.font-display-lg,
+.font-serif,
+.dachi-wordmark {
+    font-family: var(--font-shop-display) !important;
+    letter-spacing: -0.02em;
+}
+
+/* Los iconos conservan su propia fuente aunque esten dentro de un titular. */
+.material-symbols-outlined {
+    font-family: "Material Symbols Outlined" !important;
+    letter-spacing: normal;
+}

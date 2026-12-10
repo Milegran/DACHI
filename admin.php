@@ -11,11 +11,28 @@ if (isset($_GET['logout'])) {
     exit;
 }
 
+// RBAC estricto en el punto de entrada: solo administradores.
+$rolEntrada = strtolower(trim((string) ($_SESSION['usuario']['nom_rol'] ?? '')));
+if (!in_array($rolEntrada, ['administrador', 'admin'], true)) {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['status' => 'error', 'message' => 'Acceso no autorizado']);
+        exit;
+    }
+    header('Location: index.php');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guardar_perfil') {
     header('Content-Type: text/plain');
-    $nombre = trim($_POST['nombre'] ?? '');
-    $apellido = trim($_POST['apellido'] ?? '');
-    $telefono = trim($_POST['telefono'] ?? '');
+    $perfil = Validador::perfil($_POST);
+    if (!$perfil['ok']) {
+        http_response_code(422);
+        echo $perfil['error'];
+        exit;
+    }
+    ['nombre' => $nombre, 'apellido' => $apellido, 'telefono' => $telefono] = $perfil['datos'];
     $id = (int)($_SESSION['usuario']['id'] ?? 0);
     if ($id > 0) {
         $stmt = $conn->prepare("UPDATE usuarios SET nombre=?, apellido=?, telefono=? WHERE id=?");

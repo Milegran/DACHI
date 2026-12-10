@@ -31,9 +31,13 @@ class LogisticaController implements LogisticaControllerInterface
 
     private function guardarPerfil(array $datos, array $usuarioActual)
     {
-        $nombre = trim($datos['nombre'] ?? '');
-        $apellido = trim($datos['apellido'] ?? '');
-        $telefono = trim($datos['telefono'] ?? '');
+        $perfil = Validador::perfil($datos);
+        if (!$perfil['ok']) {
+            http_response_code(422);
+            echo $perfil['error'];
+            return;
+        }
+        ['nombre' => $nombre, 'apellido' => $apellido, 'telefono' => $telefono] = $perfil['datos'];
         $stmt = $this->conn->prepare("UPDATE usuarios SET nombre=?, apellido=?, telefono=? WHERE id=?");
         $stmt->bind_param('sssi', $nombre, $apellido, $telefono, $usuarioActual['id']);
         $stmt->execute();

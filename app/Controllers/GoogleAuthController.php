@@ -77,6 +77,16 @@ class GoogleAuthController
         }
 
         $datos['nom_rol'] = strtolower(trim((string) $datos['nom_rol']));
+
+        // MFA: Google no sustituye al segundo factor si el usuario lo activo.
+        require_once __DIR__ . '/../Security/MfaService.php';
+        if ((new MfaService($this->conn))->estaHabilitado($id)) {
+            MfaService::iniciarPendiente($datos, $recordar, 'google');
+            return ['status' => 'success', 'redirect' => 'login.php?mfa=1'];
+        }
+
+        session_regenerate_id(true);
+        $datos['mfa'] = false;
         $_SESSION['usuario'] = $datos;
 
         if ($recordar) {
@@ -97,6 +107,9 @@ class GoogleAuthController
             'productor' => 'views/producer/productor.php',
             default => 'panel.php'
         };
+        if (MfaService::rolObligatorio($datos['nom_rol'])) {
+            $redirect = 'public/seguridad.php?obligatorio=1';
+        }
 
         return ['status' => 'success', 'redirect' => $redirect];
     }

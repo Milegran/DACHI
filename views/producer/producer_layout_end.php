@@ -11,6 +11,7 @@
                 <button class="p-2 hover:bg-surface-container-low rounded-full" onclick="closeProfileModal()"><span class="material-symbols-outlined">close</span></button>
             </div>
             <form class="space-y-stack-md" id="profileForm">
+                <?php $fotoInicial = $contexto['usuario']['nombre'] ?? '?'; require __DIR__ . '/../../public/partials/foto_perfil_campo.php'; ?>
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Nombre</label>
                     <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileNombre" required type="text" />
@@ -31,16 +32,34 @@
                 </div>
                 <div>
                     <p class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Ubicación de la finca</p>
-                    <div class="grid grid-cols-3 gap-3">
-                        <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileFincaProv" maxlength="50" placeholder="Provincia" type="text" />
-                        <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileFincaDist" maxlength="50" placeholder="Distrito" type="text" />
-                        <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileFincaCorr" maxlength="50" placeholder="Corregimiento" type="text" />
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profileFincaProv">
+                            <option value="">Provincia</option>
+                        </select>
+                        <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white disabled:bg-surface-container-low disabled:text-on-surface-variant" id="profileFincaDist" disabled>
+                            <option value="">Distrito</option>
+                        </select>
+                        <select class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white disabled:bg-surface-container-low disabled:text-on-surface-variant" id="profileFincaCorr" disabled>
+                            <option value="">Corregimiento</option>
+                        </select>
+                    </div>
+                    <textarea id="profileFincaDireccion" maxlength="250" rows="2" placeholder="Dirección o referencias de tu finca (ej. 500 m después de la iglesia)" class="mt-3 w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white resize-none"></textarea>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3">
+                        <button type="button" onclick="usarGpsPerfil()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-primary text-primary font-semibold hover:bg-primary hover:text-white transition-all active:scale-[0.98]">
+                            <span class="material-symbols-outlined text-[18px]" id="gpsIcono">my_location</span>Usar mi ubicación GPS
+                        </button>
+                        <span class="font-label-sm text-label-sm text-secondary" id="gpsEstado">El GPS ayuda a los clientes a encontrar tus productos cerca.</span>
                     </div>
                 </div>
                 <div>
-                    <p class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Pedido mínimo por productor (B/.)</p>
-                    <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profilePedidoMinimo" min="0" step="0.01" placeholder="0.00" type="number" />
-                    <p class="font-label-sm text-label-sm text-secondary mt-1 ml-1">Los pedidos que no alcancen el mínimo se entregan en el próximo recojo logístico.</p>
+                    <p class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Pedido mínimo semanal (B/.)</p>
+                    <div class="flex gap-2">
+                        <input class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white" id="profilePedidoMinimo" min="0" step="0.01" placeholder="0.00" type="number" />
+                        <button type="button" onclick="sugerirPedidoMinimo()" class="flex-none inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-neutral-800 text-white font-semibold hover:bg-neutral-700 transition-all active:scale-[0.98] whitespace-nowrap" id="btnSugerirMonto">
+                            <span class="material-symbols-outlined text-[18px]">auto_awesome</span>Sugerir monto
+                        </button>
+                    </div>
+                    <p class="font-label-sm text-label-sm text-secondary mt-1 ml-1">Si un cliente no alcanza este monto en la semana, su pedido se entrega en el siguiente recojo logístico (martes o viernes).</p>
                 </div>
                 <button class="w-full bg-primary text-white py-4 rounded-xl font-label-bold text-label-bold hover:bg-primary-dark transition-all active:scale-[0.98] mt-2" type="submit">GUARDAR CAMBIOS</button>
             </form>
@@ -108,6 +127,9 @@
             fincaProvincia: <?= json_encode($contexto['usuario']['finca_provincia'] ?? '', JSON_UNESCAPED_UNICODE) ?>,
             fincaDistrito: <?= json_encode($contexto['usuario']['finca_distrito'] ?? '', JSON_UNESCAPED_UNICODE) ?>,
             fincaCorregimiento: <?= json_encode($contexto['usuario']['finca_corregimiento'] ?? '', JSON_UNESCAPED_UNICODE) ?>,
+            fincaDireccion: <?= json_encode($contexto['usuario']['finca_direccion'] ?? '', JSON_UNESCAPED_UNICODE) ?>,
+            fincaLatitud: <?= json_encode($contexto['usuario']['finca_latitud'] ?? null) ?>,
+            fincaLongitud: <?= json_encode($contexto['usuario']['finca_longitud'] ?? null) ?>,
             pedidoMinimo: <?= json_encode($contexto['usuario']['pedido_minimo'] ?? '0.00', JSON_UNESCAPED_UNICODE) ?>
         };
 
@@ -234,18 +256,179 @@
             if (cb) cb.checked = isDark;
         }
 
+        // ===== Ubicación de la finca: catálogo en cascada desde la BD =====
+        let _geoCache = { provincias: null };
+        let _gpsCoords = { latitud: null, longitud: null };
+
+        async function fetchUbicaciones(params) {
+            const cuerpo = new URLSearchParams({ accion: 'listar_ubicaciones' });
+            Object.keys(params).forEach(k => cuerpo.append(k, params[k]));
+            const respuesta = await fetch('productor.php', { method: 'POST', body: cuerpo });
+            const data = await respuesta.json();
+            if (data.status !== 'success') throw new Error(data.message || 'Error al cargar ubicaciones');
+            return data.items || [];
+        }
+
+        function llenarSelect(select, items, placeholder) {
+            select.innerHTML = '<option value="">' + placeholder + '</option>'
+                + items.map(n => '<option value="' + escHtml(n) + '">' + escHtml(n) + '</option>').join('');
+        }
+
+        function normalizarTexto(valor) {
+            return String(valor || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function seleccionarEn(select, valor) {
+            if (!valor) return false;
+            const objetivo = normalizarTexto(valor);
+            for (const opcion of select.options) {
+                if (normalizarTexto(opcion.value) === objetivo) {
+                    select.value = opcion.value;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        async function prepararUbicacionPerfil() {
+            const selProv = document.getElementById('profileFincaProv');
+            if (_geoCache.provincias === null) {
+                try {
+                    _geoCache.provincias = await fetchUbicaciones({ nivel: 'provincias' });
+                } catch (e) { _geoCache.provincias = []; }
+                llenarSelect(selProv, _geoCache.provincias, 'Provincia');
+            }
+            selProv.disabled = _geoCache.provincias.length === 0;
+            if (seleccionarEn(selProv, SESSION.fincaProvincia)) {
+                await cargarDistritosPerfil(SESSION.fincaDistrito);
+            } else {
+                document.getElementById('profileFincaDist').disabled = true;
+                document.getElementById('profileFincaCorr').disabled = true;
+            }
+        }
+
+        async function cargarDistritosPerfil(preseleccion) {
+            const selProv = document.getElementById('profileFincaProv');
+            const selDist = document.getElementById('profileFincaDist');
+            const selCorr = document.getElementById('profileFincaCorr');
+            llenarSelect(selCorr, [], 'Corregimiento');
+            selCorr.disabled = true;
+            const provincia = selProv.value;
+            if (!provincia) {
+                llenarSelect(selDist, [], 'Distrito');
+                selDist.disabled = true;
+                return;
+            }
+            selDist.disabled = true;
+            let items = [];
+            try {
+                items = await fetchUbicaciones({ nivel: 'distritos', provincia: provincia });
+            } catch (e) {}
+            llenarSelect(selDist, items, 'Distrito');
+            selDist.disabled = items.length === 0;
+            if (preseleccion !== undefined && seleccionarEn(selDist, preseleccion)) {
+                await cargarCorregimientosPerfil(SESSION.fincaCorregimiento);
+            }
+        }
+
+        async function cargarCorregimientosPerfil(preseleccion) {
+            const selProv = document.getElementById('profileFincaProv');
+            const selDist = document.getElementById('profileFincaDist');
+            const selCorr = document.getElementById('profileFincaCorr');
+            const distrito = selDist.value;
+            if (!distrito) {
+                llenarSelect(selCorr, [], 'Corregimiento');
+                selCorr.disabled = true;
+                return;
+            }
+            selCorr.disabled = true;
+            let items = [];
+            try {
+                items = await fetchUbicaciones({ nivel: 'corregimientos', provincia: selProv.value, distrito: distrito });
+            } catch (e) {}
+            llenarSelect(selCorr, items, 'Corregimiento');
+            selCorr.disabled = items.length === 0;
+            if (preseleccion !== undefined) seleccionarEn(selCorr, preseleccion);
+        }
+
+        function actualizarEstadoGps() {
+            const estado = document.getElementById('gpsEstado');
+            const icono = document.getElementById('gpsIcono');
+            if (_gpsCoords.latitud !== null && _gpsCoords.longitud !== null) {
+                icono.textContent = 'location_on';
+                estado.textContent = 'Coordenadas guardadas: ' + _gpsCoords.latitud + ', ' + _gpsCoords.longitud;
+            } else {
+                icono.textContent = 'my_location';
+                estado.textContent = 'El GPS ayuda a los clientes a encontrar tus productos cerca.';
+            }
+        }
+
+        function usarGpsPerfil() {
+            const estado = document.getElementById('gpsEstado');
+            const icono = document.getElementById('gpsIcono');
+            if (!navigator.geolocation) {
+                estado.textContent = 'Tu navegador no soporta geolocalización.';
+                return;
+            }
+            icono.textContent = 'progress_activity';
+            estado.textContent = 'Obteniendo tu ubicación…';
+            navigator.geolocation.getCurrentPosition(pos => {
+                _gpsCoords.latitud = parseFloat(pos.coords.latitude.toFixed(8));
+                _gpsCoords.longitud = parseFloat(pos.coords.longitude.toFixed(7));
+                actualizarEstadoGps();
+            }, err => {
+                icono.textContent = 'my_location';
+                estado.textContent = err.code === 1
+                    ? 'Permiso de ubicación denegado. Escribe la dirección manualmente.'
+                    : 'No pudimos obtener tu ubicación. Escribe la dirección manualmente.';
+            }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+        }
+
+        async function sugerirPedidoMinimo() {
+            const btn = document.getElementById('btnSugerirMonto');
+            const input = document.getElementById('profilePedidoMinimo');
+            btn.disabled = true;
+            btn.style.opacity = '0.7';
+            try {
+                const respuesta = await fetch('productor.php', {
+                    method: 'POST',
+                    body: new URLSearchParams({ accion: 'recomendar_pedido_minimo' })
+                });
+                const data = await respuesta.json();
+                if (data.status === 'success' && data.monto > 0) {
+                    input.value = parseFloat(data.monto).toFixed(2);
+                    showToast('Monto sugerido: B/. ' + parseFloat(data.monto).toFixed(2)
+                        + (data.base === 'historial' ? ' (según tus pedidos de los últimos 3 meses)' : ' (promedio de tus productos activos)'), 'info');
+                } else {
+                    showToast(data.message || 'Aún no podemos sugerir un monto.', 'warning');
+                }
+            } catch (e) {
+                showToast('No se pudo calcular la sugerencia.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = '';
+            }
+        }
+
+        document.getElementById('profileFincaProv')?.addEventListener('change', () => cargarDistritosPerfil());
+        document.getElementById('profileFincaDist')?.addEventListener('change', () => cargarCorregimientosPerfil());
+
         function openProfileModal() {
             document.getElementById('userMenu').classList.remove('open');
             document.getElementById('profileNombre').value = SESSION.nombre;
             document.getElementById('profileApellido').value = SESSION.apellido || '';
             document.getElementById('profileCorreo').value = SESSION.correo;
             document.getElementById('profileTelefono').value = SESSION.telefono || '';
-            document.getElementById('profileFincaProv').value = SESSION.fincaProvincia || '';
-            document.getElementById('profileFincaDist').value = SESSION.fincaDistrito || '';
-            document.getElementById('profileFincaCorr').value = SESSION.fincaCorregimiento || '';
+            document.getElementById('profileFincaDireccion').value = SESSION.fincaDireccion || '';
+            _gpsCoords = {
+                latitud: SESSION.fincaLatitud !== null ? parseFloat(SESSION.fincaLatitud) : null,
+                longitud: SESSION.fincaLongitud !== null ? parseFloat(SESSION.fincaLongitud) : null
+            };
+            actualizarEstadoGps();
             document.getElementById('profilePedidoMinimo').value = SESSION.pedidoMinimo || '0.00';
             document.getElementById('profileModal').classList.remove('hidden');
             document.getElementById('profileModal').classList.add('flex');
+            prepararUbicacionPerfil();
         }
         function closeProfileModal() {
             document.getElementById('profileModal').classList.add('hidden');
@@ -253,6 +436,15 @@
         }
         document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const tieneGps = _gpsCoords.latitud !== null && _gpsCoords.longitud !== null;
+            const direccion = document.getElementById('profileFincaDireccion').value.trim();
+
+            // Misma regla del backend: coordenadas GPS o dirección escrita.
+            if (!tieneGps && direccion === '') {
+                showToast('Usa el botón de GPS o escribe una dirección para tu finca.', 'warning');
+                return;
+            }
+
             const body = new URLSearchParams({
                 accion: 'guardar_perfil',
                 nombre: document.getElementById('profileNombre').value.trim(),
@@ -261,19 +453,28 @@
                 finca_provincia: document.getElementById('profileFincaProv').value.trim(),
                 finca_distrito: document.getElementById('profileFincaDist').value.trim(),
                 finca_corregimiento: document.getElementById('profileFincaCorr').value.trim(),
+                finca_direccion: direccion,
+                finca_latitud: tieneGps ? _gpsCoords.latitud : '',
+                finca_longitud: tieneGps ? _gpsCoords.longitud : '',
                 pedido_minimo: document.getElementById('profilePedidoMinimo').value.trim()
             });
             try {
-                await fetch('productor.php', { method: 'POST', body });
+                const respuesta = await fetch('productor.php', { method: 'POST', body });
+                const data = await respuesta.json().catch(() => null);
+                if (!data || data.status !== 'success') {
+                    showToast((data && data.message) || 'Error al guardar el perfil.', 'error');
+                    return;
+                }
                 SESSION.nombre = document.getElementById('profileNombre').value.trim();
                 SESSION.apellido = document.getElementById('profileApellido').value.trim();
                 SESSION.telefono = document.getElementById('profileTelefono').value.trim();
                 SESSION.fincaProvincia = document.getElementById('profileFincaProv').value.trim();
                 SESSION.fincaDistrito = document.getElementById('profileFincaDist').value.trim();
                 SESSION.fincaCorregimiento = document.getElementById('profileFincaCorr').value.trim();
+                SESSION.fincaDireccion = direccion;
                 SESSION.pedidoMinimo = document.getElementById('profilePedidoMinimo').value.trim();
                 location.reload();
-            } catch { alert('Error al guardar'); }
+            } catch { showToast('Error al guardar el perfil.', 'error'); }
         });
 
         function openSettingsModal() {

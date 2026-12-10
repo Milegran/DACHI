@@ -21,6 +21,16 @@ class CarritoController
         $response = ['status' => 'error', 'message' => 'Accion invalida'];
         $nextCart = $cart;
 
+        // Validacion de entrada: ids y cantidades deben ser enteros en rango.
+        if (in_array($action, ['agregar', 'actualizar', 'eliminar'], true)) {
+            $id = Validador::entero($request['id_producto'] ?? null);
+            $minimo = $action === 'actualizar' ? 0 : 1;
+            $cantidad = $action === 'eliminar' ? 1 : Validador::entero($request['cantidad'] ?? ($action === 'agregar' ? '1' : null), $minimo, 99);
+            if ($id === null || $cantidad === null) {
+                return ['response' => ['status' => 'error', 'message' => 'Producto o cantidad invalida'], 'cart' => $cart];
+            }
+        }
+
         if ($action === 'resumen') {
             $response = $this->system->obtenerCarrito($cart);
             $nextCart = $response['carrito'] ?? $cart;

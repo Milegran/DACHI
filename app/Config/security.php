@@ -32,6 +32,9 @@ return [
         // En produccion activar en true: fuerza redireccion 301 de
         // http -> https y marca la cookie de sesion como Secure.
         'force' => in_array(strtolower($__env('DACHI_HTTPS_FORCE', '')), ['1', 'true', 'yes'], true),
+        // Tambien en localhost (requiere certificado valido en Apache; ver
+        // docs/https/configurar_https_local.ps1). Variable DACHI_HTTPS_FORCE_LOCAL.
+        'force_local' => in_array(strtolower($__env('DACHI_HTTPS_FORCE_LOCAL', '')), ['1', 'true', 'yes'], true),
         // Cabecera Strict-Transport-Security (solo se envia bajo HTTPS).
         'hsts' => true,
         'hsts_max_age' => 31536000, // 1 anio
@@ -99,19 +102,9 @@ return [
         // vista se agrega el token (Csrf::campo()) y se quita de la lista.
         // Las de autenticacion (login/registro/recuperar_*) ya estan
         // protegidas desde index.php y NO van aqui.
-        'excluir_acciones' => [
-            'guardar_perfil',
-            'toggle_producto',
-            'eliminar_producto',
-            'eliminar_comentario',
-            'asignar_entrega',
-            'confirmar_entrega',
-            'buscar',
-            'detalle',
-            'agregar',
-            'quitar',
-            'vaciar',
-        ],
+        // Lista vacia: todas las vistas cargan js/dachi-csrf.js (Csrf::head())
+        // y el token se valida globalmente en SecurityBootstrap::sessionStart().
+        'excluir_acciones' => [],
         // Acciones sensibles: si la re-verificacion caduco (sensitive_
         // reauthenticate_minutes) se exige volver a ingresar la contrasena.
         'sensitive_acciones' => [
@@ -125,6 +118,19 @@ return [
             'guardar_direccion',
             'eliminar_cuenta',
         ],
+    ],
+
+    // ---------------------------------------------------------------
+    // Autenticacion multifactor (TOTP). Cualquier usuario puede activarla
+    // en public/seguridad.php; los roles listados aqui estan OBLIGADOS
+    // a activarla antes de usar el sistema. Variable: DACHI_MFA_ROLES
+    // (lista separada por comas, p. ej. "administrador,logistico").
+    // ---------------------------------------------------------------
+    'mfa' => [
+        'roles_obligatorios' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', strtolower($__env('DACHI_MFA_ROLES', 'administrador')))
+        ))),
     ],
 
     // ---------------------------------------------------------------

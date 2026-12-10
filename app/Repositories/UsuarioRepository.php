@@ -94,12 +94,14 @@ class UsuarioRepository
                                        despacho_direccion, despacho_latitud, despacho_longitud)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
+            // Cifrado en reposo del documento de identidad (AES-256-GCM).
+            $cedulaCifrada = Cifrado::cifrar(($d['cedula'] ?? '') !== '' ? (string) $d['cedula'] : null);
             $stmt->bind_param(
                 'issssssssssssssddsdd',
                 $rol,
                 $d['nombre'],
                 $d['apellido'],
-                $d['cedula'],
+                $cedulaCifrada,
                 $d['correo'],
                 $d['hash'],
                 $d['telefono'],
@@ -133,6 +135,51 @@ class UsuarioRepository
                     $p['unidad_vendida'] ?? '',
                     (int) ($p['id_categoria'] ?? 0)
                 );
+            }
+
+            // Insertar imagenes BLOB que estan en la sesion temporal.
+            // Se emparejan por orden de insercion: cada producto con imagen
+            // __blob_N se corresponde con la foto en la misma posicion.
+            $fotosTemp = $_SESSION['registro_fotos_temp'] ?? [];
+            if (!empty($fotosTemp)) {
+                unset($_SESSION['registro_fotos_temp']);
+                $stmtProd = $this->conn->prepare(
+                    "SELECT id, imagen FROM productos
+                     WHERE id_usuario = ? AND estado_aprobacion = 'pendiente'
+                     ORDER BY id ASC"
+                );
+                $stmtProd->bind_param('i', $idUsuario);
+                $stmtProd->execute();
+                $resProd = $stmtProd->get_result();
+                $blobIdx = 0;
+                $fotosArray = array_values($fotosTemp);
+                while ($filaProd = $resProd->fetch_assoc()) {
+                    $imagenVal = $filaProd['imagen'] ?? '';
+                    if (str_starts_with($imagenVal, '__blob_') && $blobIdx < count($fotosArray)) {
+                        $foto = $fotosArray[$blobIdx];
+                        $insBlob = $this->conn->prepare(
+                            "INSERT INTO imagenes_prod_productores
+                             (id_usuario, imagen, tipo_mime, nombre_original, tamano_bytes, es_principal, id_producto, orden)
+                             VALUES (?, ?, ?, ?, ?, 1, ?, 0)"
+                        );
+                        $insBlob->bind_param(
+                            'isbsiii',
+                            $idUsuario, $foto['bytes'], $foto['mime'],
+                            $foto['nombre'], $foto['tamano'], (int) $filaProd['id']
+                        );
+                        $insBlob->execute();
+                        $nuevoId = (int) $insBlob->insert_id;
+                        $insBlob->close();
+
+                        $updImg = $this->conn->prepare(
+                            "UPDATE productos SET imagen_id = ?, imagen = '' WHERE id = ?"
+                        );
+                        $updImg->bind_param('ii', $nuevoId, $filaProd['id']);
+                        $updImg->execute();
+                        $updImg->close();
+                    }
+                    $blobIdx++;
+                }
             }
 
             $this->conn->commit();

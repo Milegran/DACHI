@@ -187,6 +187,16 @@ class AdminCategoriaService
         return ['status' => 'success', 'message' => 'Categoría actualizada correctamente'];
     }
 
+    /** Guarda la ruta de la imagen de la categoria (subida desde Admin). */
+    public function actualizarImagenCategoria(int $id, string $ruta): bool
+    {
+        $stmt = $this->conn->prepare("UPDATE categorias SET imagen = ? WHERE id = ?");
+        $stmt->bind_param('si', $ruta, $id);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
+    }
+
     public function cambiarEstadoCategoria(int $id, string $nuevoEstado): array
     {
         $validos = ['activo', 'inactivo'];
