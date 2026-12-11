@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit colors="true" cacheResult="false">
     <testsuites>
-        <testsuite name="Aldhair CU-15">
-            <directory>../tests/Aldhair</directory>
+        <testsuite name="Aldhair CU-31 - Ciclo 1 (antes de corregir)">
+            <directory>../tests/Aldhair/Ciclo1</directory>
+        </testsuite>
+        <testsuite name="Aldhair CU-31 - Ciclo 2 (corregido)">
+            <directory>../tests/Aldhair/Ciclo2</directory>
         </testsuite>
     </testsuites>
 </phpunit>
