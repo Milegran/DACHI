@@ -354,8 +354,8 @@ class PedidoRepository
             $pedidosCreados = [];
 
             $stmtPedido = $this->conn->prepare(
-                "INSERT INTO pedidos (id_consumer, fecha, total_compra, metodo_pago, estado, fecha_limite_entrega, fecha_estimada_entrega)
-                 VALUES (?, CURDATE(), ?, ?, ?, ?, ?)"
+                "INSERT INTO pedidos (id_consumer, fecha, total_compra, metodo_pago, estado, fecha_limite_entrega)
+                 VALUES (?, CURDATE(), ?, ?, ?, ?)"
             );
             $stmtDetalle = $this->conn->prepare(
                 "INSERT INTO info_pedidos (id_pedidos, id_productos, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?)"
@@ -375,13 +375,12 @@ class PedidoRepository
                     : null;
 
                 $stmtPedido->bind_param(
-                    "iddiss",
+                    "iddis",
                     $idUsuario,
                     $subtotalProductor,
                     $idMetodoPago,
                     $estado,
                     $fechaLimite,
-                    $fechaEstimada
                 );
                 $stmtPedido->execute();
                 $idPedido = (int) $this->conn->insert_id;
