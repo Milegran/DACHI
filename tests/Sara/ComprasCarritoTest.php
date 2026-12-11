@@ -4,7 +4,7 @@ use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../../app/Facades/SistemaDachiFacade.php';
 
 // BLOQUE 1.1. PRUEBAS AUTOMATIZADAS (TC-001 AL TC-012)
-final class ComprasTC01Test extends TestCase
+final class ComprasCarritoTest extends TestCase
 {
     private const OK = 'success';
     private const ERROR = 'error';
@@ -124,6 +124,9 @@ final class ComprasTC01Test extends TestCase
 
     private static function limpiar(): void
     {
+        self::$db->query("DELETE FROM comisiones WHERE id_pedido IN (SELECT id FROM pedidos WHERE id_consumer IN (SELECT id FROM usuarios WHERE correo LIKE 'tc01%@test.local'))");
+        self::$db->query("DELETE FROM pagos WHERE id_pedido IN (SELECT id FROM pedidos WHERE id_consumer IN (SELECT id FROM usuarios WHERE correo LIKE 'tc01%@test.local'))");
+        self::$db->query("DELETE FROM info_pedidos WHERE id_pedidos IN (SELECT id FROM pedidos WHERE id_consumer IN (SELECT id FROM usuarios WHERE correo LIKE 'tc01%@test.local'))");
         self::$db->query("DELETE FROM pedidos WHERE id_consumer IN (SELECT id FROM usuarios WHERE correo LIKE 'tc01%@test.local')");
         self::$db->query("DELETE FROM usuarios WHERE correo LIKE 'tc01%@test.local'");
         self::$db->query("DELETE FROM productos WHERE nombre LIKE 'TC01 %' OR codigo LIKE 'TC01-%'");
@@ -135,7 +138,7 @@ final class ComprasTC01Test extends TestCase
     public function testTc001AgregarCantidadUno(): void
     {
         $r = self::$app->agregarAlCarrito([], (int)self::$prodStock5, 1);
-        $this->assertSame(self::OK, $r['status']);
+        $this->assertSame(self::OK, $r['status'], json_encode($r));
         $this->assertSame([self::$prodStock5 => 1], $r['carrito']);
     }
 
@@ -143,10 +146,10 @@ final class ComprasTC01Test extends TestCase
     public function testTc002AgregarDosProductosDistintos(): void
     {
         $r1 = self::$app->agregarAlCarrito([], (int)self::$prodStock5, 2);
-        $this->assertSame(self::OK, $r1['status']);
+        $this->assertSame(self::OK, $r1['status'], json_encode($r1));
 
         $r2 = self::$app->agregarAlCarrito($r1['carrito'], (int)self::$prodStock5B, 3);
-        $this->assertSame(self::OK, $r2['status']);
+        $this->assertSame(self::OK, $r2['status'], json_encode($r2));
         $this->assertSame(
             [self::$prodStock5 => 2, self::$prodStock5B => 3],
             $r2['carrito']
@@ -157,10 +160,10 @@ final class ComprasTC01Test extends TestCase
     public function testTc003AgregarMismoProductoAcumula(): void
     {
         $r1 = self::$app->agregarAlCarrito([], (int)self::$prodStock5, 1);
-        $this->assertSame(self::OK, $r1['status']);
+        $this->assertSame(self::OK, $r1['status'], json_encode($r1));
 
         $r2 = self::$app->agregarAlCarrito($r1['carrito'], (int)self::$prodStock5, 2);
-        $this->assertSame(self::OK, $r2['status']);
+        $this->assertSame(self::OK, $r2['status'], json_encode($r2));
         $this->assertSame([self::$prodStock5 => 3], $r2['carrito']);
     }
 
@@ -171,7 +174,7 @@ final class ComprasTC01Test extends TestCase
 
         $r = self::$app->agregarAlCarrito([], (int)self::$prodInactivo, 1);
 
-        $this->assertSame(self::ERROR, $r['status']);
+        $this->assertSame(self::ERROR, $r['status'], json_encode($r));
         $this->assertSame($stock, $this->stockDe((int)self::$prodInactivo));
     }
 
@@ -179,7 +182,7 @@ final class ComprasTC01Test extends TestCase
     public function testTc007AgregarProductoInexistente(): void
     {
         $r = self::$app->agregarAlCarrito([], 999999999, 1);
-        $this->assertSame(self::ERROR, $r['status']);
+        $this->assertSame(self::ERROR, $r['status'], json_encode($r));
     }
 
     // BLOQUE 1.1.4. ACTUALIZAR Y ELIMINAR DEL CARRITO
@@ -191,7 +194,7 @@ final class ComprasTC01Test extends TestCase
 
         $r = self::$app->actualizarCarrito($carrito, (int)self::$prodStock5, 4);
 
-        $this->assertSame(self::OK, $r['status']);
+        $this->assertSame(self::OK, $r['status'], json_encode($r));
         $this->assertSame(4, $this->cantidadEn($r['carrito'], (int)self::$prodStock5));
     }
 
@@ -202,7 +205,7 @@ final class ComprasTC01Test extends TestCase
 
         $r = self::$app->eliminarDelCarrito($carrito, (int)self::$prodStock5);
 
-        $this->assertSame(self::OK, $r['status']);
+        $this->assertSame(self::OK, $r['status'], json_encode($r));
         $this->assertSame([], $r['carrito']);
     }
 
@@ -221,7 +224,7 @@ final class ComprasTC01Test extends TestCase
             $this->pagoValido()
         );
 
-        $this->assertSame(self::OK, $r['status']);
+        $this->assertSame(self::OK, $r['status'], json_encode($r));
         $this->assertSame($pedidos + 1, $this->contarPedidos((int)self::$consConDireccion));
         $this->assertSame($stock - 2, $this->stockDe((int)self::$prodConfirmar));
     }
@@ -240,7 +243,7 @@ final class ComprasTC01Test extends TestCase
             $this->pagoValido()
         );
 
-        $this->assertSame(self::OK, $r['status']);
+        $this->assertSame(self::OK, $r['status'], json_encode($r));
         $this->assertSame($pedidos + 1, $this->contarPedidos((int)self::$consConDireccion));
         $this->assertSame(0, $this->stockDe((int)self::$prodExacto));
     }
@@ -258,7 +261,7 @@ final class ComprasTC01Test extends TestCase
             $this->pagoValido()
         );
 
-        $this->assertSame(self::ERROR, $r['status']);
+        $this->assertSame(self::ERROR, $r['status'], json_encode($r));
         $this->assertSinCambios((int)self::$consConDireccion, (int)self::$prodStock5, $pedidos, $stock);
     }
 
@@ -278,7 +281,7 @@ final class ComprasTC01Test extends TestCase
             $pago
         );
 
-        $this->assertSame(self::ERROR, $r['status']);
+        $this->assertSame(self::ERROR, $r['status'], json_encode($r));
         $this->assertSinCambios((int)self::$consConDireccion, (int)self::$prodStock5, $pedidos, $stock);
         $this->assertStringNotContainsString($pago['numero'], json_encode($r));
     }
@@ -299,7 +302,7 @@ final class ComprasTC01Test extends TestCase
             $pago
         );
 
-        $this->assertSame(self::ERROR, $r['status']);
+        $this->assertSame(self::ERROR, $r['status'], json_encode($r));
         $this->assertSinCambios((int)self::$consConDireccion, (int)self::$prodStock5, $pedidos, $stock);
         $this->assertStringNotContainsString($pago['numero'], json_encode($r));
     }
@@ -308,7 +311,7 @@ final class ComprasTC01Test extends TestCase
     private function pagoValido(): array
     {
         return [
-            'titular' => 'TC01 Prueba',
+            'titular' => 'Cliente prueba',
             'numero' => '4111111111111111',
             'vencimiento' => '12/30',
             'cvv' => '123',
@@ -318,7 +321,7 @@ final class ComprasTC01Test extends TestCase
     private function carritoCon(int $idProducto, int $cantidad): array
     {
         $r = self::$app->agregarAlCarrito([], $idProducto, $cantidad);
-        $this->assertSame(self::OK, $r['status']);
+        $this->assertSame(self::OK, $r['status'], json_encode($r));
         return $r['carrito'];
     }
 
