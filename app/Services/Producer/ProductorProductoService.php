@@ -149,7 +149,7 @@ class ProductorProductoService
             return ['status' => 'error', 'message' => 'Selecciona el producto y su presentación para buscar una referencia.'];
         }
         if (!$this->unidadPermitidaPorProducto($nombre, $unidad)) {
-            return ['status' => 'error', 'message' => 'El tomate debe venderse por libra o kilo. Cambia la presentación y revisa el precio por peso.'];
+            return ['status' => 'error', 'message' => 'Este producto se vende por peso: elige libra o kilo y revisa el precio por ese peso.'];
         }
 
         [$unidadBase, $factor] = $this->unidadBasePrecio($unidad);
@@ -300,10 +300,39 @@ class ProductorProductoService
         return $referencia ?: null;
     }
 
+    private function nombreEstandar(?int $idEstandar): string
+    {
+        if ($idEstandar === null) {
+            return '';
+        }
+        $stmt = $this->conn->prepare('SELECT nombre FROM productos_estandarizados WHERE id = ?');
+        if (!$stmt) {
+            return '';
+        }
+        $stmt->bind_param('i', $idEstandar);
+        $stmt->execute();
+        $fila = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return (string) ($fila['nombre'] ?? '');
+    }
+
+    private function estandarPerteneceACategoria(int $idEstandar, int $idCategoria): bool
+    {
+        $stmt = $this->conn->prepare('SELECT 1 FROM productos_estandarizados WHERE id = ? AND id_categoria = ?');
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('ii', $idEstandar, $idCategoria);
+        $stmt->execute();
+        $existe = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+        return $existe;
+    }
+
     private function unidadPermitidaPorProducto(string $nombre, string $unidad): bool
     {
-        $normalizado = mb_strtolower(@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $nombre) ?: $nombre);
-        return !str_contains($normalizado, 'tomat') || in_array($unidad, ['Kg', 'lb'], true);
+        // Productos que solo se venden por peso (tomate, uva, carnes, arroz...): unicamente libra o kilo.
+        return !RecomendadorUnidad::soloPorPeso($nombre) || in_array($unidad, ['Kg', 'lb'], true);
     }
 
     public function crear(array $post, array $files, int $idUsuario, string $nombreCompleto): array
@@ -334,8 +363,16 @@ class ProductorProductoService
         }
 
         $errorMessage = '';
-        if ($nombre === '') {
+        if ($idCategoria === null) {
+            $errorMessage = 'Selecciona el tipo de producto.';
+        } elseif ($idProductoEstandar === null) {
+            $errorMessage = 'Selecciona el producto del catálogo.';
+        } elseif (!$this->estandarPerteneceACategoria($idProductoEstandar, $idCategoria)) {
+            $errorMessage = 'El producto del catálogo no corresponde al tipo de producto elegido.';
+        } elseif ($nombre === '') {
             $errorMessage = 'El nombre del producto es obligatorio.';
+        } elseif (mb_strlen($nombre) < 3) {
+            $errorMessage = 'El nombre debe tener al menos 3 letras.';
         } elseif (mb_strlen($nombre) > 30) {
             $errorMessage = 'El nombre no puede superar los 30 caracteres.';
         } elseif (!preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/u', $nombre)) {
@@ -348,6 +385,8 @@ class ProductorProductoService
         } elseif (count(preg_split('/\s+/u', $descripcion, -1, PREG_SPLIT_NO_EMPTY)) > 120) {
             $palabrasDesc = count(preg_split('/\s+/u', $descripcion, -1, PREG_SPLIT_NO_EMPTY));
             $errorMessage = 'La descripción no puede superar las 120 palabras (tienes ' . $palabrasDesc . '). Recórtala un poco para que sea fácil de leer.';
+        } elseif (trim((string) ($post['precio'] ?? '')) !== '' && !preg_match('/^\d{1,4}(\.\d{1,2})?$/', trim((string) $post['precio']))) {
+            $errorMessage = 'El precio debe ser un número como 2.50 (máximo 2 decimales).';
         } elseif ($precio <= 0) {
             $errorMessage = 'El precio debe ser mayor a 0.';
         } elseif ($precio > 9999.99) {
@@ -360,8 +399,8 @@ class ProductorProductoService
             $errorMessage = 'La cantidad debe estar entre 1 y 99,999.';
         } elseif ($unidadVendida === '') {
             $errorMessage = 'Selecciona la unidad de venta del producto.';
-        } elseif (!$this->unidadPermitidaPorProducto($nombre, $unidadVendida)) {
-            $errorMessage = 'Los tomates deben venderse por libra o kilo.';
+        } elseif (!$this->unidadPermitidaPorProducto($nombre . ' ' . $this->nombreEstandar($idProductoEstandar), $unidadVendida)) {
+            $errorMessage = 'Este producto se vende por peso: elige libra (lb) o kilo (Kg).';
         } elseif (empty($post['compromiso'])) {
             $errorMessage = 'Debes confirmar que el producto es de tu propia producción.';
         } elseif ($idUsuario <= 0) {

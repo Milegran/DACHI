@@ -107,16 +107,16 @@ $pageTitle = 'Agregar un producto';
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-stack-md">
                         <div class="space-y-stack-md">
                             <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Tipo de producto</label>
-                            <select name="id_categoria" id="prodCategoria" onchange="populateProductSelect()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none">
-                                <option value="">Sin categoría</option>
+                            <select name="id_categoria" id="prodCategoria" required onchange="populateProductSelect()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                                <option value="">Selecciona un tipo de producto</option>
                                 <?php foreach ($categories as $category): ?>
                                     <option value="<?= (int)$category['id'] ?>"><?= htmlspecialchars($category['nombre'], ENT_QUOTES, 'UTF-8') ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="space-y-stack-md">
-                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Producto del catálogo <span class="font-normal text-outline font-label-sm text-label-sm">(opcional)</span></label>
-                            <select name="producto_estandar_seleccion" id="prodEstandar" onchange="fillProductName()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Producto del catálogo</label>
+                            <select name="producto_estandar_seleccion" id="prodEstandar" required onchange="fillProductName()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none">
                                 <option value="">Selecciona una categoría primero</option>
                             </select>
                             <p class="text-label-sm text-secondary hidden" id="prodEstandarAviso"><span class="font-semibold text-on-surface">Producto estándar:</span> <span id="prodEstandarNombre"></span></p>
@@ -181,7 +181,7 @@ $pageTitle = 'Agregar un producto';
                                 <option value="Caja">Caja</option>
                             </select>
                             <button type="button" onclick="recomendarUnidadNueva(true)" class="px-4 py-3 rounded-xl border border-primary text-primary font-label-bold whitespace-nowrap">Recomendar</button></div>
-                            <p id="prodUnidadAviso" class="hidden mt-1 text-sm text-amber-800">Para tomates, elige lb o Kg y escribe el precio por ese peso.</p>
+                            <p id="prodUnidadAviso" class="hidden mt-1 text-sm text-amber-800">Este producto se vende por peso: elige lb o Kg y escribe el precio por ese peso.</p>
                             <p id="prodUnidadSugerida" class="hidden mt-1 text-sm text-primary font-label-bold" aria-live="polite"></p>
                         </div>
                         <div class="space-y-stack-md">
@@ -397,8 +397,13 @@ function fillProductName() {
         hidden.value = '';
         aviso.classList.add('hidden');
     }
-    actualizarUnidadesTomate(document.getElementById('prodUnidad'), nombreProductoNuevo(), document.getElementById('prodUnidadAviso'));
+    actualizarUnidadesTomate(document.getElementById('prodUnidad'), nombreProductoNuevo() + ' ' + nombreEstandarElegido(), document.getElementById('prodUnidadAviso'));
     cargarSugerenciaPrecioNuevo();
+}
+
+function nombreEstandarElegido() {
+    const sel = document.getElementById('prodEstandar');
+    return sel && sel.value ? sel.options[sel.selectedIndex].textContent : '';
 }
 
 function nombreProductoNuevo() {
@@ -407,7 +412,8 @@ function nombreProductoNuevo() {
 
 function actualizarUnidadesTomate(select, nombre, aviso) {
     if (!select) return false;
-    const esTomate = /tomat/i.test(nombre || '');
+    const n = normalizarTextoUnidad(nombre);
+    const esTomate = (REGLAS_UNIDAD.solo_peso || []).some(function (p) { return n.split(' ').some(function (w) { return w.indexOf(p) === 0; }); });
     Array.from(select.options).forEach(function (opcion) {
         const permitida = !esTomate || opcion.value === '' || ['Kg', 'lb'].includes(opcion.value);
         opcion.disabled = !permitida;
@@ -700,7 +706,7 @@ function pintarSugerenciaPrecio(caja, resultado, usarPrecio) {
 
 document.getElementById('prodCosto')?.addEventListener('input', programarSugerenciaPrecioNuevo);
 document.getElementById('prodNombre')?.addEventListener('input', function () {
-    actualizarUnidadesTomate(document.getElementById('prodUnidad'), nombreProductoNuevo(), document.getElementById('prodUnidadAviso'));
+    actualizarUnidadesTomate(document.getElementById('prodUnidad'), nombreProductoNuevo() + ' ' + nombreEstandarElegido(), document.getElementById('prodUnidadAviso'));
     programarSugerenciaPrecioNuevo();
 });
 document.getElementById('prodDescuento')?.addEventListener('input', programarSugerenciaPrecioNuevo);
@@ -1115,7 +1121,8 @@ function mostrarErrorFotos(msg) {
 document.addEventListener('DOMContentLoaded', function () {
     const V = DachiValidar;
     irAPaso(1);
-    V.campo('prodCategoria', { requerido: false });
+    V.campo('prodCategoria', { vacio: 'Elige el tipo de producto. Ejemplo: Frutas.' });
+    V.campo('prodEstandar', { vacio: 'Elige el producto de la lista. Si no sabes, primero elige el tipo de producto.' });
     V.campo('prodNombre', { tipo: 'letras', etiqueta: 'el nombre del producto', vacio: 'Escribe el nombre del producto, de 3 a 30 letras. Ejemplo: Mango verde.', minLen: 3, maxLen: 30 });
     V.campo('prodDescripcion', { etiqueta: 'la descripción', vacio: 'Escribe la descripción: qué es el producto, su origen y una característica importante (mínimo 40 palabras).', palabras: [40, 120] });
     V.campo('prodUnidad', { vacio: 'Elige cómo lo vendes: kilo, libra, docena, unidad, litro o caja.' });

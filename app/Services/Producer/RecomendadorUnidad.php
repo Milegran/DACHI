@@ -31,6 +31,7 @@ class RecomendadorUnidad
         ['camaron', 'lb', ['Kg'], 'Los camarones se venden por peso.'],
         ['chorizo', 'lb', ['Kg', 'Unidad'], 'Los embutidos se venden por peso.'],
         ['tomat', 'lb', ['Kg'], 'El tomate se vende por peso (libra o kilo).'],
+        ['uva', 'lb', ['Kg'], 'Las uvas se venden por peso (libra o kilo).'],
         ['platano', 'Docena', ['Unidad', 'lb'], 'El plátano se vende por docena o por unidad.'],
         ['banano', 'Docena', ['Unidad', 'lb'], 'El banano se vende por docena o por unidad.'],
         ['guineo', 'Docena', ['Unidad', 'lb'], 'El guineo se vende por docena o por unidad.'],
@@ -54,6 +55,9 @@ class RecomendadorUnidad
         ['maiz', 'lb', ['Kg'], 'El maíz se vende por peso.'],
     ];
 
+    /** Productos que solo pueden venderse por peso (libra o kilo): no tiene sentido venderlos por unidad, docena, litro o caja. */
+    private const SOLO_POR_PESO = ['tomat', 'uva', 'carne', 'cerdo', 'pescado', 'camaron', 'arroz', 'frijol', 'cacao'];
+
     /** palabra del nombre de la categoria => [recomendada, alternativas, motivo] */
     private const POR_CATEGORIA = [
         ['lacteo', 'Litro', ['Unidad', 'lb'], 'Los lácteos suelen venderse por litro.'],
@@ -76,7 +80,19 @@ class RecomendadorUnidad
     /** Reglas para que la pantalla calcule la sugerencia al instante (misma fuente que recomendar()). */
     public static function reglas(): array
     {
-        return ['producto' => self::POR_PRODUCTO, 'categoria' => self::POR_CATEGORIA];
+        return ['producto' => self::POR_PRODUCTO, 'categoria' => self::POR_CATEGORIA, 'solo_peso' => self::SOLO_POR_PESO];
+    }
+
+    /** true si el nombre corresponde a un producto que solo se vende por libra o kilo. */
+    public static function soloPorPeso(string $nombre): bool
+    {
+        $normalizado = self::normalizar($nombre);
+        foreach (self::SOLO_POR_PESO as $palabra) {
+            if ($normalizado !== '' && preg_match('/(^| )' . preg_quote($palabra, '/') . '/', $normalizado)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
