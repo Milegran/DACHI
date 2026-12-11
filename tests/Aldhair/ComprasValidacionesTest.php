@@ -171,12 +171,13 @@ final class ComprasValidacionesTest extends TestCase
         $this->assertSinCambios((int)self::$consConDireccion, (int)self::$prodStock5, $pedidos, $stock);
     }
 
-    // PRUEBA TC-017: TRANSFERENCIA CON TARJETA INVÁLIDA
+  
+   // PRUEBA TC-017: TRANSFERENCIA CON TARJETA INVÁLIDA
     public function testTc017TransferenciaTarjetaInvalida(): void
     {
         $carrito = $this->carritoCon((int)self::$prodStock5, 1);
         [$pedidos, $stock] = $this->estadoAntes((int)self::$consConDireccion, (int)self::$prodStock5);
-        $numero = '1234567812345678';
+        $numero = '4242424242424242';
 
         $r = self::$app->confirmarCompra((int)self::$consConDireccion, (int)self::$metodoTransferencia, $carrito, [
             'titular' => 'CE Aldhair',
@@ -186,6 +187,7 @@ final class ComprasValidacionesTest extends TestCase
         ]);
 
         $this->assertSame(self::ERROR, $r['status']);
+        $this->assertStringContainsString('codigo de seguridad', $r['message']);
         $this->assertSinCambios((int)self::$consConDireccion, (int)self::$prodStock5, $pedidos, $stock);
         $this->assertStringNotContainsString($numero, json_encode($r));
     }
