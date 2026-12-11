@@ -3,6 +3,8 @@
 require_once __DIR__ . '/../Producto/CodigoProductoUtil.php';
 require_once __DIR__ . '/../NotificacionProductoService.php';
 require_once __DIR__ . '/../../Repositories/PedidoRepository.php';
+require_once __DIR__ . '/RecomendadorUnidad.php';
+require_once __DIR__ . '/CalculadoraPrecio.php';
 
 class ProductorProductoService
 {
@@ -42,6 +44,65 @@ class ProductorProductoService
         return $resultado;
     }
 
+    /** Recomienda la unidad de venta segun el nombre del producto y su categoria. */
+    public function recomendarUnidad(array $datos): array
+    {
+        $nombre = trim((string) ($datos['nombre'] ?? ''));
+        $nombreCategoria = '';
+        $idCategoria = (int) ($datos['id_categoria'] ?? 0);
+        if ($idCategoria > 0) {
+            $stmt = $this->conn->prepare('SELECT nombre FROM categorias WHERE id = ?');
+            $stmt->bind_param('i', $idCategoria);
+            $stmt->execute();
+            $fila = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            $nombreCategoria = (string) ($fila['nombre'] ?? '');
+        }
+        return ['status' => 'success'] + RecomendadorUnidad::recomendar($nombre, $nombreCategoria);
+    }
+
+    /** Precio recomendado segun el costo, la cantidad, las horas de trabajo y el esfuerzo del productor. */
+    public function recomendarPrecioPorCosto(array $datos, int $idUsuario): array
+    {
+        $texto = static fn($v) => trim((string) $v);
+        if ($texto($datos['costo_unitario'] ?? '') !== '' && !preg_match('/^\d{1,4}(\.\d{1,2})?$/', $texto($datos['costo_unitario']))) {
+            return ['status' => 'error', 'message' => 'El costo debe ser un número como 1.25.'];
+        }
+        if ($texto($datos['horas'] ?? '') !== '' && !preg_match('/^\d{1,4}(\.\d{1,2})?$/', $texto($datos['horas']))) {
+            return ['status' => 'error', 'message' => 'Las horas de trabajo deben ser un número como 3 o 2.5.'];
+        }
+        $cantidadTxt = $texto($datos['cantidad'] ?? '');
+        $r = CalculadoraPrecio::calcular(
+            (float) $texto($datos['costo_unitario'] ?? '0'),
+            preg_match('/^\d{1,5}$/', $cantidadTxt) ? (int) $cantidadTxt : 0,
+            (float) $texto($datos['horas'] ?? '0'),
+            $texto($datos['esfuerzo'] ?? 'normal'),
+            PedidoRepository::comisionVigente($this->conn)
+        );
+        if (!$r['ok']) {
+            return ['status' => 'error', 'message' => $r['message']];
+        }
+        $respuesta = ['status' => 'success'] + $r + ['tarifa_hora' => CalculadoraPrecio::TARIFA_HORA];
+
+        // Comparacion con lo que se paga en el mercado, si hay referencia.
+        $unidad = $texto($datos['unidad_vendida'] ?? '');
+        $nombre = $texto($datos['nombre'] ?? '');
+        if ($nombre !== '' && $unidad !== '') {
+            try {
+                $mercado = $this->recomendarPrecio([
+                    'nombre' => $nombre,
+                    'unidad_vendida' => $unidad,
+                    'id_producto_estandar' => $datos['id_producto_estandar'] ?? '',
+                ], $idUsuario);
+            } catch (\Throwable $e) {
+                $mercado = []; // sin referencia de mercado: se recomienda solo por costo
+            }
+            if (($mercado['status'] ?? '') === 'success' && isset($mercado['mediana_referencia'])) {
+                $respuesta['mercado'] = (float) $mercado['mediana_referencia'];
+            }
+        }
+        return $respuesta;
+    }
     public function recomendarPrecio(array $datos, int $idUsuario): array
     {
         $idProducto = (int) ($datos['id_producto'] ?? 0);
@@ -78,7 +139,7 @@ class ProductorProductoService
             $descuento = (float) $producto['descuento'];
             $costo = $producto['costo_unitario'] !== null ? (float) $producto['costo_unitario'] : null;
         } elseif (isset($datos['costo_unitario']) && trim((string) $datos['costo_unitario']) !== '') {
-            if (!is_numeric($datos['costo_unitario']) || (float) $datos['costo_unitario'] < 0 || (float) $datos['costo_unitario'] > 9999.99) {
+            if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', trim((string) $datos['costo_unitario'])) || (float) $datos['costo_unitario'] < 0 || (float) $datos['costo_unitario'] > 9999.99) {
                 return ['status' => 'error', 'message' => 'El costo debe estar entre B/. 0.00 y B/. 9,999.99.'];
             }
             $costo = (float) $datos['costo_unitario'];
@@ -275,8 +336,8 @@ class ProductorProductoService
         $errorMessage = '';
         if ($nombre === '') {
             $errorMessage = 'El nombre del producto es obligatorio.';
-        } elseif (mb_strlen($nombre) > 20) {
-            $errorMessage = 'El nombre no puede superar los 20 caracteres.';
+        } elseif (mb_strlen($nombre) > 30) {
+            $errorMessage = 'El nombre no puede superar los 30 caracteres.';
         } elseif (!preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/u', $nombre)) {
             $errorMessage = 'El nombre solo puede contener letras (las tildes sí están permitidas).';
         } elseif ($descripcion === '') {
@@ -291,7 +352,7 @@ class ProductorProductoService
             $errorMessage = 'El precio debe ser mayor a 0.';
         } elseif ($precio > 9999.99) {
             $errorMessage = 'El precio no puede ser mayor que B/. 9,999.99.';
-        } elseif ($costoUnitario !== null && (!is_numeric($post['costo_unitario']) || $costoUnitario < 0 || $costoUnitario > 9999.99)) {
+        } elseif ($costoUnitario !== null && (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', trim((string) $post['costo_unitario'])) || $costoUnitario < 0 || $costoUnitario > 9999.99)) {
             $errorMessage = 'El costo debe estar entre B/. 0.00 y B/. 9,999.99.';
         } elseif ($descuento < 0 || $descuento > 90) {
             $errorMessage = 'El descuento debe estar entre 1 y 90 %.';
@@ -406,6 +467,16 @@ class ProductorProductoService
                 $nuevoIdProducto = (int) $stmt->insert_id;
                 $stmt->close();
 
+                // Aviso de pocas unidades (si el productor no lo escribe, queda en 10).
+                $avisoNuevo = trim((string) ($post['aviso_cantidad'] ?? ''));
+                if ($nuevoIdProducto > 0 && preg_match('/^\d{1,5}$/', $avisoNuevo)) {
+                    $stmtAviso = $conn->prepare('UPDATE productos SET aviso_cantidad = ? WHERE id = ?');
+                    $avisoInt = (int) $avisoNuevo;
+                    $stmtAviso->bind_param('ii', $avisoInt, $nuevoIdProducto);
+                    $stmtAviso->execute();
+                    $stmtAviso->close();
+                }
+
                 // Insertar imagenes como BLOB en imagenes_prod_productores
                 if ($nuevoIdProducto > 0 && count($fotosSubidas) > 0) {
                     $insImg = $conn->prepare(
@@ -505,11 +576,11 @@ class ProductorProductoService
 
         $palabras = count(preg_split('/\s+/u', $descripcion, -1, PREG_SPLIT_NO_EMPTY));
         if ($nombre === '' || $idProducto <= 0 || $idUsuario <= 0 || $unidadVendida === ''
-            || mb_strlen($nombre) < 3 || mb_strlen($nombre) > 20
+            || mb_strlen($nombre) < 3 || mb_strlen($nombre) > 30
             || !preg_match('/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/u', $nombre)
             || $palabras < 40 || $palabras > 120
-            || !is_numeric($post['precio'] ?? null) || $precio <= 0 || $precio > 9999.99
-            || ($costoUnitario !== null && (!is_numeric($post['costo_unitario']) || $costoUnitario < 0 || $costoUnitario > 9999.99))
+            || !preg_match('/^\d{1,4}(\.\d{1,2})?$/', trim((string) ($post['precio'] ?? ''))) || $precio <= 0 || $precio > 9999.99
+            || ($costoUnitario !== null && (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', trim((string) $post['costo_unitario'])) || $costoUnitario < 0 || $costoUnitario > 9999.99))
             || !preg_match('/^\d+$/', (string) ($post['cantidad'] ?? '')) || $cantidad > 99999
             || !in_array($unidadVendida, ['Kg', 'lb', 'Docena', 'Unidad', 'Litro', 'Caja'], true)) {
             return; // datos fuera de las reglas: no se guarda (el navegador ya avisa cada error)
@@ -517,8 +588,14 @@ class ProductorProductoService
         if (!$this->unidadPermitidaPorProducto($nombre, $unidadVendida)) {
             return;
         }
-        $stmt = $this->conn->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, costo_unitario = ?, cantidad = ?, unidad_vendida = ?, estado = ? WHERE id = ? AND id_usuario = ?");
-        $stmt->bind_param('ssddisiii', $nombre, $descripcion, $precio, $costoUnitario, $cantidad, $unidadVendida, $estado, $idProducto, $idUsuario);
+        // Avisar cuando queden pocas unidades (si no viene, se conserva el valor actual).
+        $avisoTexto = trim((string) ($post['aviso_cantidad'] ?? ''));
+        if ($avisoTexto !== '' && (!preg_match('/^\d+$/', $avisoTexto) || (int) $avisoTexto > 99999)) {
+            return;
+        }
+        $aviso = $avisoTexto === '' ? null : (int) $avisoTexto;
+        $stmt = $this->conn->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, costo_unitario = ?, cantidad = ?, aviso_cantidad = COALESCE(?, aviso_cantidad), unidad_vendida = ?, estado = ? WHERE id = ? AND id_usuario = ?");
+        $stmt->bind_param('ssddiisiii', $nombre, $descripcion, $precio, $costoUnitario, $cantidad, $aviso, $unidadVendida, $estado, $idProducto, $idUsuario);
         $stmt->execute();
         $stmt->close();
     }

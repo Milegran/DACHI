@@ -37,7 +37,7 @@ var C = {
   Carrito:{g:'cmp',x:340,y:700,st:'(en sesión)',a:['-items: Map<Producto, cantidad>'],m:['+agregar()','+actualizar()','+eliminar()','+calcularTotal()','+validarMinimoPorDistancia()']},
   Pedido:{g:'cmp',x:980,y:720,a:['-id: int','-fecha: date','-totalCompra: decimal','-estadoDetallado: Estado','-fechaLimiteEntrega: date','-fechaEstimadaEntrega: date','-motivoRechazo: String'],m:['+confirmar()','+rechazar()','+cambiarEstado()','+calcularFechas()']},
   DetallePedido:{g:'cmp',x:1300,y:740,a:['-cantidad: int','-precioUnitario: decimal','-subtotal: decimal'],m:[]},
-  Producto:{g:'cat',x:1620,y:740,a:['-codigo: String','-nombre: String','-descripcion: String','-precio: decimal','-descuento: decimal','-cantidad: int','-unidadVendida: String','-estadoAprobacion: String','-lugarOrigen / lote: String'],m:['+aplicarDescuento()','+quitarDescuento()','+actualizarStock()']},
+  Producto:{g:'cat',x:1620,y:740,a:['-codigo: String','-nombre: String','-descripcion: String','-precio: decimal','-descuento: decimal','-cantidad: int','-avisoCantidad: int','-unidadVendida: String','-estadoAprobacion: String','-lugarOrigen / lote: String'],m:['+aplicarDescuento()','+quitarDescuento()','+actualizarStock()']},
   Categoria:{g:'cat',x:1940,y:740,a:['-nombre: String','-descripcion: String','-estado: String'],m:[]},
   ImagenProducto:{g:'cat',x:1300,y:1130,a:['-ruta: String','-orden: int','-esPrincipal: bool'],m:[]},
   Pago:{g:'cmp',x:980,y:1130,a:['-montoProductos: decimal','-porcentajeComision: decimal','-montoComision: decimal','-totalPagado: decimal','-estado: String'],m:['+registrar()','+reembolsar()']},

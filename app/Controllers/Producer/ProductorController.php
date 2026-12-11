@@ -74,6 +74,14 @@ class ProductorController
             $this->responderUbicaciones($post, $conn);
         }
 
+        if ($accion === 'recomendar_unidad') {
+            $this->responderJson($this->productos->recomendarUnidad($post), $conn);
+        }
+
+        if ($accion === 'recomendar_precio_costo') {
+            $this->responderJson($this->productos->recomendarPrecioPorCosto($post, $idProductor), $conn);
+        }
+
         if ($accion === 'recomendar_precio') {
             $this->responderJson($this->productos->recomendarPrecio($post, $idProductor), $conn);
         }

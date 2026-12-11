@@ -12,7 +12,7 @@ if (!isset($_SESSION['usuario']) || !is_array($_SESSION['usuario'])) {
 $usuarioActual = $_SESSION['usuario'];
 $rolSesion = strtolower(trim($usuarioActual['nom_rol'] ?? ''));
 if (!in_array($rolSesion, ['productor', 'administrador', 'admin'], true)) {
-    header('Location: ../../panel.php');
+    header('Location: ../../index.php');
     exit;
 }
 
@@ -201,7 +201,7 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
             } else {
                 $tag = ['pd-tag-verde', 'storefront', 'A la venta'];
             }
-            $claseCant = $cant <= 0 ? 'is-agotado' : ($cant <= 10 ? 'is-alerta' : '');
+            $claseCant = $cant <= 0 ? 'is-agotado' : ($cant <= (int) ($producto['aviso_cantidad'] ?? 10) ? 'is-alerta' : '');
             ?>
             <article class="pd-card pd-prod <?= $activo ? '' : 'is-oculto' ?>">
                 <div class="pd-prod-foto" onclick='openDetailsModal(<?= $pj ?>)' title="Ver detalles">
@@ -296,8 +296,8 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
             <input type="hidden" name="editar_producto" value="1">
             <input type="hidden" name="id_producto" id="editIdProducto">
             <div>
-                <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editNombre">Nombre</label>
-                <input type="text" name="nombre" id="editNombre" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" required />
+                <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editNombre">Nombre <span class="font-normal text-outline">(de 3 a 30 letras)</span></label>
+                <input type="text" name="nombre" id="editNombre" maxlength="30" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" required />
             </div>
             <div>
                 <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editDescripcion">Descripción</label>
@@ -315,8 +315,11 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                             <input type="date" name="fecha_cosecha" id="editFechaCosecha" max="<?= date('Y-m-d') ?>" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
                         </div>
                         <div>
-                            <label class="block text-sm mb-1" for="editLote">Lote</label>
-                            <input type="text" name="lote" id="editLote" maxlength="40" placeholder="Ej. L-2026-14" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                            <label class="block text-sm mb-1" for="editLote">Lote <span class="font-normal text-outline">(opcional)</span></label>
+                            <div class="flex gap-2">
+                            <input type="text" name="lote" id="editLote" maxlength="40" placeholder="Ej. MAN-101226" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                            <button type="button" id="editLoteSugerir" class="px-4 py-3 rounded-xl border border-primary text-primary font-label-bold whitespace-nowrap">Sugerir</button></div>
+                            <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1">Un lote es el grupo de producto que cosechaste el mismo día. Escribe las 3 primeras letras del producto y la fecha de cosecha. Ejemplo: MAN-101226. Si no sabes, toca "Sugerir".</p>
                         </div>
                     </div>
                     <div>
@@ -351,6 +354,11 @@ $urlFiltro = function (string $estado) use ($fBusqueda): string {
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editCantidad">¿Cuánto tienes?</label>
                     <input type="number" name="cantidad" id="editCantidad" min="0" step="1" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" required />
+                </div>
+                <div>
+                    <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editAviso">Avísame cuando me queden pocos</label>
+                    <input type="number" name="aviso_cantidad" id="editAviso" min="0" max="99999" step="1" class="w-full px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-lowest" />
+                    <p class="mt-1 ml-1 text-sm text-on-surface-variant">Escribe con cuántas unidades quieres que DACHI te avise que se te está acabando. Ejemplo: 10.</p>
                 </div>
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="editEstado">¿Mostrar en la tienda?</label>
@@ -438,6 +446,7 @@ function openEditModal(p) {
     document.getElementById('editPrecio').value = p.precio || 0;
     document.getElementById('editCosto').value = p.costo_unitario ?? '';
     document.getElementById('editCantidad').value = p.cantidad || 0;
+    document.getElementById('editAviso').value = (p.aviso_cantidad ?? 10);
     document.getElementById('editUnidad').value = p.unidad_vendida || '';
     const tomate = actualizarUnidadesTomate(document.getElementById('editUnidad'), p.nombre || '', document.getElementById('editUnidadAviso'));
     if (tomate && !['Kg', 'lb'].includes(p.unidad_vendida || '')) {
@@ -658,7 +667,7 @@ document.addEventListener('click', function(e) {
 (function () {
     var V = window.DachiValidar;
     // Cambiar producto
-    V.campo('editNombre', { tipo: 'letras', etiqueta: 'el nombre del producto', vacio: 'Escribe el nombre del producto.', minLen: 3, maxLen: 20 });
+    V.campo('editNombre', { tipo: 'letras', etiqueta: 'el nombre del producto', vacio: 'Escribe el nombre del producto, de 3 a 30 letras.', minLen: 3, maxLen: 30 });
     V.campo('editDescripcion', { etiqueta: 'la descripción', vacio: 'Escribe la descripción: qué es el producto, su origen y una característica importante.', palabras: [40, 120] });
     V.campo('editPrecio', { tipo: 'decimal', etiqueta: 'el precio', vacio: 'Escribe el precio del producto. Ejemplo: 2.50.', min: 0, minExclusivo: true, max: 9999.99, prefijo: 'B/. ' });
     V.campo('editUnidad', { vacio: 'Elige cómo lo vendes: kilo, libra, docena, unidad, litro o caja.' });
@@ -673,6 +682,14 @@ document.addEventListener('click', function(e) {
         window[n] = function () { V.limpiar(document.getElementById(n === 'openEditModal' ? 'editProductModal' : 'discountModal')); return f.apply(this, arguments); };
     });
 })();
+
+// Sugiere un lote: 3 letras del producto + fecha de cosecha (DDMMAA).
+document.getElementById('editLoteSugerir')?.addEventListener('click', function () {
+    const nombre = (document.getElementById('editNombre')?.value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3);
+    const fecha = document.getElementById('editFechaCosecha')?.value || new Date().toISOString().slice(0, 10);
+    const [a, m, d] = fecha.split('-');
+    document.getElementById('editLote').value = (nombre || 'LOT') + '-' + d + m + a.slice(2);
+});
 </script>
 
 <?php require_once __DIR__ . '/producer_layout_end.php'; ?>

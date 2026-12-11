@@ -18,6 +18,12 @@ if (isset($_SESSION['usuario']) && strtolower(trim($_SESSION['usuario']['nom_rol
     exit;
 }
 
+//BLOQUE PRODUCTOR - tiene su propio panel (views/producer/productor.php); este panel ya no es para productores
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_SESSION['usuario']) && strtolower(trim($_SESSION['usuario']['nom_rol'] ?? '')) === 'productor' && !isset($_GET['logout'])) {
+    header('Location: views/producer/productor.php');
+    exit;
+}
+
 //BLOQUE LOGOUT
 if (isset($_GET['logout'])) {
     SecurityBootstrap::destroy();
@@ -399,7 +405,6 @@ $pedidosPendientes = count(array_filter($pedidos, static fn(array $pedido): bool
 $productosSinStock = count(array_filter($productos, static fn(array $producto): bool => (int) $producto['estado'] === 1 && (int) $producto['cantidad'] <= 0));
 $inventoryNotificationTarget = match ($rolActual) {
     'admin' => 'sec-productos',
-    'productor' => 'dist-inventario',
     default => null
 };
 $notificationCount = $rolActual === 'consumidor'
@@ -1205,147 +1210,6 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 Historial de Entregas
             </h3>
             <div class="space-y-4" id="historyList"></div>
-        </section>
-
-        <!-- BLOQUE DISTRIBUIDOR: DASHBOARD -->
-        <section class="space-y-stack-xl hidden" id="dist-dashboard">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
-                <div class="glass-card p-6 rounded-[24px] shadow-forest">
-                    <div
-                        class="w-12 h-12 rounded-2xl bg-primary-fixed/30 flex items-center justify-center text-primary mb-6">
-                        <span class="material-symbols-outlined font-bold">inventory_2</span></div>
-                    <p class="text-label-sm uppercase tracking-widest text-on-surface-variant font-bold">Productos
-                        Disponibles</p>
-                    <h2 class="text-headline-md font-bold text-primary" id="kpiInventario">0</h2>
-                </div>
-                <div class="glass-card p-6 rounded-[24px] shadow-forest">
-                    <div
-                        class="w-12 h-12 rounded-2xl bg-secondary-fixed/30 flex items-center justify-center text-secondary mb-6">
-                        <span class="material-symbols-outlined font-bold">agriculture</span></div>
-                    <p class="text-label-sm uppercase tracking-widest text-on-surface-variant font-bold">Productores
-                        Asociados</p>
-                    <h2 class="text-headline-md font-bold text-primary" id="kpiProductores">0</h2>
-                </div>
-                <div class="glass-card p-6 rounded-[24px] shadow-forest">
-                    <div
-                        class="w-12 h-12 rounded-2xl bg-tertiary-fixed/30 flex items-center justify-center text-tertiary mb-6">
-                        <span class="material-symbols-outlined font-bold">local_shipping</span></div>
-                    <p class="text-label-sm uppercase tracking-widest text-on-surface-variant font-bold">Pedidos en
-                        Proceso</p>
-                    <h2 class="text-headline-md font-bold text-primary" id="kpiPedidosProceso">0</h2>
-                </div>
-                <div class="glass-card p-6 rounded-[24px] shadow-forest">
-                    <div
-                        class="w-12 h-12 rounded-2xl bg-primary-container/10 flex items-center justify-center border border-primary-container/20 text-primary mb-6">
-                        <span class="material-symbols-outlined font-bold">payments</span></div>
-                    <p class="text-label-sm uppercase tracking-widest text-on-surface-variant font-bold">Valor de
-                        Inventario</p>
-                    <h2 class="text-headline-md font-bold text-primary" id="kpiValorInventario">$0.00</h2>
-                </div>
-            </div>
-            <div class="glass-card rounded-[32px] shadow-forest overflow-hidden">
-                <div class="px-gutter py-6">
-                    <h3 class="font-headline-sm text-primary text-[22px]">Pedidos Recientes en Proceso</h3>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead class="bg-surface-container-low/30 backdrop-blur-sm">
-                            <tr>
-                                <th
-                                    class="px-gutter py-4 font-label-md text-on-surface-variant uppercase tracking-wider text-[11px]">
-                                    Pedido</th>
-                                <th
-                                    class="px-gutter py-4 font-label-md text-on-surface-variant uppercase tracking-wider text-[11px]">
-                                    Zona</th>
-                                <th
-                                    class="px-gutter py-4 font-label-md text-on-surface-variant uppercase tracking-wider text-[11px]">
-                                    Cliente</th>
-                                <th
-                                    class="px-gutter py-4 font-label-md text-on-surface-variant uppercase tracking-wider text-[11px]">
-                                    Estado</th>
-                                <th
-                                    class="px-gutter py-4 font-label-md text-on-surface-variant uppercase tracking-wider text-[11px]">
-                                    Total</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-outline-variant/30" id="distribuidorOrdersBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- BLOQUE DISTRIBUIDOR: INVENTARIO -->
-        <section class="space-y-stack-lg hidden" id="dist-inventario">
-            <div class="glass-card rounded-[32px] shadow-forest overflow-hidden">
-                <div class="px-gutter py-6">
-                    <h3 class="font-headline-sm text-primary text-[22px]">Inventario Disponible por Productor</h3>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead class="bg-surface-container-low/30">
-                            <tr>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Producto</th>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Productor</th>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Cantidad</th>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Precio</th>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Valor Total</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-outline-variant/30" id="inventarioBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- BLOQUE DISTRIBUIDOR: PRODUCTORES -->
-        <section class="space-y-stack-lg hidden" id="dist-productores">
-            <div class="glass-card rounded-[32px] shadow-forest overflow-hidden">
-                <div class="px-gutter py-6">
-                    <h3 class="font-headline-sm text-primary text-[22px]">Productores Asociados</h3>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead class="bg-surface-container-low/30">
-                            <tr>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Productor</th>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Productos Activos</th>
-                                <th
-                                    class="px-gutter py-4 text-[11px] uppercase tracking-wider text-on-surface-variant font-label-md">
-                                    Unidades Disponibles</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-outline-variant/30" id="productoresBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- BLOQUE DISTRIBUIDOR: PEDIDOS -->
-        <section class="space-y-stack-lg hidden" id="dist-pedidos">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="font-headline-sm text-primary flex items-center gap-3">
-                    <span
-                        class="material-symbols-outlined text-primary bg-primary-fixed/20 p-2 rounded-xl">local_shipping</span>
-                    Pedidos en Movimiento
-                </h3>
-            </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter" id="pedidosDistribuidorList"></div>
-            <p class="hidden text-center py-16 text-on-surface-variant" id="noPedidosDistribuidor">No hay pedidos en
-                proceso por el momento.</p>
         </section>
 
         <!-- BLOQUE CONSUMIDOR: INICIO -->
@@ -2633,12 +2497,6 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             { id: 'sec-activa', label: 'Mi Entrega Activa', icon: 'package_2' },
             { id: 'sec-historial', label: 'Historial', icon: 'history' }
         ];
-        const NAV_DISTRIBUIDOR = [
-            { id: 'dist-dashboard', label: 'Dashboard', icon: 'dashboard' },
-            { id: 'dist-inventario', label: 'Inventario', icon: 'inventory_2' },
-            { id: 'dist-productores', label: 'Productores', icon: 'agriculture' },
-            { id: 'dist-pedidos', label: 'Pedidos', icon: 'local_shipping' }
-        ];
         const NAV_CONSUMIDOR = [
             { id: 'consumer-dashboard', label: 'Inicio', icon: 'person' },
             { href: 'public/carrito.php', label: 'Carrito', icon: 'shopping_cart' },
@@ -2752,15 +2610,6 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
                 renderAvailableDeliveries();
                 renderActiveDelivery();
                 renderHistory();
-            } else if (SESSION.rol === 'productor') {
-                document.getElementById('panelTitle').textContent = 'Panel de Productor';
-                document.getElementById('roleSubtitle').textContent = 'Coordina inventario y pedidos entre productores y consumidores.';
-                buildSidebar(NAV_DISTRIBUIDOR);
-                showSection('dist-dashboard');
-                renderDistribuidorDashboard();
-                renderInventario();
-                renderProductores();
-                renderPedidosDistribuidor();
             } else if (SESSION.rol === 'consumidor') {
                 const customerName = `${SESSION.nombre} ${SESSION.apellido || ''}`.trim()
                     .split(/\s+/)
@@ -3003,93 +2852,6 @@ if (in_array($rolActual, ['admin', 'productor'], true)) {
             <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-primary-fixed/60 text-on-primary-fixed">Entregado</span>
         </div>
     `).join('') || '<p class="text-on-surface-variant">Aún no has completado entregas.</p>';
-        }
-
-        // BLOQUE DISTRIBUIDOR: DASHBOARD
-        function renderDistribuidorDashboard() {
-            const productosActivos = DB_PRODUCTOS.filter(p => Number(p.estado) === 1);
-            const pedidosProceso = DB_PEDIDOS.filter(o => Number(o.estado) === 0 || Number(o.estado) === 1);
-            const productores = new Set(productosActivos.map(p => p.nom_productor));
-            const valorInventario = productosActivos.reduce((a, p) => a + (parseFloat(p.precio) * p.cantidad), 0);
-
-            document.getElementById('kpiInventario').textContent = productosActivos.length;
-            document.getElementById('kpiProductores').textContent = productores.size;
-            document.getElementById('kpiPedidosProceso').textContent = pedidosProceso.length;
-            document.getElementById('kpiValorInventario').textContent = `$${valorInventario.toFixed(2)}`;
-
-            const statusColor = { pendiente: 'bg-surface-container-highest/80 text-on-surface-variant', 'en camino': 'bg-secondary-container/80 text-on-secondary-container' };
-            const tbody = document.getElementById('distribuidorOrdersBody');
-            tbody.innerHTML = pedidosProceso.slice(0, 8).map(o => `
-        <tr class="table-row-hover transition-colors">
-            <td class="px-gutter py-5 font-bold text-primary">#${o.id}</td>
-            <td class="px-gutter py-5">${o.zona || '—'}</td>
-            <td class="px-gutter py-5">${o.comprador_nombre}</td>
-            <td class="px-gutter py-5"><span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase ${statusColor[o.estado_label] || statusColor.pendiente}">${o.estado_label}</span></td>
-            <td class="px-gutter py-5 font-bold text-primary">$${parseFloat(o.total_compra).toFixed(2)}</td>
-        </tr>`).join('') || '<tr><td class="px-gutter py-5 text-on-surface-variant" colspan="5">Sin pedidos en proceso.</td></tr>';
-        }
-
-        // BLOQUE DISTRIBUIDOR: INVENTARIO
-        function renderInventario() {
-            const productos = DB_PRODUCTOS.filter(p => Number(p.estado) === 1);
-            const tbody = document.getElementById('inventarioBody');
-            tbody.innerHTML = productos.map(p => `
-        <tr class="table-row-hover transition-colors">
-            <td class="px-gutter py-5 font-bold text-on-surface">${p.nombre}</td>
-            <td class="px-gutter py-5 text-on-surface-variant">${p.nom_productor}</td>
-            <td class="px-gutter py-5 text-on-surface-variant">${p.cantidad}</td>
-            <td class="px-gutter py-5 font-bold text-primary">$${parseFloat(p.precio).toFixed(2)}</td>
-            <td class="px-gutter py-5 font-bold text-primary">$${(parseFloat(p.precio) * p.cantidad).toFixed(2)}</td>
-        </tr>
-    `).join('') || '<tr><td class="px-gutter py-5 text-on-surface-variant" colspan="5">No hay inventario disponible.</td></tr>';
-        }
-
-        // BLOQUE DISTRIBUIDOR: PRODUCTORES
-        function renderProductores() {
-            const productos = DB_PRODUCTOS.filter(p => Number(p.estado) === 1);
-            const byProducer = {};
-            productos.forEach(p => {
-                if (!byProducer[p.nom_productor]) byProducer[p.nom_productor] = { count: 0, unidades: 0 };
-                byProducer[p.nom_productor].count++;
-                byProducer[p.nom_productor].unidades += p.cantidad;
-            });
-            const tbody = document.getElementById('productoresBody');
-            tbody.innerHTML = Object.entries(byProducer).map(([nombre, d]) => `
-        <tr class="table-row-hover transition-colors">
-            <td class="px-gutter py-5 font-bold text-on-surface">${nombre}</td>
-            <td class="px-gutter py-5 text-on-surface-variant">${d.count}</td>
-            <td class="px-gutter py-5 text-on-surface-variant">${d.unidades}</td>
-        </tr>
-    `).join('') || '<tr><td class="px-gutter py-5 text-on-surface-variant" colspan="3">No hay productores con inventario activo.</td></tr>';
-        }
-
-        // BLOQUE DISTRIBUIDOR: PEDIDOS EN MOVIMIENTO
-        function renderPedidosDistribuidor() {
-            const orders = DB_PEDIDOS.filter(o => Number(o.estado) === 0 || Number(o.estado) === 1);
-            const container = document.getElementById('pedidosDistribuidorList');
-            const noPedidos = document.getElementById('noPedidosDistribuidor');
-            if (orders.length === 0) { container.innerHTML = ''; noPedidos.classList.remove('hidden'); return; }
-            noPedidos.classList.add('hidden');
-            container.innerHTML = orders.map(o => {
-                const itemsSummary = o.items.map(i => `${i.cantidad}x ${i.producto_nombre}`).join(', ');
-                const statusStyle = o.estado_label === 'pendiente' ? 'bg-surface-container-highest text-on-surface-variant' : 'bg-secondary-container text-on-secondary-container';
-                return `
-        <div class="glass-card border-l-4 border-l-primary p-gutter rounded-[28px] shadow-forest">
-            <div class="flex justify-between items-start mb-4">
-                <div>
-                    <span class="text-[10px] font-bold text-on-secondary-container bg-secondary-fixed px-3 py-1 rounded-full uppercase tracking-widest">Pedido</span>
-                    <h4 class="font-headline-sm mt-3 text-[20px] text-primary">#${o.id}</h4>
-                </div>
-                <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase ${statusStyle}">${o.estado_label}</span>
-            </div>
-            <div class="space-y-2 text-label-sm text-on-surface-variant">
-                <p><span class="font-bold text-on-surface">Zona:</span> ${o.zona || '—'}</p>
-                <p><span class="font-bold text-on-surface">Destino:</span> ${o.comprador_nombre}</p>
-                <p><span class="font-bold text-on-surface">Contenido:</span> ${itemsSummary}</p>
-                <p><span class="font-bold text-on-surface">Total:</span> $${parseFloat(o.total_compra).toFixed(2)}</p>
-            </div>
-        </div>`;
-            }).join('');
         }
 
         window.onload = init;

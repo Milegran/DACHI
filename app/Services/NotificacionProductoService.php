@@ -57,7 +57,7 @@ class NotificacionProductoService
             'producto_pendiente',
             'Nuevo producto por aprobar',
             'El productor registró "' . $nombreProducto . '". Tienes 3 días para revisarlo.',
-            'admin.php?accion=ver_productor&id=' . $idProductor,
+            'admin.php#seccionPorAprobar',
             $idProducto,
             $idProductor
         );

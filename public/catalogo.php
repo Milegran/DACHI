@@ -25,6 +25,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $rolActual === 'consumidor') {
     exit;
 }
 
+// Cada rol vuelve a su propio panel (el productor no usa panel.php).
+$urlInicio = match ($rolActual) {
+    'productor' => '../views/producer/productor.php',
+    'admin' => '../admin.php',
+    'logistico' => '../logistica.php',
+    default => '../panel.php',
+};
+
 $controller = new CatalogoController(new SistemaDachiFacade($conn));
 
 //BLOQUE PROCESAR PETICIONES AJAX (busqueda y detalle)
@@ -497,7 +505,7 @@ $conn->close();
                         </div>
                     </div>
                     <a class="w-full text-left px-3 py-2 rounded-lg hover:bg-surface-container-low text-label-md font-label-md text-on-surface flex items-center gap-3"
-                        href="../panel.php">
+                        href="<?= htmlspecialchars($urlInicio, ENT_QUOTES, 'UTF-8') ?>">
                         <span class="material-symbols-outlined text-[18px] text-on-surface-variant">dashboard</span>
                         Ir al Panel
                     </a>
@@ -774,7 +782,7 @@ $conn->close();
 
         // BLOQUE NAVEGACION SIDEBAR
         const NAV_CATALOGO = [
-            { href: '../panel.php', label: 'Inicio', icon: 'dashboard' },
+            { href: <?= json_encode($urlInicio) ?>, label: 'Inicio', icon: 'dashboard' },
             { href: 'catalogo.php', label: 'Catálogo', icon: 'grid_view', activo: true }
         ];
         if (SESSION.rol === 'consumidor') {

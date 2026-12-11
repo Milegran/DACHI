@@ -307,16 +307,32 @@ class AdminUsuarioService
         }
 
         $pendientes = $this->conn->query(
-            "SELECT p.id, p.nombre, p.precio, p.cantidad, p.created_at, p.id_usuario,
+            "SELECT p.id, p.nombre, p.descripcion, p.precio, p.descuento, p.cantidad, p.unidad_vendida, p.created_at, p.id_usuario,
+                    p.imagen_id, p.imagen, p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote,
+                    COALESCE(c.nombre, 'Sin categoría') AS categoria,
                     u.nombre AS prod_nombre, u.apellido AS prod_apellido, COALESCE(u.nombre_negocio, '') AS prod_negocio,
                     DATEDIFF(DATE_ADD(p.created_at, INTERVAL 3 DAY), CURDATE()) AS dias_restantes
              FROM productos p
              LEFT JOIN usuarios u ON u.id = p.id_usuario
+             LEFT JOIN categorias c ON c.id = p.id_categoria
              WHERE p.estado_aprobacion = 'pendiente'
              ORDER BY p.created_at ASC
-             LIMIT 8"
+             LIMIT 20"
         );
         $stats['pendientes_aprobacion'] = $pendientes ? $pendientes->fetch_all(MYSQLI_ASSOC) : [];
+        foreach ($stats['pendientes_aprobacion'] as &$pendiente) {
+            $pendiente['imagen'] = urlImagenProducto($pendiente);
+            $pendiente['galeria'] = [];
+            $stmtGal = $this->conn->prepare("SELECT id FROM imagenes_prod_productores WHERE id_producto = ? AND es_principal = 0 ORDER BY orden ASC, id ASC");
+            $idPend = (int) $pendiente['id'];
+            $stmtGal->bind_param('i', $idPend);
+            $stmtGal->execute();
+            foreach ($stmtGal->get_result()->fetch_all(MYSQLI_ASSOC) as $g) {
+                $pendiente['galeria'][] = urlImagenProductor((int) $g['id']);
+            }
+            $stmtGal->close();
+        }
+        unset($pendiente);
 
         $countPend = $this->conn->query(
             "SELECT COUNT(*) AS total FROM productos WHERE estado_aprobacion = 'pendiente'"

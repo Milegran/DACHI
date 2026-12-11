@@ -149,6 +149,8 @@
             if (tipo === 'producto_rechazado') return ['cancel', 'text-error', 'bg-error-container'];
             if (tipo === 'producto_autoaprobado') return ['auto_awesome', 'text-primary', 'bg-success-badge-bg'];
             if (tipo === 'producto_pendiente') return ['schedule', 'text-amber-700', 'bg-amber-50'];
+            if (tipo === 'stock_bajo') return ['warning', 'text-amber-700', 'bg-amber-50'];
+            if (tipo === 'stock_agotado') return ['remove_shopping_cart', 'text-error', 'bg-error-container'];
             if (tipo === 'pedido_nuevo') return ['shopping_bag', 'text-primary', 'bg-success-badge-bg'];
             return ['notifications', 'text-secondary', 'bg-surface-container'];
         }
@@ -575,5 +577,22 @@
         .animate-slide-up { animation: slideUp 0.3s ease-out; }
     </style>
 
+<script>
+// Campos numericos: no aceptan letras (como la "e" de notacion cientifica), "+" ni "-".
+// Si el campo es de numeros enteros (step=1) tampoco acepta el punto ni la coma.
+document.addEventListener('keydown', function (e) {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'number' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const entero = el.getAttribute('step') === '1';
+    if (['e', 'E', '+', '-'].includes(e.key) || (entero && ['.', ','].includes(e.key))) e.preventDefault();
+});
+document.addEventListener('paste', function (e) {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'number') return;
+    const texto = (e.clipboardData || window.clipboardData).getData('text');
+    const entero = el.getAttribute('step') === '1';
+    if (!(entero ? /^\d+$/ : /^\d*\.?\d*$/).test(texto.trim())) e.preventDefault();
+});
+</script>
 </body>
 </html>

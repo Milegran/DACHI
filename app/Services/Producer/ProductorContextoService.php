@@ -58,7 +58,7 @@ class ProductorContextoService
                     COALESCE(p.imagen, '') AS imagen,
                     p.id_categoria,
                     COALESCE(cat.nombre, '') AS categoria_nombre,
-                    p.created_at, p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote
+                    p.created_at, p.lugar_origen, p.fecha_cosecha, p.metodo_cultivo, p.lote, p.aviso_cantidad
              FROM productos p
              LEFT JOIN productos_estandarizados pe ON pe.id = p.id_producto_estandar
              LEFT JOIN categorias cat ON cat.id = p.id_categoria
@@ -82,7 +82,7 @@ class ProductorContextoService
         $agotados = 0;
         $valorInventario = 0.0;
         foreach ($productos as $producto) {
-            if ((int) $producto['estado'] === 1 && $producto['cantidad'] <= 10) {
+            if ((int) $producto['estado'] === 1 && $producto['cantidad'] <= (int) ($producto['aviso_cantidad'] ?? 10)) {
                 $stockBajo++;
             }
             if ((int) $producto['estado'] === 1 && $producto['cantidad'] <= 0) {

@@ -4,6 +4,7 @@ SecurityBootstrap::sessionStart();
 require_once __DIR__ . '/../../conexion.php';
 require_once __DIR__ . '/../../app/Services/Producto/CodigoProductoUtil.php';
 require_once __DIR__ . '/productor_panel_data.php';
+require_once __DIR__ . '/../../app/Services/Producer/RecomendadorUnidad.php';
 
 if (!isset($_SESSION['usuario']) || !is_array($_SESSION['usuario'])) {
     header('Location: ../../index.php');
@@ -13,7 +14,7 @@ if (!isset($_SESSION['usuario']) || !is_array($_SESSION['usuario'])) {
 $usuarioActual = $_SESSION['usuario'];
 $rolSesion = strtolower(trim($usuarioActual['nom_rol'] ?? ''));
 if (!in_array($rolSesion, ['productor', 'administrador', 'admin'], true)) {
-    header('Location: ../../panel.php');
+    header('Location: ../../index.php');
     exit;
 }
 
@@ -123,8 +124,8 @@ $pageTitle = 'Agregar un producto';
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-stack-md">
                         <div class="space-y-stack-md">
-                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Nombre del producto <span class="font-normal text-outline font-label-sm text-label-sm">(nombre con el que se venderá)</span></label>
-                            <input type="text" name="nombre" id="prodNombre" maxlength="20" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="Ej. Mango Verde" />
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Nombre del producto <span class="font-normal text-outline font-label-sm text-label-sm">(de 3 a 30 letras, es el nombre que verá el cliente)</span></label>
+                            <input type="text" name="nombre" id="prodNombre" maxlength="30" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="Ej. Mango verde (3 a 30 letras)" />
                             <p class="font-label-sm text-label-sm text-secondary mt-1 ml-1" id="prodNombreHelp"></p>
                         </div>
                         <div class="space-y-stack-md">
@@ -149,8 +150,11 @@ $pageTitle = 'Agregar un producto';
                             <input type="date" name="fecha_cosecha" id="prodFechaCosecha" max="<?= date('Y-m-d') ?>" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
                         </div>
                         <div>
-                            <label class="block text-sm mb-1" for="prodLote">Lote</label>
-                            <input type="text" name="lote" id="prodLote" maxlength="40" placeholder="Ej. L-2026-14" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                            <label class="block text-sm mb-1" for="prodLote">Lote <span class="font-normal text-outline">(opcional)</span></label>
+                            <div class="flex gap-2">
+                            <input type="text" name="lote" id="prodLote" maxlength="40" placeholder="Ej. MAN-101226" class="w-full px-4 py-3 rounded-xl border border-outline-variant" />
+                            <button type="button" id="prodLoteSugerir" class="px-4 py-3 rounded-xl border border-primary text-primary font-label-bold whitespace-nowrap">Sugerir</button></div>
+                            <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1">Un lote es el grupo de producto que cosechaste el mismo día. Escribe las 3 primeras letras del producto y la fecha de cosecha. Ejemplo: MAN-101226. Si no sabes, toca "Sugerir".</p>
                         </div>
                     </div>
                     <div>
@@ -164,33 +168,67 @@ $pageTitle = 'Agregar un producto';
 
                 <div data-paso="2" class="bg-surface-lowest border border-outline-variant rounded-xl p-6">
                     <h3 class="font-headline-sm text-headline-sm text-on-surface mb-stack-md border-b border-outline-variant pb-2">2. Precio y cantidad</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-stack-md">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter items-start mb-stack-md">
                         <div class="space-y-stack-md">
                             <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">¿Cómo lo vendes?</label>
-                            <select name="unidad_vendida" id="prodUnidad" onchange="actualizarPrecioPorUnidad()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required>
+                            <div class="flex gap-2"><select name="unidad_vendida" id="prodUnidad" onchange="actualizarPrecioPorUnidad()" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required>
                                 <option value="">Selecciona</option>
-                                <option>Kg</option>
-                                <option>lb</option>
-                                <option>Docena</option>
-                                <option>Unidad</option>
-                                <option>Litro</option>
-                                <option>Caja</option>
+                                <option value="Kg">Kg</option>
+                                <option value="lb">lb</option>
+                                <option value="Docena">Docena</option>
+                                <option value="Unidad">Unidad</option>
+                                <option value="Litro">Litro</option>
+                                <option value="Caja">Caja</option>
                             </select>
+                            <button type="button" onclick="recomendarUnidadNueva(true)" class="px-4 py-3 rounded-xl border border-primary text-primary font-label-bold whitespace-nowrap">Recomendar</button></div>
                             <p id="prodUnidadAviso" class="hidden mt-1 text-sm text-amber-800">Para tomates, elige lb o Kg y escribe el precio por ese peso.</p>
-                        </div>
-                        <div class="space-y-stack-md">
-                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">Precio por <span id="precioPor">unidad</span> (B/.)</label>
-                            <input type="text" name="precio" id="prodPrecio" inputmode="decimal" autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="0.00" />
-                            <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1" id="precioEjemplo">Precio por unidad: B/. 1.50 por kg</p>
-                        </div>
-                        <div class="space-y-stack-md">
-                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="prodCosto">Tu costo por presentación (B/.) <span class="font-normal">(opcional)</span></label>
-                            <input type="number" name="costo_unitario" id="prodCosto" min="0" max="9999.99" step="0.01" inputmode="decimal" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" placeholder="Ej. cosecha y empaque" />
-                            <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1">Registra lo que te cuesta producir y empacar esta misma cantidad.</p>
+                            <p id="prodUnidadSugerida" class="hidden mt-1 text-sm text-primary font-label-bold" aria-live="polite"></p>
                         </div>
                         <div class="space-y-stack-md">
                             <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1">¿Cuánto tienes para vender?</label>
                             <input type="text" name="cantidad" id="prodCantidad" inputmode="decimal" autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="0" />
+                        </div>
+                        <div class="space-y-stack-md">
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="prodPrecio">Precio por <span id="precioPor">unidad</span> (B/.) <span class="font-normal text-outline font-label-sm text-label-sm">(si ya sabes cuánto, escríbelo aquí)</span></label>
+                            <input type="text" name="precio" id="prodPrecio" inputmode="decimal" autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" required placeholder="0.00" />
+                            <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1" id="precioEjemplo">Precio por unidad: B/. 1.50 por kg</p>
+                        </div>
+                        <div class="space-y-stack-md">
+                            <p class="font-label-md text-label-md text-on-surface-variant mb-1 ml-1">¿No sabes qué precio ponerle?</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="btnAyudaPrecioSi" onclick="abrirAyudaPrecio(true)" class="rounded-xl border border-outline-variant bg-white px-4 py-3 font-label-bold text-on-surface-variant transition-all">Sí, ayúdame</button>
+                                <button type="button" id="btnAyudaPrecioNo" onclick="abrirAyudaPrecio(false)" class="rounded-xl border border-primary bg-primary px-4 py-3 font-label-bold text-white transition-all">No, ya lo sé</button>
+                            </div>
+                        </div>
+                        <div id="ayudaPrecioPanel" class="hidden md:col-span-2 rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-stack-md">
+                            <p class="font-label-bold text-on-surface">Calculemos tu precio juntos. Responde estas preguntas:</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter items-start">
+                                <div class="space-y-stack-md">
+                                    <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="prodCosto">¿Cuánto te cuesta producir y empacar cada uno? (B/.)</label>
+                                    <input type="number" name="costo_unitario" id="prodCosto" min="0" max="9999.99" step="0.01" inputmode="decimal" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" placeholder="Ej. semillas, empaque, transporte" />
+                                </div>
+                                <div class="space-y-stack-md">
+                                    <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="prodHoras">¿Cuántas horas de trabajo le dedicaste en total?</label>
+                                    <input type="number" id="prodHoras" min="0" max="9999" step="0.5" inputmode="decimal" placeholder="Ej. 5 (sembrar, cuidar, cosechar y empacar)" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
+                                </div>
+                                <div class="space-y-stack-md">
+                                    <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="prodEsfuerzo">¿Qué tan duro fue el trabajo?</label>
+                                    <select id="prodEsfuerzo" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                                        <option value="poco">Fue liviano</option>
+                                        <option value="normal" selected>Normal</option>
+                                        <option value="mucho">Fue muy pesado</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-end md:pt-8">
+                                    <button type="button" id="btnRecomendarPrecio" onclick="recomendarPrecioPorCosto()" class="w-full rounded-xl bg-primary px-4 py-3 font-label-bold text-white transition-all active:scale-[0.98]">Calcular precio</button>
+                                </div>
+                            </div>
+                            <div id="precioCostoDetalle" class="hidden rounded-xl border border-primary/20 bg-white p-4 text-sm" aria-live="polite"></div>
+                        </div>
+                        <div class="space-y-stack-md">
+                            <label class="block font-label-md text-label-md text-on-surface-variant mb-1 ml-1" for="prodAviso">Avísame cuando me queden pocos <span class="font-normal text-outline font-label-sm text-label-sm">(opcional)</span></label>
+                            <input type="number" name="aviso_cantidad" id="prodAviso" min="0" max="99999" step="1" inputmode="numeric" class="w-full px-4 py-3 rounded-xl border border-outline-variant bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none" placeholder="10" />
+                            <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 ml-1">Escribe con cuántas unidades quieres que DACHI te avise que se te está acabando. Ejemplo: si escribes 10, te avisamos cuando te queden 10 o menos. Si lo dejas vacío, te avisamos con 10.</p>
                         </div>
                     </div>
                     <div id="precioSugerenciaNuevo" class="hidden rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm" aria-live="polite"></div>
@@ -380,6 +418,108 @@ function actualizarUnidadesTomate(select, nombre, aviso) {
     return esTomate;
 }
 
+let unidadElegidaPorProductor = false;
+let temporizadorUnidad = null;
+let solicitudUnidad = 0;
+
+// Sugiere como vender el producto (litro, docena, libra...) segun su nombre y categoria.
+const REGLAS_UNIDAD = <?= json_encode(RecomendadorUnidad::reglas(), JSON_UNESCAPED_UNICODE) ?>;
+
+function normalizarTextoUnidad(t) {
+    return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, '');
+}
+
+function calcularUnidadRecomendada(nombre, categoria) {
+    const n = normalizarTextoUnidad(nombre);
+    const c = normalizarTextoUnidad(categoria);
+    for (const r of REGLAS_UNIDAD.producto) { if (n && n.includes(r[0])) return { unidad: r[1], motivo: r[3] }; }
+    for (const r of REGLAS_UNIDAD.categoria) { if (c && c.includes(r[0])) return { unidad: r[1], motivo: r[3] }; }
+    return null;
+}
+
+function recomendarUnidadNueva(forzar) {
+    const select = document.getElementById('prodUnidad');
+    const nota = document.getElementById('prodUnidadSugerida');
+    if (!select || !nota) return;
+    const cat = document.getElementById('prodCategoria');
+    const catNombre = cat && cat.value ? cat.options[cat.selectedIndex].textContent : '';
+    Array.from(select.options).forEach(function (o) { o.textContent = o.value || 'Selecciona'; });
+    const est = document.getElementById('prodEstandar');
+    const estNombre = est && est.value ? est.options[est.selectedIndex].textContent : '';
+    const r = calcularUnidadRecomendada(estNombre, catNombre);
+    const opcion = r ? Array.from(select.options).find(function (o) { return o.value === r.unidad && !o.disabled; }) : null;
+    if (!opcion) {
+        nota.textContent = forzar ? 'Elige el tipo de producto y el producto del catálogo para poder recomendarte cómo venderlo.' : '';
+        nota.classList.toggle('hidden', !forzar);
+        return;
+    }
+    opcion.textContent = opcion.value + ' (recomendado)';
+    if (forzar || !unidadElegidaPorProductor || select.value === '') {
+        select.value = r.unidad;
+        unidadElegidaPorProductor = false;
+        actualizarPrecioPorUnidad();
+    }
+    nota.textContent = r.motivo + ' Ya la dejamos elegida; si la vendes distinto, cámbiala aquí mismo.';
+    nota.classList.remove('hidden');
+}
+function programarRecomendacionUnidad() {
+    clearTimeout(temporizadorUnidad);
+    temporizadorUnidad = setTimeout(function () { recomendarUnidadNueva(false); }, 150);
+}
+
+document.getElementById('prodUnidad')?.addEventListener('change', function () { unidadElegidaPorProductor = this.value !== ''; });
+document.getElementById('prodCategoria')?.addEventListener('change', programarRecomendacionUnidad);
+document.getElementById('prodEstandar')?.addEventListener('change', programarRecomendacionUnidad);
+// Recomienda el precio segun el costo, la cantidad, las horas y el esfuerzo del productor.
+async function recomendarPrecioPorCosto() {
+    const caja = document.getElementById('precioCostoDetalle');
+    const unidad = document.getElementById('prodUnidad')?.value || '';
+    const est = document.getElementById('prodEstandar');
+    const nombre = (est && est.value ? est.options[est.selectedIndex].textContent : '') || nombreProductoNuevo();
+    caja.classList.remove('hidden');
+    caja.textContent = 'Calculando…';
+    const datos = new URLSearchParams({
+        accion: 'recomendar_precio_costo',
+        nombre: nombre,
+        unidad_vendida: unidad,
+        id_producto_estandar: document.getElementById('idProductoEstandar')?.value || '',
+        costo_unitario: document.getElementById('prodCosto')?.value || '',
+        cantidad: document.getElementById('prodCantidad')?.value || '',
+        horas: document.getElementById('prodHoras')?.value || '',
+        esfuerzo: document.getElementById('prodEsfuerzo')?.value || 'normal'
+    });
+    try {
+        const r = await fetch('productor.php?accion=nuevo_producto', { method: 'POST', body: datos });
+        const d = await r.json();
+        if (d.status !== 'success') { caja.textContent = d.message || 'No se pudo calcular el precio.'; return; }
+        document.getElementById('prodPrecio').value = Number(d.precio_recomendado).toFixed(2);
+        document.getElementById('prodPrecio').dispatchEvent(new Event('input', { bubbles: true }));
+        let t = '<b>Te recomendamos cobrar B/. ' + Number(d.precio_recomendado).toFixed(2) + (unidad ? ' por ' + unidad.toLowerCase() : '') + '.</b><br>' +
+            'Producir cada uno te cuesta B/. ' + Number(d.costo_real_unidad).toFixed(2) + ' (incluye tu trabajo: B/. ' + Number(d.mano_de_obra).toFixed(2) + ' en total, a B/. ' + Number(d.tarifa_hora).toFixed(2) + ' la hora).<br>' +
+            'Por debajo de B/. ' + Number(d.precio_minimo).toFixed(2) + ' perderías dinero. Si lo vendes todo, te quedan unos B/. ' + Number(d.ganancia_total).toFixed(2) + ' de ganancia, después de la comisión de DACHI (' + d.comision_porcentaje + ' %).';
+        if (d.mercado) {
+            const m = Number(d.mercado);
+            t += '<br>En el mercado se paga cerca de B/. ' + m.toFixed(2) + '. ' +
+                (Number(d.precio_recomendado) > m * 1.15 ? 'Tu precio queda por encima: podrían preferir otros productos, revisa tus costos.' :
+                (Number(d.precio_recomendado) < m * 0.9 ? 'Tu precio está por debajo: podrías cobrar un poco más.' : 'Tu precio está en un buen rango.'));
+        }
+        caja.innerHTML = t;
+    } catch (e) {
+        caja.textContent = 'No se pudo calcular el precio. Intenta de nuevo.';
+    }
+}
+// Pregunta "¿No sabes qué precio ponerle?": si dice que sí, se abren las preguntas para calcularlo.
+function abrirAyudaPrecio(si) {
+    const panel = document.getElementById('ayudaPrecioPanel');
+    const btnSi = document.getElementById('btnAyudaPrecioSi');
+    const btnNo = document.getElementById('btnAyudaPrecioNo');
+    panel.classList.toggle('hidden', !si);
+    const activo = ['border-primary', 'bg-primary', 'text-white'];
+    const inactivo = ['border-outline-variant', 'bg-white', 'text-on-surface-variant'];
+    (si ? btnSi : btnNo).classList.remove(...inactivo); (si ? btnSi : btnNo).classList.add(...activo);
+    (si ? btnNo : btnSi).classList.remove(...activo); (si ? btnNo : btnSi).classList.add(...inactivo);
+    if (si) { document.getElementById('prodCosto')?.focus(); }
+}
 function setStepState(i, state) {
     const circle = document.getElementById('step' + (i + 1) + 'Circle');
     const label = document.getElementById('step' + (i + 1) + 'Label');
@@ -890,12 +1030,12 @@ function validarNombre() {
         help.textContent = '';
         return false;
     }
-    if (valor.length === 20) {
+    if (valor.length === 30) {
         help.classList.add('text-primary');
-        help.textContent = 'Llegaste al máximo permitido: 20 caracteres.';
+        help.textContent = 'Llegaste al máximo permitido: 30 caracteres.';
     } else {
         help.classList.add('text-primary');
-        help.textContent = 'Te quedan ' + (20 - valor.length) + ' caracteres de 20.';
+        help.textContent = 'Te quedan ' + (30 - valor.length) + ' caracteres de 30.';
     }
     return true;
 }
@@ -937,8 +1077,12 @@ function irAPaso(n) {
     document.getElementById('btnSiguiente').classList.toggle('hidden', pasoActual === 3);
     document.getElementById('btnGuardar').classList.toggle('hidden', pasoActual !== 3);
     updateStepper();
-    const st = document.querySelector('.stepper');
-    if (st) { st.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    // Al cambiar de paso se muestra la parte de arriba (título y barra de pasos).
+    setTimeout(function () {
+        const titulo = document.querySelector('h1') || document.querySelector('.stepper');
+        if (titulo) { titulo.style.scrollMarginTop = '110px'; titulo.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+        else { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    }, 30);
 }
 function siguientePaso() {
     if (pasoActual === 1) { validarNombre(); validarDescripcion(); }
@@ -972,7 +1116,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const V = DachiValidar;
     irAPaso(1);
     V.campo('prodCategoria', { requerido: false });
-    V.campo('prodNombre', { tipo: 'letras', etiqueta: 'el nombre del producto', vacio: 'Escribe el nombre del producto. Ejemplo: Mango verde.', minLen: 3, maxLen: 20 });
+    V.campo('prodNombre', { tipo: 'letras', etiqueta: 'el nombre del producto', vacio: 'Escribe el nombre del producto, de 3 a 30 letras. Ejemplo: Mango verde.', minLen: 3, maxLen: 30 });
     V.campo('prodDescripcion', { etiqueta: 'la descripción', vacio: 'Escribe la descripción: qué es el producto, su origen y una característica importante (mínimo 40 palabras).', palabras: [40, 120] });
     V.campo('prodUnidad', { vacio: 'Elige cómo lo vendes: kilo, libra, docena, unidad, litro o caja.' });
     V.campo('prodPrecio', { tipo: 'decimal', etiqueta: 'el precio', vacio: 'Escribe el precio del producto. Ejemplo: 2.50.', min: 0, minExclusivo: true, max: 9999.99, prefijo: 'B/. ' });
@@ -1045,6 +1189,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     updatePreview();
     actualizarAyudaFotos();
+});
+
+// Sugiere un lote: 3 letras del producto + fecha de cosecha (DDMMAA).
+document.getElementById('prodLoteSugerir')?.addEventListener('click', function () {
+    const nombre = (document.getElementById('prodNombre')?.value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3);
+    const fecha = document.getElementById('prodFechaCosecha')?.value || new Date().toISOString().slice(0, 10);
+    const [a, m, d] = fecha.split('-');
+    document.getElementById('prodLote').value = (nombre || 'LOT') + '-' + d + m + a.slice(2);
 });
 </script>
 

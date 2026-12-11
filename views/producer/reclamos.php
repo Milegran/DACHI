@@ -12,7 +12,7 @@ if (!isset($_SESSION['usuario']) || !is_array($_SESSION['usuario'])) {
 $usuarioActual = $_SESSION['usuario'];
 $rolSesion = strtolower(trim($usuarioActual['nom_rol'] ?? ''));
 if (!in_array($rolSesion, ['productor', 'administrador', 'admin'], true)) {
-    header('Location: ../../panel.php');
+    header('Location: ../../index.php');
     exit;
 }
 

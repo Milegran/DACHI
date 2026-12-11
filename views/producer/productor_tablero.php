@@ -12,7 +12,7 @@ if (!isset($_SESSION['usuario']) || !is_array($_SESSION['usuario'])) {
 $usuarioActual = $_SESSION['usuario'];
 $rolSesion = strtolower(trim($usuarioActual['nom_rol'] ?? ''));
 if (!in_array($rolSesion, ['productor', 'administrador', 'admin'], true)) {
-    header('Location: ../../panel.php');
+    header('Location: ../../index.php');
     exit;
 }
 
@@ -236,6 +236,8 @@ $notifs = $contexto['notificaciones'] ?? [];
                         'producto_aprobado', 'producto_autoaprobado' => ['check_circle', 'var(--pd-verde)', 'var(--pd-verde-suave)'],
                         'producto_rechazado' => ['cancel', 'var(--pd-rojo)', 'var(--pd-rojo-suave)'],
                         'pedido_nuevo' => ['shopping_bag', 'var(--pd-azul)', 'var(--pd-azul-suave)'],
+                        'stock_bajo' => ['warning', 'var(--pd-ambar)', 'var(--pd-ambar-suave)'],
+                        'stock_agotado' => ['remove_shopping_cart', 'var(--pd-rojo)', 'var(--pd-rojo-suave)'],
                         default => ['notifications', 'var(--pd-ambar)', 'var(--pd-ambar-suave)'],
                     };
                     ?>

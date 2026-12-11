@@ -178,6 +178,59 @@ class PedidoRepository
         }
     }
 
+    /**
+     * Alerta al productor cuando una venta deja un producto agotado o con pocas
+     * unidades (segun el numero que el configuro en "Avisarme cuando me queden").
+     * Solo avisa al cruzar el limite, para no repetir la alerta en cada venta.
+     */
+    private function avisarPocasUnidades(array $porProductor): void
+    {
+        try {
+            require_once __DIR__ . '/NotificacionRepository.php';
+            $notificaciones = new NotificacionRepository($this->conn);
+            $stmt = $this->conn->prepare("SELECT nombre, unidad_vendida, cantidad, aviso_cantidad FROM productos WHERE id = ?");
+            foreach ($porProductor as $idProductor => $productor) {
+                foreach ($productor['items'] as $item) {
+                    $idProducto = (int) $item['id'];
+                    $stmt->bind_param('i', $idProducto);
+                    $stmt->execute();
+                    $p = $stmt->get_result()->fetch_assoc();
+                    if (!$p) {
+                        continue;
+                    }
+                    $quedan = (int) $p['cantidad'];
+                    $antes = $quedan + (int) $item['cantidad'];
+                    $aviso = (int) $p['aviso_cantidad'];
+                    $unidad = trim((string) ($p['unidad_vendida'] ?? ''));
+                    if ($quedan <= 0 && $antes > 0) {
+                        $notificaciones->insertar(
+                            (int) $idProductor,
+                            'stock_agotado',
+                            $p['nombre'] . ' se agotó',
+                            'Ya no te queda ' . $p['nombre'] . ' y los clientes no pueden comprarlo. Si cosechaste más, agrega cantidad en Mis productos.',
+                            'productor.php?accion=productos',
+                            $idProducto,
+                            (int) $idProductor
+                        );
+                    } elseif ($quedan > 0 && $quedan <= $aviso && $antes > $aviso) {
+                        $notificaciones->insertar(
+                            (int) $idProductor,
+                            'stock_bajo',
+                            'Te queda poco ' . $p['nombre'],
+                            'Solo te quedan ' . $quedan . ($unidad !== '' ? ' ' . $unidad : '') . ' de ' . $p['nombre'] . '. Si cosechaste más, actualiza la cantidad en Mis productos.',
+                            'productor.php?accion=productos',
+                            $idProducto,
+                            (int) $idProductor
+                        );
+                    }
+                }
+            }
+            $stmt->close();
+        } catch (\Throwable $e) {
+            // El aviso es opcional: nunca debe afectar la compra.
+        }
+    }
+
     /** Porcentaje de comision de DACHI sobre el monto de productos de cada pedido. */
     public const COMISION_PORCENTAJE = 5.00;
 
@@ -363,6 +416,7 @@ class PedidoRepository
             $this->conn->commit();
 
             $this->notificarProductores($pedidosCreados, $porProductor);
+            $this->avisarPocasUnidades($porProductor);
 
             return [
                 "pedidos" => $pedidosCreados,
