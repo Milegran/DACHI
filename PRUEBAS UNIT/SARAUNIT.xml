@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit colors="true" cacheResult="false">
-    <testsuites>
-        <testsuite name="Sara CU-15">
-            <directory>../tests/Sara</directory>
-        </testsuite>
-    </testsuites>
-</phpunit>
+<testsuites>
+  <testsuite name="ComprasCarritoTest" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" tests="12" assertions="39" errors="0" failures="0" skipped="0" time="0.038599">
+    <testcase name="testTc001AgregarCantidadUno" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="138" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="2" time="0.000768"/>
+    <testcase name="testTc002AgregarDosProductosDistintos" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="146" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="3" time="0.001095"/>
+    <testcase name="testTc003AgregarMismoProductoAcumula" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="160" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="3" time="0.001122"/>
+    <testcase name="testTc006AgregarProductoInactivo" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="171" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="2" time="0.000988"/>
+    <testcase name="testTc007AgregarProductoInexistente" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="182" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="1" time="0.000609"/>
+    <testcase name="testTc004ActualizarCantidadValida" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="191" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="3" time="0.001092"/>
+    <testcase name="testTc005EliminarProductoExistente" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="202" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="3" time="0.001050"/>
+    <testcase name="testTc008ConfirmarCompraValida" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="215" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="4" time="0.010446"/>
+    <testcase name="testTc009ConfirmarExactamenteElStock" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="233" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="5" time="0.010730"/>
+    <testcase name="testTc010ConfirmarCantidadManipulada" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="252" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="3" time="0.002916"/>
+    <testcase name="testTc011TarjetaVencida" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="269" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="5" time="0.004008"/>
+    <testcase name="testTc012CvvInvalido" file="C:\Users\Lenovo\DACHI\tests\Sara\ComprasCarritoTest.php" line="290" class="ComprasCarritoTest" classname="ComprasCarritoTest" assertions="5" time="0.003774"/>
+  </testsuite>
+</testsuites>
