@@ -1,13 +1,16 @@
 <?php
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../app/Facades/SistemaDachiFacade.php';
 
 // BLOQUE 1.2. PRUEBAS AUTOMATIZADAS DE ALDHAIR RODRÍGUEZ (TC-013 AL TC-024)
+#[TestDox('CU-15 Compras: validaciones del carrito y de la compra Aldhair Rodríguez')]
 final class ComprasValidacionesTest extends TestCase
 {
     private const OK = 'success';
     private const ERROR = 'error';
+    private const TOTAL_ESPERADO = 12;
 
     private static mysqli $db;
     private static SistemaDachiFacade $app;
@@ -17,9 +20,16 @@ final class ComprasValidacionesTest extends TestCase
     private static ?int $consSinDireccion = null;
     private static ?int $metodoTransferencia = null;
 
+    private static int $ciclo = 0;
+    private static int $ejecutadas = 0;
+    private static int $aprobadas = 0;
+
     // BLOQUE 1.2.1. DATOS DE PRUEBA
     public static function setUpBeforeClass(): void
     {
+        self::$ciclo = self::siguienteCiclo();
+        register_shutdown_function([self::class, 'imprimirResumen']);
+
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
         self::$db = new mysqli(
@@ -108,7 +118,36 @@ final class ComprasValidacionesTest extends TestCase
         $stmt->close();
     }
 
-    // BLOQUE 1.2.2. LIMPIEZA
+    // BLOQUE 1.2.2. CICLOS, RESUMEN Y LIMPIEZA
+    private static function siguienteCiclo(): int
+    {
+        $archivo = __DIR__ . '/ciclo.txt';
+        $ciclo = is_file($archivo) ? ((int)trim((string)file_get_contents($archivo))) + 1 : 1;
+        file_put_contents($archivo, (string)$ciclo);
+        return $ciclo;
+    }
+
+    public static function imprimirResumen(): void
+    {
+        $porcentaje = self::$ejecutadas > 0
+            ? round((self::$aprobadas / self::$ejecutadas) * 100, 2)
+            : 0;
+        $estado = (self::$aprobadas === self::TOTAL_ESPERADO && self::$ejecutadas === self::TOTAL_ESPERADO)
+            ? 'APROBADO'
+            : 'CON FALLAS';
+
+        $linea = str_repeat('-', 60);
+        $salida  = "\n$linea\n";
+        $salida .= "CICLO " . self::$ciclo . "\n";
+        $salida .= "LA PRUEBA DE AUTOMATIZACIÓN DE PROGRAMACIÓN DE PRUEBAS AUTOMATIZADAS\n";
+        $salida .= "PRUEBAS TC-013 AL TC-024\n";
+        $salida .= "EJECUTADAS: " . self::$ejecutadas . " DE " . self::TOTAL_ESPERADO . "\n";
+        $salida .= "APROBADAS: " . self::$aprobadas . "\n";
+        $salida .= "RESULTADO: $porcentaje% $estado\n";
+        $salida .= "$linea\n";
+        echo $salida;
+    }
+
     public static function tearDownAfterClass(): void
     {
         if (!isset(self::$db)) {
@@ -124,9 +163,23 @@ final class ComprasValidacionesTest extends TestCase
         self::$db->query("DELETE FROM productos WHERE nombre LIKE 'CE Aldhair%' OR codigo IN ('CEALD-S5', 'CEALD-AG')");
     }
 
-    // BLOQUE 1.2.3. AGREGAR AL CARRITO
+    // BLOQUE 1.2.3. CONTEO DE RESULTADOS
+    protected function tearDown(): void
+    {
+        self::$ejecutadas++;
+        parent::tearDown();
+    }
+
+    protected function assertPostConditions(): void
+    {
+        self::$aprobadas++;
+        parent::assertPostConditions();
+    }
+
+    // BLOQUE 1.2.4. AGREGAR AL CARRITO
 
     // PRUEBA TC-013: CANTIDAD MAYOR QUE EL STOCK
+    #[TestDox('TC-013 · Agregar más unidades que el stock → se rechaza y el stock no cambia')]
     public function testTc013AgregarMayorQueStock(): void
     {
         $stock = $this->stockDe((int)self::$prodStock5);
@@ -137,6 +190,7 @@ final class ComprasValidacionesTest extends TestCase
     }
 
     // PRUEBA TC-014: CANTIDAD 0
+    #[TestDox('TC-014 · Agregar cantidad 0 → se rechaza (debe estar entre 1 y 99)')]
     public function testTc014AgregarCantidadCero(): void
     {
         $stock = $this->stockDe((int)self::$prodStock5);
@@ -147,6 +201,7 @@ final class ComprasValidacionesTest extends TestCase
     }
 
     // PRUEBA TC-015: CANTIDAD NEGATIVA
+    #[TestDox('TC-015 · Agregar cantidad negativa (-2) → se rechaza')]
     public function testTc015AgregarCantidadNegativa(): void
     {
         $stock = $this->stockDe((int)self::$prodStock5);
@@ -156,9 +211,10 @@ final class ComprasValidacionesTest extends TestCase
         $this->assertSame($stock, $this->stockDe((int)self::$prodStock5));
     }
 
-    // BLOQUE 1.2.4. CONFIRMAR COMPRA
+    // BLOQUE 1.2.5. CONFIRMAR COMPRA
 
     // PRUEBA TC-016: SIN MÉTODO DE PAGO
+    #[TestDox('TC-016 · Confirmar compra sin método de pago → se rechaza y no se crea pedido')]
     public function testTc016ConfirmarSinMetodoPago(): void
     {
         $carrito = $this->carritoCon((int)self::$prodStock5, 1);
@@ -171,8 +227,8 @@ final class ComprasValidacionesTest extends TestCase
         $this->assertSinCambios((int)self::$consConDireccion, (int)self::$prodStock5, $pedidos, $stock);
     }
 
-  
-   // PRUEBA TC-017: TRANSFERENCIA CON TARJETA INVÁLIDA
+    // PRUEBA TC-017: TRANSFERENCIA CON TARJETA INVÁLIDA
+    #[TestDox('TC-017 · Pagar con tarjeta de CVV inválido → se rechaza y no se expone el número')]
     public function testTc017TransferenciaTarjetaInvalida(): void
     {
         $carrito = $this->carritoCon((int)self::$prodStock5, 1);
@@ -193,6 +249,7 @@ final class ComprasValidacionesTest extends TestCase
     }
 
     // PRUEBA TC-018: CONSUMIDOR SIN DIRECCIÓN
+    #[TestDox('TC-018 · Confirmar compra sin dirección registrada → pide la dirección')]
     public function testTc018ConfirmarSinDireccion(): void
     {
         $carrito = $this->carritoCon((int)self::$prodStock5, 1);
@@ -205,9 +262,10 @@ final class ComprasValidacionesTest extends TestCase
         $this->assertSinCambios((int)self::$consSinDireccion, (int)self::$prodStock5, $pedidos, $stock);
     }
 
-    // BLOQUE 1.2.5. AGOTADO, ACTUALIZAR Y ELIMINAR
+    // BLOQUE 1.2.6. AGOTADO, ACTUALIZAR Y ELIMINAR
 
     // PRUEBA TC-019: PRODUCTO AGOTADO
+    #[TestDox('TC-019 · Agregar un producto agotado → se rechaza')]
     public function testTc019AgregarProductoAgotado(): void
     {
         $r = self::$app->agregarAlCarrito([], (int)self::$prodAgotado, 1);
@@ -217,6 +275,7 @@ final class ComprasValidacionesTest extends TestCase
     }
 
     // PRUEBA TC-020: ACTUALIZAR MAYOR QUE EL STOCK
+    #[TestDox('TC-020 · Actualizar el carrito a más unidades que el stock → se rechaza')]
     public function testTc020ActualizarMayorQueStock(): void
     {
         $carrito = $this->carritoCon((int)self::$prodStock5, 1);
@@ -229,6 +288,7 @@ final class ComprasValidacionesTest extends TestCase
     }
 
     // PRUEBA TC-021: ELIMINAR PRODUCTO QUE NO ESTÁ EN EL CARRITO
+    #[TestDox('TC-021 · Eliminar un producto que no está en el carrito → el carrito no cambia')]
     public function testTc021EliminarProductoNoExistente(): void
     {
         $carrito = $this->carritoCon((int)self::$prodStock5, 2);
@@ -239,9 +299,10 @@ final class ComprasValidacionesTest extends TestCase
         $this->assertSame($carrito, $r['carrito']);
     }
 
-    // BLOQUE 1.2.6. SESIÓN
+    // BLOQUE 1.2.7. SESIÓN
 
     // PRUEBA TC-022: SIN SESIÓN
+    #[TestDox('TC-022 · Confirmar compra sin sesión iniciada → se rechaza')]
     public function testTc022ConfirmarSinSesion(): void
     {
         $carrito = $this->carritoCon((int)self::$prodStock5, 1);
@@ -254,9 +315,10 @@ final class ComprasValidacionesTest extends TestCase
         $this->assertSinCambios((int)self::$consConDireccion, (int)self::$prodStock5, $pedidos, $stock);
     }
 
-    // BLOQUE 1.2.7. VALORES LÍMITE
+    // BLOQUE 1.2.8. VALORES LÍMITE
 
     // PRUEBA TC-023: AGREGAR EXACTAMENTE EL STOCK
+    #[TestDox('TC-023 · Agregar exactamente el stock (5 de 5) → se acepta')]
     public function testTc023AgregarExactamenteElStock(): void
     {
         $r = self::$app->agregarAlCarrito([], (int)self::$prodStock5, 5);
@@ -265,6 +327,7 @@ final class ComprasValidacionesTest extends TestCase
     }
 
     // PRUEBA TC-024: CANTIDAD 100
+    #[TestDox('TC-024 · Agregar cantidad 100 (máx+) → se rechaza')]
     public function testTc024AgregarCantidad100(): void
     {
         $stock = $this->stockDe((int)self::$prodStock5);
@@ -274,7 +337,7 @@ final class ComprasValidacionesTest extends TestCase
         $this->assertSame($stock, $this->stockDe((int)self::$prodStock5));
     }
 
-    // BLOQUE 1.2.8. FUNCIONES AUXILIARES
+    // BLOQUE 1.2.9. FUNCIONES AUXILIARES
     private function carritoCon(int $idProducto, int $cantidad): array
     {
         $r = self::$app->agregarAlCarrito([], $idProducto, $cantidad);
@@ -299,6 +362,7 @@ final class ComprasValidacionesTest extends TestCase
 
     private function estadoAntes(int $idUsuario, int $idProducto): array
     {
+
         return [$this->contarPedidos($idUsuario), $this->stockDe($idProducto)];
     }
 
