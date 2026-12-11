@@ -2,7 +2,7 @@
 <phpunit colors="true" cacheResult="false">
     <testsuites>
         <testsuite name="Michelle CU-06">
-            <directory>.</directory>
+            <directory>../tests/Michelle</directory>
         </testsuite>
     </testsuites>
 </phpunit>

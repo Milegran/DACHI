@@ -1,7 +1,7 @@
 <?php
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../app/Services/Producer/ProductorProductoService.php';
+require_once __DIR__ . '/../../app/Services/Producer/ProductorProductoService.php';
 
 /**
  * Pruebas automatizadas de caja negra - CU-06 Publicar producto (Michelle Granillo).
