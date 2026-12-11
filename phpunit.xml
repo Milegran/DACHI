@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="tests/bootstrap.php" colors="true">
-    <testsuites>
-        <testsuite name="CU-06 Publicar producto">
-            <directory suffix="Test.php">tests/CU06</directory>
-        </testsuite>
-    </testsuites>
-</phpunit>
