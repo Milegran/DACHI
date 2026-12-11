@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit colors="true" cacheResult="false">
+    <testsuites>
+        <testsuite name="Sara CU-15">
+            <directory>../tests/Sara</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
