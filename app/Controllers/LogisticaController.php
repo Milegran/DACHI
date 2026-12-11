@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/LogisticaDecorators.php';
+
 //BLOQUE CONTROLADOR DE LOGISTICA
 class LogisticaController implements LogisticaControllerInterface
 {
@@ -61,6 +63,25 @@ class LogisticaController implements LogisticaControllerInterface
             return;
         }
 
+        // BLOQUE VALIDAR QUE EL PEDIDO EXISTA (antes un identificador inexistente respondia 'ok')
+        $stmtExiste = $this->conn->prepare("SELECT id FROM pedidos WHERE id = ? LIMIT 1");
+        $stmtExiste->bind_param('i', $idPedido);
+        $stmtExiste->execute();
+        $existe = $stmtExiste->get_result()->fetch_assoc();
+        $stmtExiste->close();
+        if (!$existe) {
+            http_response_code(404);
+            echo 'Pedido no encontrado';
+            return;
+        }
+
+        // BLOQUE EXIGIR DIRECCION PARA ENVIAR (antes pasaba a en_transito sin direccion)
+        if ($nuevoEstado === 'en_transito' && $this->direccionDelPedido($idPedido) === null) {
+            http_response_code(422);
+            echo 'El pedido no tiene direccion de entrega';
+            return;
+        }
+
         // BLOQUE ACTUALIZAR PEDIDO
         if ($nuevoEstado === 'entregado' || $nuevoEstado === 'cancelado') {
             $stmt = $this->conn->prepare("UPDATE pedidos SET estado_detallado=?, fecha_entrega=NOW() WHERE id=?");
@@ -76,17 +97,7 @@ class LogisticaController implements LogisticaControllerInterface
         // repartidor asignado, por eso no generan fila en entregas.
         if (in_array($nuevoEstado, ['en_transito', 'entregado', 'cancelado'], true)) {
             // BLOQUE BUSCAR DIRECCION DEL CONSUMIDOR DEL PEDIDO
-            $stmtDir = $this->conn->prepare(
-                "SELECT d.id AS id_direccion
-                 FROM pedidos p
-                 JOIN direccion d ON d.id_usuario = p.id_consumer
-                 WHERE p.id = ? LIMIT 1"
-            );
-            $stmtDir->bind_param('i', $idPedido);
-            $stmtDir->execute();
-            $direccion = $stmtDir->get_result()->fetch_assoc();
-            $stmtDir->close();
-            $idDireccion = $direccion['id_direccion'] ?? null;
+            $idDireccion = $this->direccionDelPedido($idPedido);
 
             // BLOQUE VER SI YA EXISTE REGISTRO EN ENTREGAS
             $stmtBuscar = $this->conn->prepare("SELECT id FROM entregas WHERE id_pedidos = ? LIMIT 1");
@@ -119,6 +130,22 @@ class LogisticaController implements LogisticaControllerInterface
         }
 
         echo 'ok';
+    }
+
+    //BLOQUE DIRECCION DEL CONSUMIDOR DEL PEDIDO (null si no tiene)
+    private function direccionDelPedido(int $idPedido): ?int
+    {
+        $stmtDir = $this->conn->prepare(
+            "SELECT d.id AS id_direccion
+             FROM pedidos p
+             JOIN direccion d ON d.id_usuario = p.id_consumer
+             WHERE p.id = ? LIMIT 1"
+        );
+        $stmtDir->bind_param('i', $idPedido);
+        $stmtDir->execute();
+        $direccion = $stmtDir->get_result()->fetch_assoc();
+        $stmtDir->close();
+        return isset($direccion['id_direccion']) ? (int) $direccion['id_direccion'] : null;
     }
 
     //BLOQUE DATOS PEDIDOS (con estado_detallado real y datos completos para el detalle)
