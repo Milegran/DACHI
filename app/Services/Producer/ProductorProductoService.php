@@ -395,6 +395,8 @@ class ProductorProductoService
             $errorMessage = 'El costo debe estar entre B/. 0.00 y B/. 9,999.99.';
         } elseif ($descuento < 0 || $descuento > 90) {
             $errorMessage = 'El descuento debe estar entre 1 y 90 %.';
+        } elseif (!preg_match('/^\\d+$/', trim((string) ($post['cantidad'] ?? ''))) && is_numeric($post['cantidad'] ?? '') && (float) $post['cantidad'] > 0) {
+            $errorMessage = 'La cantidad debe ser un número entero.';
         } elseif ($cantidad < 1 || $cantidad > 99999) {
             $errorMessage = 'La cantidad debe estar entre 1 y 99,999.';
         } elseif ($unidadVendida === '') {
