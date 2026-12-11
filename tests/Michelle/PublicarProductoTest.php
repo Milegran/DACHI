@@ -103,10 +103,10 @@ final class PublicarProductoTest extends TestCase
         $this->assertStringContainsString($fragmento, (string) ($r['message'] ?? ''));
     }
 
-    // ---------- escenarios del plan (TC-001 a TC-012) ----------
+    // ---------- escenarios del plan (TC-025 a TC-036) ----------
 
-    /** TC-001 Flujo principal: todos los datos válidos */
-    public function testTC001_FlujoPrincipalQuedaPendiente(): void
+    /** TC-025 Flujo principal: todos los datos válidos */
+    public function testTC025_FlujoPrincipalQuedaPendiente(): void
     {
         $r = $this->publicar([], ['png', 'png']);
         $this->assertSeAcepta($r);
@@ -114,78 +114,78 @@ final class PublicarProductoTest extends TestCase
         $this->assertSame('pendiente', $estado);
     }
 
-    /** TC-002 Nombre: 2 letras (mín-) */
-    public function testTC002_Nombre2LetrasSeRechaza(): void
+    /** TC-026 Nombre: 2 letras (mín-) */
+    public function testTC026_Nombre2LetrasSeRechaza(): void
     {
         $r = $this->publicar(['nombre' => 'Ñe'], ['png', 'png']);
         $this->assertSeRechaza($r, 'al menos 3 letras');
     }
 
-    /** TC-003 Nombre: 31 letras (máx+) */
-    public function testTC003_Nombre31LetrasSeRechaza(): void
+    /** TC-027 Nombre: 31 letras (máx+) */
+    public function testTC027_Nombre31LetrasSeRechaza(): void
     {
         $r = $this->publicar(['nombre' => str_repeat('a', 31)], ['png', 'png']);
         $this->assertSeRechaza($r, 'no puede superar los 30');
     }
 
-    /** TC-004 Nombre con números */
-    public function testTC004_NombreConNumerosSeRechaza(): void
+    /** TC-028 Nombre con números */
+    public function testTC028_NombreConNumerosSeRechaza(): void
     {
         $r = $this->publicar(['nombre' => 'Mango123'], ['png', 'png']);
         $this->assertSeRechaza($r, 'solo puede contener letras');
     }
 
-    /** TC-005 Precio: 0 (mín-) */
-    public function testTC005_Precio0SeRechaza(): void
+    /** TC-029 Precio: 0 (mín-) */
+    public function testTC029_Precio0SeRechaza(): void
     {
         $r = $this->publicar(['precio' => '0'], ['png', 'png']);
         $this->assertSeRechaza($r, 'mayor a 0');
     }
 
-    /** TC-006 Precio en notación científica */
-    public function testTC006_PrecioNotacionCientificaSeRechaza(): void
+    /** TC-030 Precio en notación científica */
+    public function testTC030_PrecioNotacionCientificaSeRechaza(): void
     {
         $r = $this->publicar(['precio' => '1e3'], ['png', 'png']);
         $this->assertSeRechaza($r, 'máximo 2 decimales');
     }
 
-    /** TC-007 Cantidad: 0 (mín-) */
-    public function testTC007_Cantidad0SeRechaza(): void
+    /** TC-031 Cantidad: 0 (mín-) */
+    public function testTC031_Cantidad0SeRechaza(): void
     {
         $r = $this->publicar(['cantidad' => '0'], ['png', 'png']);
         $this->assertSeRechaza($r, 'entre 1 y 99,999');
     }
 
-    /** TC-008 Cantidad decimal */
-    public function testTC008_CantidadDecimalSeRechaza(): void
+    /** TC-032 Cantidad decimal */
+    public function testTC032_CantidadDecimalSeRechaza(): void
     {
         $r = $this->publicar(['cantidad' => '2.5'], ['png', 'png']);
         $this->assertSeRechaza($r, 'entero');
     }
 
-    /** TC-009 Descripción: 39 palabras (mín-) */
-    public function testTC009_Descripcion39PalabrasSeRechaza(): void
+    /** TC-033 Descripción: 39 palabras (mín-) */
+    public function testTC033_Descripcion39PalabrasSeRechaza(): void
     {
         $r = $this->publicar(['descripcion' => $this->descripcion(39)], ['png', 'png']);
         $this->assertSeRechaza($r, 'al menos 40 palabras');
     }
 
-    /** TC-010 Fotos: 1 foto (mín-) */
-    public function testTC010_Fotos1SeRechaza(): void
+    /** TC-034 Fotos: 1 foto (mín-) */
+    public function testTC034_Fotos1SeRechaza(): void
     {
         $r = $this->publicar([], ['png']);
         $this->assertSeRechaza($r, 'al menos 2 imágenes');
     }
 
-    /** TC-011 Foto con formato no permitido */
-    public function testTC011_FotoFormatoNoPermitidoSeRechaza(): void
+    /** TC-035 Foto con formato no permitido */
+    public function testTC035_FotoFormatoNoPermitidoSeRechaza(): void
     {
         $r = $this->publicar([], ['png', 'sql']);
         $this->assertSeRechaza($r, 'JPG, PNG o WEBP');
     }
 
-    /** TC-012 Todos los datos inválidos a la vez */
-    public function testTC012_TodosLosDatosInvalidosMuestraElPrimerError(): void
+    /** TC-036 Todos los datos inválidos a la vez */
+    public function testTC036_TodosLosDatosInvalidosMuestraElPrimerError(): void
     {
         $r = $this->publicar(['nombre' => 'Ñe', 'precio' => '0', 'cantidad' => '0'], []);
         $this->assertSeRechaza($r, 'al menos 3 letras');
