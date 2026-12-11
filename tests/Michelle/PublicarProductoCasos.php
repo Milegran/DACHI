@@ -1,20 +1,24 @@
 <?php
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../../app/Services/Producer/ProductorProductoService.php';
-
 /**
  * Pruebas automatizadas de caja negra - CU-06 Publicar producto (Michelle Granillo).
- * Cada prueba llama a ProductorProductoService::crear(), la misma funcion que usa el
+ * Cada prueba llama a crear() del servicio de productos, la misma funcion que usa el
  * formulario del productor, y compara la respuesta con el resultado esperado del plan.
  * Corren dentro de una transaccion que se revierte, asi que no dejan datos en la base.
  *
+ * Los 12 casos (TC-025 a TC-036) se corren dos veces, una por ciclo:
+ *  - Ciclo 1 (Ciclo1/): el servicio antes de corregir el defecto D-3; TC-032 falla.
+ *  - Ciclo 2 (Ciclo2/): el servicio actual, con D-3 corregido; los 12 pasan.
+ * Cada ciclo solo indica en crearServicio() que servicio se prueba.
+ *
  * Configuracion: PRUEBAS UNIT/MICHELLEUNIT.xml
  */
-final class PublicarProductoTest extends TestCase
+abstract class PublicarProductoCasos extends TestCase
 {
     private mysqli $db;
-    private ProductorProductoService $servicio;
+    /** @var ProductorProductoService|ProductorProductoServiceCiclo1 */
+    private object $servicio;
     private int $idProductor;
     private int $idCategoria;
     private int $idEstandar;
@@ -32,12 +36,15 @@ final class PublicarProductoTest extends TestCase
         );
         $this->db->set_charset('utf8mb4');
         $this->db->begin_transaction();
-        $this->servicio = new ProductorProductoService($this->db);
+        $this->servicio = $this->crearServicio($this->db);
         $this->idProductor = (int) $this->db->query('SELECT id_usuario FROM productos WHERE id_usuario > 0 LIMIT 1')->fetch_row()[0];
         $fila = $this->db->query('SELECT id, id_categoria FROM productos_estandarizados WHERE id_categoria > 0 LIMIT 1')->fetch_row();
         $this->idEstandar = (int) $fila[0];
         $this->idCategoria = (int) $fila[1];
     }
+
+    /** Servicio que se prueba en el ciclo. */
+    abstract protected function crearServicio(mysqli $db): object;
 
     protected function tearDown(): void
     {

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit colors="true" cacheResult="false">
     <testsuites>
-        <testsuite name="Michelle CU-06">
-            <directory>../tests/Michelle</directory>
+        <testsuite name="Michelle CU-06 - Ciclo 1 (antes de corregir D-3)">
+            <directory>../tests/Michelle/Ciclo1</directory>
+        </testsuite>
+        <testsuite name="Michelle CU-06 - Ciclo 2 (D-3 corregido)">
+            <directory>../tests/Michelle/Ciclo2</directory>
         </testsuite>
     </testsuites>
 </phpunit>
